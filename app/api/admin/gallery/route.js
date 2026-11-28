@@ -16,7 +16,7 @@ import { adminConfigured, supabaseAdmin, ADMIN_EMAIL } from "../../../../lib/sup
 import { R2_BUCKET, r2Configured, photoKey, signedUrl, getDims, putDims } from "../../../../lib/r2";
 import { resendConfigured, sendEmail } from "../../../../lib/resend";
 import { revealEmail } from "../../../../lib/premiere-emails";
-import { resolveDesign } from "../../../../lib/design";
+import { resolveDesign, cleanName } from "../../../../lib/design";
 import { setOwner, sendAccessInvite } from "../../../../lib/album-access";
 import { SECTION_MAX, cleanPart, splitAlbum, joinAlbum } from "../../../../lib/albums";
 import { sendReady, readyRecipients } from "../../../../lib/ready-send";
@@ -514,7 +514,7 @@ export async function POST(request) {
         thumbUrl: await signedUrl(photoKey(galleryId, "thumb", jpgName(m.filename))).catch(() => null),
       }))
     );
-    return NextResponse.json({ cover: gallery.cover_filename, dayCovers: resolveDesign(gallery.design).covers, folders: resolveDesign(gallery.design).folders, items });
+    return NextResponse.json({ cover: gallery.cover_filename, dayCovers: resolveDesign(gallery.design).covers, folders: resolveDesign(gallery.design).folders, names: resolveDesign(gallery.design).names, items });
   }
 
   // Pick one day album's cover photo (or null to go back to its first photo).
@@ -542,6 +542,29 @@ export async function POST(request) {
     const { error } = await db.from("galleries").update({ design: clean }).eq("id", galleryId);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     return NextResponse.json({ ok: true, folders: clean.folders });
+  }
+
+  // Give one photo or film a name people see (blank name = back to none).
+  // Stored in galleries.design.names; the real filename never changes.
+  if (body.action === "media-name") {
+    const { galleryId } = body;
+    const filename = String(body.filename || "");
+    if (!isUuid(galleryId) || !filename) return NextResponse.json({ error: "Bad request" }, { status: 422 });
+    const [{ data: g }, { data: m }] = await Promise.all([
+      db.from("galleries").select("design").eq("id", galleryId).maybeSingle(),
+      db.from("media").select("filename").eq("gallery_id", galleryId).eq("filename", filename).maybeSingle(),
+    ]);
+    if (!g) return NextResponse.json({ error: "Gallery not found" }, { status: 404 });
+    if (!m) return NextResponse.json({ error: "That file isn't in this gallery." }, { status: 404 });
+    const design = resolveDesign(g.design);
+    const names = { ...design.names };
+    const name = cleanName(body.name);
+    if (name) names[filename] = name;
+    else delete names[filename];
+    const clean = resolveDesign({ ...design, names });
+    const { error } = await db.from("galleries").update({ design: clean }).eq("id", galleryId);
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ ok: true, name: clean.names[filename] || null });
   }
 
   if (body.action === "set-day-cover") {
@@ -700,7 +723,7 @@ export async function POST(request) {
     if (!galleryId) return NextResponse.json({ error: "Bad request" }, { status: 422 });
     // whitelists font/mode/accent; the day-album covers are kept as they are
     const { data: cur } = await db.from("galleries").select("design").eq("id", galleryId).maybeSingle();
-    const clean = resolveDesign({ ...(design || {}), covers: resolveDesign(cur?.design).covers, folders: resolveDesign(cur?.design).folders });
+    const clean = resolveDesign({ ...(design || {}), covers: resolveDesign(cur?.design).covers, folders: resolveDesign(cur?.design).folders, names: resolveDesign(cur?.design).names });
     const { error } = await db
       .from("galleries")
       .update({ design: clean })

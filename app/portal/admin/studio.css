@@ -784,3 +784,21 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 /* Name ideas: tap one to fill the name box. */
 .gph-ideas { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .gph-ideas .gph-idea { min-height: 36px !important; padding: 0 0.8rem; font-size: 0.85rem; border-style: dashed; }
+
+/* Name one photo or film (2026-11-28): the line under each tile is a tap-to-rename button */
+.gph-grid .gfiles-name { display: flex; align-items: center; gap: 0.3rem; width: 100%; min-height: 32px; margin-top: 0.15rem; padding: 0.15rem 0.3rem; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--ink-soft); font: inherit; font-size: 0.72rem; text-align: left; cursor: pointer; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.gph-grid .gfiles-name > span { flex: 0 0 auto; opacity: 0.7; }
+.gph-grid .gfiles-name:hover, .gph-grid .gfiles-name:focus-visible { border-color: var(--line); color: var(--ink); }
+.gph-grid .gfiles-name.is-named { color: var(--ink); font-weight: 600; }
+.gph-grid .gfiles-name:disabled { cursor: wait; opacity: 0.6; }
+.gfiles-nameform { display: grid; gap: 0.3rem; margin-top: 0.2rem; }
+.gfiles-nameform input { width: 100%; min-height: 40px; box-sizing: border-box; padding: 0.35rem 0.5rem; border: 1px solid var(--field-line, var(--line)); border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 16px; }
+.gfiles-nameform-btns { display: flex; gap: 0.3rem; }
+.gfiles-nameform-btns .achip { flex: 1 1 0; min-height: 36px; justify-content: center; padding: 0 0.4rem; }
+.gfiles-nameform-btns .achip.is-go { background: #f4f4f2; border-color: #f4f4f2; color: #141414; font-weight: 600; }
+.gph-grid li.is-naming { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(96px, 140px) 1fr; gap: 0.7rem; align-items: start; }
+.gph-grid li.is-naming .gfiles-nameform { margin-top: 0; align-content: start; }
+.gfiles-nameform-btns .achip { white-space: nowrap; }
+.gph-grid .gfiles-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; line-height: 1.3; }
+.gph-grid .gfiles-name > span { display: inline; }
+.gph-grid li.is-naming .gfiles-nameform { max-width: 420px; }

@@ -1,7 +1,7 @@
 import { redirect, notFound } from "next/navigation";
 import GalleryBeacon from "../../../../components/GalleryBeacon";
 import { PortalPremiere } from "../../../../components/PortalViews";
-import { designSkin } from "../../../../lib/design";
+import { designSkin, resolveDesign, saveNameFor } from "../../../../lib/design";
 import { adminConfigured, supabaseAdmin, ADMIN_EMAIL } from "../../../../lib/supabase-admin";
 import { createSupabaseServer, portalConfigured } from "../../../../lib/supabase";
 import { r2Configured, signedUrl, photoKey, getDims, keyExists } from "../../../../lib/r2";
@@ -84,6 +84,7 @@ export default async function GalleryPage({ params }) {
   const jpgName = (f) => f.replace(/\.[^.]+$/, "") + ".jpg";
 
   const dims = await getDims(gallery.id);
+  const names = resolveDesign(gallery.design).names; // names Brandon gave single photos/films
   const items = await Promise.all(
     (media || []).map(async (m) => {
       const thumb = photoKey(gallery.id, "thumb", jpgName(m.filename));
@@ -98,11 +99,11 @@ export default async function GalleryPage({ params }) {
         thumbOk ? signedUrl(thumb).catch(() => null) : Promise.resolve(null),
         signedUrl(web),
         signedUrl(photoKey(gallery.id, "orig", m.filename), {
-          download: m.filename,
+          download: saveNameFor(m.filename, names[m.filename]),
         }),
       ]);
       const [w, h] = dims[m.filename] || [];
-      return { filename: m.filename, kind: m.kind, section: m.section || null, thumbUrl, webUrl, downloadUrl, w: w || null, h: h || null };
+      return { filename: m.filename, name: names[m.filename] || null, saveName: saveNameFor(m.filename, names[m.filename]), kind: m.kind, section: m.section || null, thumbUrl, webUrl, downloadUrl, w: w || null, h: h || null };
     })
   );
 

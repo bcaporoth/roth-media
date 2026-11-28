@@ -123,7 +123,7 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
         blob = await res.blob();
       }
       const fallbackType = item.kind === "video" ? "video/mp4" : "image/jpeg";
-      file = new File([blob], item.filename, { type: blob.type || fallbackType });
+      file = new File([blob], item.saveName || item.filename, { type: blob.type || fallbackType });
       if (!navigator.canShare({ files: [file] })) throw new Error("no file share");
       await navigator.share({ files: [file] });
     } catch (err) {
@@ -203,7 +203,7 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
         if (!res.ok) throw new Error(`fetch ${res.status}`);
         const blob = await res.blob();
         if (failed) return;
-        const base = chosen[i].filename.replace(/\.[^.]+$/, "");
+        const base = (chosen[i].saveName || chosen[i].filename).replace(/\.[^.]+$/, "");
         files[i] = new File([blob], `${base}.jpg`, {
           type: blob.type || "image/jpeg",
         });
@@ -514,7 +514,7 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
               ? selectable
                 ? `Select photo ${i + 1} of ${title}`
                 : `Videos can't be multi-selected`
-              : `View ${item.kind} ${i + 1} of ${title}`
+              : item.name ? `View “${item.name}”` : `View ${item.kind} ${i + 1} of ${title}`
           }
           aria-pressed={selectMode ? isSel : undefined}
         >
@@ -530,6 +530,7 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
           ) : (
             <span className="pgal-video-tile" aria-hidden="true" />
           )}
+          {item.name && <span className="pgal-name" aria-hidden="true">{item.name}</span>}
           {item.kind === "video" && (
             <span className="pgal-play" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="22" height="22">
@@ -699,8 +700,9 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
             />
           ) : (
             /* eslint-disable-next-line @next/next/no-img-element */
-            <img src={current.webUrl} alt={`${title} — photo ${lightbox + 1}`} />
+            <img src={current.webUrl} alt={current.name || `${title} — photo ${lightbox + 1}`} />
           )}
+          {current.name && <p className="pgal-lightbox-name">{current.name}</p>}
           <a
             className={`pgal-lightbox-dl${heldItem === current.filename ? " is-ready" : ""}`}
             href={current.downloadUrl}

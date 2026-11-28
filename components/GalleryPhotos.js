@@ -67,6 +67,9 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
   const [savedFolders, setSavedFolders] = useState({});
   const [addingFolder, setAddingFolder] = useState(null); // album name whose "+ New folder" box is open
   const [folderName, setFolderName] = useState("");
+  const [names, setNames] = useState({}); // { filename: "Name people see" }
+  const [naming1, setNaming1] = useState(null); // filename whose name box is open
+  const [name1, setName1] = useState("");
   const toolsBtn = (k, what) => (
     <button type="button" className={"achip gph-more" + (tools === k ? " is-on" : "")} aria-expanded={tools === k} aria-label={`More for ${what}`} title="Copy link, rename, move up or down" onClick={() => setTools((t) => (t === k ? "" : k))}>
       {tools === k ? "Done" : "⋯"}
@@ -94,6 +97,7 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
       setItems(j.items || []);
       setDayCovers(j.dayCovers || {});
       setSavedFolders(j.folders || {});
+      setNames(j.names || {});
     } catch (e) {
       setMsg(e.message);
       setItems([]);
@@ -117,6 +121,22 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
     } finally {
       setBusy(false);
     }
+  }
+
+  const shown = (f) => names[f] || f;
+  function startName1(f) {
+    setNaming1(f);
+    setName1(names[f] || "");
+    setQuick(null);
+    setMsg("");
+  }
+  function saveName1(e) {
+    e.preventDefault();
+    const f = naming1;
+    const to = name1.trim();
+    setNaming1(null);
+    if (to === (names[f] || "")) return;
+    run({ action: "media-name", filename: f, name: to }, (j) => (j.name ? `Named “${j.name}” ✓` : "Name taken off ✓"));
   }
 
   if (items === null) return <p className="cover-picker-hint">Loading photos…</p>;
@@ -350,14 +370,14 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
         const on = picked.has(it.filename);
         const showImg = it.thumbUrl && !broken.has(it.filename);
         return (
-          <li key={it.filename}>
+          <li key={it.filename} className={naming1 === it.filename ? "is-naming" : undefined}>
             <button
               type="button"
               className={"gfiles-tile" + (on ? " is-on" : "")}
               aria-pressed={on}
               disabled={busy}
               onClick={() => toggle(it.filename)}
-              title={it.filename}
+              title={shown(it.filename)}
             >
               <span className="gfiles-thumb">
                 {showImg ? (
@@ -370,8 +390,35 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
                 {on && <span className="gfiles-tick" aria-hidden="true">✓</span>}
                 {coverSet.has(it.filename) && <span className="gfiles-cover">★ Cover</span>}
               </span>
-              <span className="gfiles-name">{it.filename}</span>
             </button>
+            {naming1 === it.filename ? (
+              <form className="gfiles-nameform" onSubmit={saveName1}>
+                <input
+                  value={name1}
+                  onChange={(e) => setName1(e.target.value)}
+                  placeholder={it.kind === "video" ? "Name this film" : "Name this photo"}
+                  aria-label={`Name for ${it.filename}`}
+                  maxLength={80}
+                  autoFocus
+                  onFocus={(e) => e.target.select()}
+                  onKeyDown={(e) => { if (e.key === "Escape") setNaming1(null); }}
+                />
+                <span className="gfiles-nameform-btns">
+                  <button type="submit" className="achip is-go" disabled={busy}>Save</button>
+                  <button type="button" className="achip" onClick={() => setNaming1(null)}>Cancel</button>
+                </span>
+              </form>
+            ) : (
+              <button
+                type="button"
+                className={"gfiles-name" + (names[it.filename] ? " is-named" : "")}
+                disabled={busy}
+                onClick={() => startName1(it.filename)}
+                title={names[it.filename] ? `Rename (file: ${it.filename})` : "Give it a name"}
+              >
+                <span aria-hidden="true">✎</span> {shown(it.filename)}
+              </button>
+            )}
             {quick === it.filename ? (
               <span className="gfiles-quick" role="group" aria-label={`Delete ${it.filename}?`}>
                 <button type="button" className="achip achip-danger" disabled={busy} onClick={() => remove([it.filename])}>
