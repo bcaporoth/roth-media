@@ -123,7 +123,7 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
     }
   }
 
-  const shown = (f) => names[f] || f;
+  const shown = (f) => names[f] || String(f).replace(/\.[^.]+$/, "");
   function startName1(f) {
     setNaming1(f);
     setName1(names[f] || "");
@@ -459,9 +459,7 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
         <span><strong>{ALBUM_ICON} Album</strong> one shoot or event</span>
         <span aria-hidden="true">›</span>
         <span><strong>{FOLDER_ICON} Folder</strong> one kind of thing: Reels, Photos…</span>
-      </p>
-      <p className="cover-picker-hint gph-hint">
-        <strong>Tap photos, then tap where they go.</strong> To change the cover, tap one, then <strong>★ Make it the cover</strong>.
+        <span className="gph-filing-how">Tap photos, then tap where they go.</span>
       </p>
 
       <div className="gph-scroll">
@@ -478,7 +476,7 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
                 ) : (
                   <>
                     <h4 className="gph-title">
-                      {!isTop && <span className="gph-kind">{ALBUM_ICON} Album</span>}
+                      {!isTop && <span className="gph-kind gph-kind-icon" role="img" aria-label="Album">{ALBUM_ICON}</span>}
                       <button type="button" className="gph-title-btn" title={isTop ? "Put these in an album" : "Click to rename this album"} disabled={busy} onClick={() => startRename(dayR, isTop ? "" : D.day)}>
                         {isTop ? "Not in an album" : D.day}
                       </button>{" "}
@@ -489,9 +487,11 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
                       <button type="button" className="achip" disabled={busy} onClick={() => selectFiles(dayFiles)}>
                         {dayAllOn ? "Unselect all" : "Select all"}
                       </button>
-                      <button type="button" className="achip" disabled={busy} onClick={() => onAddTo?.(isTop ? TOP : D.day)}>
-                        + Add photos
-                      </button>
+                      {(isTop || !D.folders.some((F) => F.folder !== TOP)) && (
+                        <button type="button" className="achip" disabled={busy} onClick={() => onAddTo?.(isTop ? TOP : D.day)}>
+                          + Add photos
+                        </button>
+                      )}
                       {!isTop && (
                         <button type="button" className={"achip" + (addingFolder === D.day ? " is-on" : "")} disabled={busy} onClick={() => { setAddingFolder((a) => (a === D.day ? null : D.day)); setFolderName(""); }}>
                           + New folder

@@ -34,7 +34,7 @@ async function api(payload) {
 // Four tabs, named by what you're doing. Old tab keys still work (links,
 // ?tab=delete) via ALIAS.
 const TABS = [
-  { key: "photos", label: "Photos" },
+  { key: "photos", label: "Photos & Videos" },
   { key: "send", label: "Send" },
   { key: "look", label: "Look" },
   { key: "details", label: "Details" },

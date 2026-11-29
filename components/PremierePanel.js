@@ -311,8 +311,8 @@ export default function PremierePanel({ galleryId }) {
               )}
               {!state.emailReady && (
                 <p className="cform-error">
-                  Heads up: RESEND_API_KEY isn&apos;t set, so signups are saved
-                  but no emails go out yet.
+                  Emails are off on this copy of the site. Signups are still
+                  saved, but nobody gets an email from here.
                 </p>
               )}
 
