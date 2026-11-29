@@ -6,7 +6,7 @@ import { adminConfigured, supabaseAdmin, ADMIN_EMAIL } from "../../../../lib/sup
 import { createSupabaseServer, portalConfigured } from "../../../../lib/supabase";
 import { r2Configured, signedUrl, photoKey, getDims, keyExists } from "../../../../lib/r2";
 import { guestLinkForGallery } from "../../../../lib/guest";
-import { emailHasBrand } from "../../../../lib/brand-server";
+import { emailHasBrand, galleryBrand } from "../../../../lib/brand-server";
 import { onlineUntilText } from "../../../../lib/gallery-access";
 
 export const dynamic = "force-dynamic";
@@ -59,7 +59,7 @@ export default async function GalleryPage({ params }) {
   const db = isAdmin && adminConfigured ? supabaseAdmin() : supabase;
   const { data: gallery } = await db
     .from("galleries")
-    .select("id, title, event_date, cover_filename, zip_key, share_token, design, ready_sent_at, created_at")
+    .select("id, client_id, title, event_date, cover_filename, zip_key, share_token, design, ready_sent_at, created_at")
     .eq("id", id)
     .maybeSingle();
   if (!gallery) notFound();
@@ -146,6 +146,11 @@ export default async function GalleryPage({ params }) {
     ? await Promise.all([guestLinkForGallery(supabaseAdmin(), gallery.id), isAdmin ? false : emailHasBrand(supabaseAdmin(), user.email)])
     : [null, false];
 
+  // Look tab (2026-11-28): a film looping at the top, the client's logo.
+  const heroItem = skin.design.heroFilm ? items.find((i) => i.kind === "video" && i.filename === skin.design.heroFilm) : null;
+  const heroFilm = heroItem ? { src: heroItem.webUrl, poster: heroItem.thumbUrl || null } : null;
+  const brandLogo = skin.design.brandLogo && adminConfigured ? await galleryBrand(supabaseAdmin(), gallery.client_id).then((b) => (b?.logoUrl ? { url: b.logoUrl, name: b.name } : null)) : null;
+
   return (
     <PortalPremiere
       skin={skin}
@@ -161,6 +166,8 @@ export default async function GalleryPage({ params }) {
       guestLink={guestLink}
       hasBrand={hasBrand}
       onlineUntil={onlineUntilText(gallery)}
+      heroFilm={heroFilm}
+      brandLogo={brandLogo}
     >
       <GalleryBeacon galleryId={gallery.id} via="portal" />
     </PortalPremiere>

@@ -16,7 +16,10 @@ import { adminConfigured, supabaseAdmin, ADMIN_EMAIL } from "../../../../lib/sup
 import { R2_BUCKET, r2Configured, photoKey, signedUrl, getDims, putDims } from "../../../../lib/r2";
 import { resendConfigured, sendEmail } from "../../../../lib/resend";
 import { revealEmail } from "../../../../lib/premiere-emails";
-import { resolveDesign, cleanName } from "../../../../lib/design";
+import { resolveDesign, cleanName, pickAccent } from "../../../../lib/design";
+import { dominantColors } from "../../../../lib/brand-color";
+import { galleryBrand } from "../../../../lib/brand-server";
+import sharp from "sharp";
 import { setOwner, sendAccessInvite } from "../../../../lib/album-access";
 import { SECTION_MAX, cleanPart, splitAlbum, joinAlbum } from "../../../../lib/albums";
 import { sendReady, readyRecipients } from "../../../../lib/ready-send";
@@ -716,6 +719,44 @@ export async function POST(request) {
       if (failed) return NextResponse.json({ error: failed.error.message }, { status: 500 });
     }
     return NextResponse.json({ ok: true, moved: changes.length });
+  }
+
+  // What the Look tab's quick looks can offer (2026-11-28): colours pulled
+  // from the cover photo, the client's brand colours + logo, and the films
+  // that could play at the top. Read only.
+  if (body.action === "design-ideas") {
+    const { galleryId } = body;
+    if (!isUuid(galleryId)) return NextResponse.json({ error: "Bad request" }, { status: 422 });
+    const [{ data: g }, { data: media }] = await Promise.all([
+      db.from("galleries").select("id, client_id, cover_filename, design").eq("id", galleryId).maybeSingle(),
+      db.from("media").select("filename, kind").eq("gallery_id", galleryId).order("position", { ascending: true }),
+    ]);
+    if (!g) return NextResponse.json({ error: "Gallery not found" }, { status: 404 });
+    const jpg = (f) => String(f).replace(/\.[^.]+$/, "") + ".jpg";
+    const names = resolveDesign(g.design).names;
+    const firstPhoto = (media || []).find((m) => m.kind === "photo");
+    const coverName = g.cover_filename || (firstPhoto ? jpg(firstPhoto.filename) : null);
+    let cover = null;
+    if (coverName && r2Configured) {
+      try {
+        const res = await fetch(await signedUrl(photoKey(galleryId, "thumb", coverName)));
+        if (res.ok) {
+          const px = await sharp(Buffer.from(await res.arrayBuffer())).resize(48, 48, { fit: "cover" }).ensureAlpha().raw().toBuffer();
+          const picked = pickAccent(dominantColors(px, { max: 12 }));
+          if (picked.best) cover = picked;
+        }
+      } catch {}
+    }
+    const brandRaw = await galleryBrand(db, g.client_id);
+    const brand = brandRaw ? { name: brandRaw.name, logoUrl: brandRaw.logoUrl, ...pickAccent(brandRaw.colors) } : null;
+    const films = await Promise.all(
+      (media || []).filter((m) => m.kind === "video").slice(0, 30).map(async (m) => ({
+        filename: m.filename,
+        name: names[m.filename] || m.filename.replace(/\.[^.]+$/, ""),
+        thumbUrl: r2Configured ? await signedUrl(photoKey(galleryId, "thumb", jpg(m.filename))).catch(() => null) : null,
+      }))
+    );
+    return NextResponse.json({ cover, brand, films });
   }
 
   if (body.action === "set-design") {

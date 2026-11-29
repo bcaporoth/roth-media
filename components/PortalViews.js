@@ -11,6 +11,7 @@ import ClientCalendar from "./ClientCalendar";
 import GuestInvite from "./GuestInvite";
 import NotesThread from "./NotesThread";
 import GiftLinkCopy from "./GiftLinkCopy";
+import HeroFilm from "./HeroFilm";
 import { KIND_LABEL, STATUSES, STATUS_LABEL } from "../lib/content-plan";
 import { titleSize, mediaCounts } from "../lib/gallery-title";
 
@@ -701,9 +702,12 @@ export function PortalPremiere({
   guestLink = null,
   hasBrand = false,
   onlineUntil = null,
+  heroFilm = null,
+  brandLogo = null,
   children = null,
 }) {
   const words = gallery.title.split(" ");
+  const hasHero = Boolean(coverUrl || coverThumbUrl || heroFilm);
   return (
     <>
       {/* The app bar stays in the house fonts; the album's own design
@@ -731,19 +735,27 @@ export function PortalPremiere({
         {skin.fontHref && <link rel="stylesheet" href={skin.fontHref} />}
 
         <main className="cx-page pt-page pt-premiere">
-          <header className={"cx-hero pt-prem-hero" + (coverUrl || coverThumbUrl ? "" : " pt-prem-hero--bare")}>
-            {(coverUrl || coverThumbUrl) && (
+          <header className={"cx-hero pt-prem-hero" + (hasHero ? "" : " pt-prem-hero--bare")}>
+            {hasHero && (
               <div className="cx-hero-media pt-prem-media" aria-hidden="true">
+                {!coverUrl && !coverThumbUrl && heroFilm?.poster && (
+                  <div className="pt-prem-layer" style={{ backgroundImage: `url(${heroFilm.poster})` }} />
+                )}
                 {coverThumbUrl && (
                   <div className="pt-prem-layer" style={{ backgroundImage: `url(${coverThumbUrl})` }} />
                 )}
                 {coverUrl && (
                   <div className="pt-prem-layer" style={{ backgroundImage: `url(${coverUrl})` }} />
                 )}
+                {heroFilm && <HeroFilm src={heroFilm.src} poster={heroFilm.poster || coverUrl || coverThumbUrl} />}
               </div>
             )}
             <div className="cx-hero-shade" aria-hidden="true" />
             <div className="cx-wrap cx-hero-body">
+              {brandLogo?.url && (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img className="gal-brandlogo" src={brandLogo.url} alt={brandLogo.name ? `${brandLogo.name} logo` : "Logo"} />
+              )}
               <p className="cx-kick pt-accent">{eyebrow}</p>
               <h1 className={"cx-display pt-prem-title gal-title" + titleSize(gallery.title)}>
                 {words.slice(0, -1).join(" ")} {words.slice(-1)}

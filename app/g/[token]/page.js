@@ -7,6 +7,7 @@ import { REVIEW_URL } from "../../../lib/site";
 import { adminConfigured, supabaseAdmin } from "../../../lib/supabase-admin";
 import { r2Configured, signedUrl, photoKey, getDims, keyExists } from "../../../lib/r2";
 import { guestLinkForGallery } from "../../../lib/guest";
+import { galleryBrand } from "../../../lib/brand-server";
 import { onlineUntilText } from "../../../lib/gallery-access";
 import { readAlbumParam, sectionMatches, splitAlbum } from "../../../lib/albums";
 
@@ -79,7 +80,7 @@ export default async function SharedGalleryPage({ params }) {
   const db = supabaseAdmin();
   const { data: gallery } = await db
     .from("galleries")
-    .select("id, title, event_date, cover_filename, zip_key, premiere_enabled, reveal_at, design, ready_sent_at, created_at")
+    .select("id, client_id, title, event_date, cover_filename, zip_key, premiere_enabled, reveal_at, design, ready_sent_at, created_at")
     .eq("share_token", token)
     .maybeSingle();
   if (!gallery) notFound();
@@ -174,6 +175,11 @@ export default async function SharedGalleryPage({ params }) {
         ).catch(() => null)
       : null;
 
+  // Look tab (2026-11-28): a film looping at the top, the client's logo.
+  const heroItem = skin.design.heroFilm ? items.find((i) => i.kind === "video" && i.filename === skin.design.heroFilm) : null;
+  const heroFilm = heroItem ? { src: heroItem.webUrl, poster: heroItem.thumbUrl || null } : null;
+  const brandLogo = skin.design.brandLogo ? await galleryBrand(db, gallery.client_id).then((b) => (b?.logoUrl ? { url: b.logoUrl, name: b.name } : null)) : null;
+
   return (
     <SharedAlbum
       skin={skin}
@@ -188,6 +194,8 @@ export default async function SharedGalleryPage({ params }) {
       premiereActive={premiereActive}
       reviewUrl={REVIEW_URL}
       onlineUntil={onlineUntilText(gallery)}
+      heroFilm={heroFilm}
+      brandLogo={brandLogo}
     >
       <GalleryBeacon galleryId={gallery.id} via="share" />
     </SharedAlbum>

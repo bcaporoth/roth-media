@@ -805,3 +805,30 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 /* 2026-11-28: one help box (filing + how-to), album icon without the word */
 .gph-filing .gph-filing-how { flex: 1 1 100%; color: var(--ink, inherit); font-weight: 500; }
 .gph-kind.gph-kind-icon { font-size: 1.05rem; letter-spacing: 0; text-transform: none; line-height: 1; }
+
+/* Look tab → Quick looks (2026-11-28): match the cover, their brand, film at the top */
+.design-quick { gap: 0.7rem; }
+.design-quick-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.6rem; }
+.design-quick-btn { display: grid; gap: 0.2rem; justify-items: start; min-height: 64px; padding: 0.7rem 0.9rem; border: 1px solid var(--line); border-radius: 12px; background: transparent; color: inherit; font: inherit; font-size: 0.95rem; font-weight: 600; text-align: left; cursor: pointer; }
+.design-quick-btn small { font-size: 0.75rem; font-weight: 400; color: var(--ink-soft); }
+.design-quick-btn:hover:not(:disabled) { border-color: #f4f4f2; }
+.design-quick-btn.is-on { border-color: #f4f4f2; box-shadow: 0 0 0 1px #f4f4f2; }
+.design-quick-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.design-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; font-size: 0.8rem; color: var(--ink-soft); }
+.design-swatches .design-accent { width: 30px; height: 30px; }
+.design-check { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 36px; color: var(--ink); cursor: pointer; }
+.design-check input { width: 18px; height: 18px; }
+.design-film { display: grid; gap: 0.45rem; margin-top: 0.2rem; }
+.design-film-q { font-weight: 600; font-size: 0.9rem; }
+.design-film-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 0.5rem; }
+.design-film-btn { display: grid; gap: 0.35rem; padding: 0.4rem; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: inherit; font: inherit; font-size: 0.78rem; text-align: left; cursor: pointer; }
+.design-film-btn > span:last-child { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.design-film-btn.is-on { border-color: #f4f4f2; box-shadow: 0 0 0 1px #f4f4f2; }
+.design-film-thumb { display: grid; place-items: center; aspect-ratio: 16 / 9; border-radius: 7px; background: #26231f center / cover no-repeat; color: #f4f4f2; font-size: 0.9rem; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7); }
+.design-film-thumb.is-photo { font-size: 1.3rem; }
+.design-preview-logo { justify-self: start; margin-bottom: 0.3rem; }
+.design-quick-btn { grid-template-columns: auto 1fr; column-gap: 0.7rem; align-items: center; }
+.design-quick-btn > span[aria-hidden] { grid-row: span 2; font-size: 1.4rem; }
+.design-quick-btn small { grid-column: 2; }
+.design-film-q { display: flex; align-items: center; gap: 0.45rem; }
+.design-panel .design-accent:not(.is-on) { outline: 1px solid rgba(255, 255, 255, 0.28); outline-offset: 1px; }

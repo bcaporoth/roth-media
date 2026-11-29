@@ -8,6 +8,7 @@ import GalleryDays from "./GalleryDays";
 import PremiereGate from "./PremiereGate";
 import GuestInvite from "./GuestInvite";
 import GuestUpload from "./GuestUpload";
+import HeroFilm from "./HeroFilm";
 import { titleSize, mediaCounts, madeBy } from "../lib/gallery-title";
 
 // Everything a couple shares with other people, in the Cinema design:
@@ -47,12 +48,13 @@ function Skin({ skin, children }) {
   );
 }
 
-function HeroMedia({ coverUrl }) {
-  if (!coverUrl) return null;
+function HeroMedia({ coverUrl, film = null }) {
+  if (!coverUrl && !film) return null;
   return (
     <>
       <div className="cx-hero-media sh-hero-media" aria-hidden="true">
-        <div className="sh-hero-layer" style={{ backgroundImage: `url(${coverUrl})` }} />
+        {(coverUrl || film?.poster) && <div className="sh-hero-layer" style={{ backgroundImage: `url(${coverUrl || film.poster})` }} />}
+        {film && <HeroFilm src={film.src} poster={film.poster || coverUrl} />}
       </div>
       <div className="cx-hero-shade" aria-hidden="true" />
     </>
@@ -104,11 +106,14 @@ export function SharedAlbum({
   premiereActive = false,
   reviewUrl = null,
   onlineUntil = null,
+  heroFilm = null,
+  brandLogo = null,
   children = null,
 }) {
+  const hasHero = Boolean(coverUrl || heroFilm);
   return (
     <>
-      <SiteNav overHero={Boolean(coverUrl)} cta={QUOTE_CTA} />
+      <SiteNav overHero={hasHero} cta={QUOTE_CTA} />
       <Skin skin={skin}>
         {premiereActive && (
           <PremiereGate
@@ -121,9 +126,13 @@ export function SharedAlbum({
         )}
         <main className="cx-page cx-page--hero sh-page sh-album">
           <Reveal />
-          <header className={"cx-hero sh-hero" + (coverUrl ? "" : " sh-hero--bare")}>
-            <HeroMedia coverUrl={coverUrl} />
+          <header className={"cx-hero sh-hero" + (hasHero ? "" : " sh-hero--bare")}>
+            <HeroMedia coverUrl={coverUrl} film={heroFilm} />
             <div className="cx-wrap cx-hero-body">
+              {brandLogo?.url && (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img className="gal-brandlogo" src={brandLogo.url} alt={brandLogo.name ? `${brandLogo.name} logo` : "Logo"} />
+              )}
               <p className="cx-kick sh-accent">{eyebrow}</p>
               <h1 className={"cx-display sh-title gal-title" + titleSize(gallery.title)}>{gallery.title}</h1>
               <p className="sh-meta">
