@@ -54,7 +54,7 @@ const RE_AGENT = [
 ];
 
 const DOORS = [
-  { n: "01", id: "business", name: "Monthly content", sub: "I film, edit and post for you, every month", label: "Every month", cta: "Tell me what you need", href: BIZ_QUOTE, primary: true, jump: "How it works" },
+  { n: "01", id: "business", name: "Monthly content", sub: "I film, edit and post for you, every month", label: "Every month", cta: "Get started", href: BIZ_QUOTE, primary: true, jump: "How it works" },
   { n: "02", id: "ads", name: "Ads", sub: "Facebook & Instagram, run for you, aimed at people nearby", label: "Add-on", cta: "Ask about ads", href: BIZ_QUOTE, jump: "How ads work" },
   { n: "03", id: "events", name: "Projects", sub: "Events and one-off videos, quoted to fit", label: "Custom quote", cta: "Get a quote", href: BIZ_QUOTE, jump: "Events & projects" },
   { n: "04", id: "realestate", name: "Real estate", sub: "Listing photos and video for agents", label: "Agents & brokers", cta: "Ask about a listing", href: RE_QUOTE, jump: "For agents" },
@@ -223,26 +223,27 @@ export default function CinemaHome() {
               <strong>Twin Tiers &amp; Finger Lakes</strong>.
             </p>
           </div>
-          {/* The ad, then the one way in: a short inquiry (no tiers on the page since 2026-11-29) */}
+          {/* Watch + how it works (2026-11-29): the ad on the left, the three steps beside it.
+              The one button is "Tell me what you need", right next to this card. */}
           <div className="cin-hero-offer">
             {/* The ad — the same 30 seconds people see on Facebook, so the page picks up where the ad left off. */}
             <div className="cin-hero-ad cin-rise">
               <video src="/reels/roth-ad.mp4" poster="/reels/roth-ad-poster.jpg" autoPlay muted loop playsInline controls preload="metadata" aria-label="Brandon, 30 seconds: one shoot, a month of posts" />
               <span className="cin-hero-ad-tag">30 sec · tap for sound</span>
             </div>
-            <p className="cin-lead-kick">Start here</p>
-            <ul className="cin-hero-planlist">
-              <li>
-                <Link href={BIZ_QUOTE} className="cin-plan is-popular">
-                  <span className="cin-plan-what">
-                    <strong>Tell me what you need</strong>
-                    <span>Three quick questions. No obligation.</span>
-                  </span>
-                  <span className="cin-plan-price"><small>2 min</small></span>
-                </Link>
-              </li>
-            </ul>
-            <a href="#quote" className="cin-link cin-hero-seework">How it works <ArrowDown /></a>
+            <div className="cin-hero-how">
+              <p className="cin-lead-kick">How it works</p>
+              <ol className="cin-hero-steps">
+                {QUOTE_STEPS.map((st) => (
+                  <li key={st.n}>
+                    <span aria-hidden="true">{st.n}</span>
+                    <strong>{st.title}</strong>
+                    <p>{st.say}</p>
+                  </li>
+                ))}
+              </ol>
+              <a href="#quote" className="cin-link cin-hero-seework">See the steps <ArrowDown /></a>
+            </div>
           </div>
           </div>
 

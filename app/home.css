@@ -188,55 +188,58 @@
 .rm-cinema .cin-hero-pitch strong { display: block; margin-bottom: 0.35rem; color: var(--fg); font-weight: 700; }
 .rm-cinema .cin-hero-cta { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.1rem; }
 .rm-cinema .cin-hero-cta .cin-btn { flex: 1 1 auto; justify-content: center; }
-/* The plan card beside the pitch: tap a plan, land on the instant quote with it picked */
+/* Watch + how it works (2026-11-29): the ad as a phone screen, the three steps beside it. */
 .rm-cinema .cin-hero-offer {
-  margin: 0 var(--gut) 1.4rem; padding: 1.1rem 1.1rem 0.6rem; display: grid; gap: 0.7rem;
-  border: 1px solid rgba(220, 189, 122, 0.45); border-radius: 2px; background: rgba(20, 18, 16, 0.92); backdrop-filter: blur(10px);
+  margin: 0 var(--gut) 1.4rem; padding: 0.9rem; display: grid; grid-template-columns: 140px minmax(0, 1fr); align-items: center; gap: 0.95rem;
+  border: 1px solid rgba(246, 241, 232, 0.16); border-radius: 6px;
+  background: linear-gradient(155deg, rgba(36, 33, 30, 0.84), rgba(14, 12, 11, 0.92)); backdrop-filter: blur(14px);
+  box-shadow: 0 26px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
-.rm-cinema .cin-hero-planlist { display: grid; gap: 0.5rem; }
-.rm-cinema .cin-plan {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.8rem; min-height: 64px; padding: 0.8rem 0.9rem;
-  border: 1px solid rgba(246, 241, 232, 0.28); border-radius: 2px; transition: border-color 0.2s, background 0.2s;
-}
-.rm-cinema .cin-plan:hover { border-color: var(--fg); background: rgba(246, 241, 232, 0.05); }
-.rm-cinema .cin-plan.is-popular { border-color: var(--gold); background: rgba(220, 189, 122, 0.08); }
-.rm-cinema .cin-plan-what { display: grid; gap: 0.2rem; min-width: 0; }
-.rm-cinema .cin-plan-what strong { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-family: var(--font-display), sans-serif; font-size: 1.12rem; font-weight: 600; }
-.rm-cinema .cin-plan-what > span { font-size: 0.8rem; line-height: 1.35; color: var(--dim); }
-.rm-cinema .cin-plan-what > .cin-plan-promise, .rm-cinema .cin-plan-promise { color: var(--gold); font-style: normal; }
-.rm-cinema .cin-plan-price { font-family: var(--font-display), sans-serif; font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap; }
-.rm-cinema .cin-plan-price small { font-family: var(--font-body), sans-serif; font-size: 0.75rem; color: var(--dim); margin-left: 0.1rem; }
+.rm-cinema .cin-hero-how { display: grid; gap: 0.75rem; align-content: center; min-width: 0; }
+.rm-cinema .cin-hero-steps { display: grid; }
+.rm-cinema .cin-hero-steps li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); column-gap: 0.4rem; padding: 0.6rem 0; border-top: 1px solid var(--line); }
+.rm-cinema .cin-hero-steps li:first-child { border-top: 0; padding-top: 0.1rem; }
+.rm-cinema .cin-hero-steps li > span { grid-row: 1 / span 2; padding-top: 0.28rem; font-size: 0.66rem; letter-spacing: 0.16em; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; }
+.rm-cinema .cin-hero-steps strong { font-family: var(--font-display), sans-serif; font-size: 1.06rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
+.rm-cinema .cin-hero-steps strong { font-size: 0.98rem; }
+/* phones show the three step names; the one-line explanations join from 560px up */
+.rm-cinema .cin-hero-steps p { display: none; margin-top: 0.22rem; font-size: 0.84rem; line-height: 1.42; color: var(--dim); }
 .rm-cinema .cin-hero-seework { justify-self: start; min-height: 44px; }
+@media (min-width: 560px) {
+  .rm-cinema .cin-hero-offer { grid-template-columns: 208px minmax(0, 1fr); gap: 1.5rem; padding: 1.3rem 1.5rem 1.3rem 1.3rem; }
+  .rm-cinema .cin-hero-steps li { grid-template-columns: 1.9rem minmax(0, 1fr); column-gap: 0.55rem; padding: 0.75rem 0; }
+  .rm-cinema .cin-hero-steps strong { font-size: 1.06rem; }
+  .rm-cinema .cin-hero-steps p { display: block; }
+}
 .rm-cinema .cin-quote-lead { margin-top: 2rem; }
 .rm-cinema .cin-quote-lead .cin-lead { margin: 0; max-width: 34rem; }
 .rm-cinema .cin-hero-img--biz { filter: brightness(0.8); }
 .rm-cinema .cin-hero-seework { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 44px; color: var(--gold); }
 
-/* Three doors: the row jumps to that chapter, the button does the thing. */
+/* The four ways in, as numbered rows (2026-11-29): the row jumps to that chapter, the button does the thing. */
 .rm-cinema .cin-doors { border-top: 1px solid var(--line); }
-.rm-cinema .cin-door {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.7rem;
-  padding: 0.8rem var(--gut); border-bottom: 1px solid var(--line);
-}
-.rm-cinema .cin-door-main { display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 0.6rem; min-height: 48px; align-content: center; min-width: 0; }
-.rm-cinema .cin-door-n { display: none; }
+.rm-cinema .cin-door { display: grid; grid-template-columns: minmax(0, 1fr) 8.4rem; align-items: center; gap: 0.75rem; padding: 0.85rem var(--gut); border-bottom: 1px solid var(--line); }
+.rm-cinema .cin-door-main { display: grid; grid-template-columns: 1.55rem minmax(0, 1fr); align-items: baseline; column-gap: 0.4rem; row-gap: 0.2rem; min-height: 48px; align-content: center; min-width: 0; }
+.rm-cinema .cin-door-n { grid-column: 1; grid-row: 1; font-size: 0.66rem; letter-spacing: 0.16em; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; }
 .rm-cinema .cin-door-what { display: contents; }
-.rm-cinema .cin-door-what strong { font-family: var(--font-display), sans-serif; font-size: 1.14rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; grid-column: 1; grid-row: 1; }
-.rm-cinema .cin-door-what > span { font-size: 0.78rem; color: var(--dim); line-height: 1.3; grid-column: 1 / -1; grid-row: 2; }
-.rm-cinema .cin-door-price { grid-column: 2; grid-row: 1; font-family: var(--font-display), sans-serif; font-size: 1.02rem; font-weight: 600; white-space: nowrap; color: var(--gold); }
-.rm-cinema .cin-door-price small { font-family: var(--font-body), sans-serif; font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; }
+.rm-cinema .cin-door-what strong { grid-column: 2; grid-row: 1; font-family: var(--font-display), sans-serif; font-size: 1.12rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
+.rm-cinema .cin-door-what > span { grid-column: 2; grid-row: 2; font-size: 0.8rem; color: var(--dim); line-height: 1.35; }
+/* the small tag and the "jump" line join from 800px up; on a phone the whole row is the jump */
+.rm-cinema .cin-door-price { display: none; white-space: nowrap; color: var(--gold); line-height: 1; }
+.rm-cinema .cin-door-price small { font-family: var(--font-body), sans-serif; font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; }
 .rm-cinema .cin-door-jump {
-  grid-column: 1 / -1; grid-row: 3; display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.3rem;
-  font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold);
+  grid-column: 2 / -1; grid-row: 3; display: none; align-items: center; gap: 0.3rem; margin-top: 0.3rem;
+  font-size: 0.68rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold);
 }
 .rm-cinema .cin-door-cta {
-  display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 44px; padding: 0 0.75rem; white-space: nowrap;
-  font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
-  border: 1px solid rgba(246, 241, 232, 0.55); border-radius: 2px; color: var(--fg); transition: background 0.25s, color 0.25s;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 46px; padding: 0.4rem 0.7rem; line-height: 1.25;
+  font-size: 0.66rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  border: 1px solid rgba(246, 241, 232, 0.45); border-radius: 2px; color: var(--fg); transition: background 0.25s, color 0.25s, border-color 0.25s;
 }
-.rm-cinema .cin-door-cta .cin-arrow { width: 15px; height: 15px; }
+.rm-cinema .cin-door-cta .cin-arrow { flex: none; width: 15px; height: 15px; transition: transform 0.25s; }
 .rm-cinema .cin-door.is-primary .cin-door-cta { background: var(--fg); color: #14110e; border-color: var(--fg); }
-.rm-cinema .cin-door-cta:hover { background: var(--fg); color: #14110e; }
+.rm-cinema .cin-door-cta:hover { background: var(--fg); color: #14110e; border-color: var(--fg); }
+.rm-cinema .cin-door-cta:hover .cin-arrow { transform: translateX(3px); }
 
 @media (prefers-reduced-motion: no-preference) {
   .rm-cinema .cin-hero-media img { animation: cin-push 14s var(--ease) both; }
@@ -541,20 +544,18 @@
   .rm-cinema .cin-hero h1 { font-size: clamp(3rem, 6.2vw, 5.8rem); line-height: 1; }
   .rm-cinema .cin-hero-title .cin-kick { font-size: 0.8rem; letter-spacing: 0.2em; margin-bottom: 1rem; color: #ecd08f; text-shadow: 0 1px 14px rgba(0, 0, 0, 0.9), 0 0 2px rgba(0, 0, 0, 0.6); }
   .rm-cinema .cin-hero-where { font-size: 1.05rem; margin-top: 1.1rem; color: rgba(246, 241, 232, 0.9); }
-  .rm-cinema .cin-doors { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid rgba(246, 241, 232, 0.24); background: rgba(11, 10, 9, 0.6); }
-  .rm-cinema .cin-doors > li + li { border-left: 1px solid rgba(246, 241, 232, 0.24); }
-  .rm-cinema .cin-door { grid-template-columns: 1fr; gap: 0.5rem; padding: 1.2rem var(--gut) 1.3rem; border-bottom: 0; align-content: start; transition: background 0.3s; }
+  .rm-cinema .cin-doors { border-top: 1px solid rgba(246, 241, 232, 0.24); background: rgba(11, 10, 9, 0.6); }
+  .rm-cinema .cin-door { grid-template-columns: minmax(0, 1fr) 14.5rem; align-items: center; gap: 1.5rem; padding: 1.15rem var(--gut); border-bottom: 1px solid rgba(246, 241, 232, 0.14); transition: background 0.3s; }
+  .rm-cinema .cin-door:last-child { border-bottom: 0; }
   .rm-cinema .cin-door:hover { background: rgba(246, 241, 232, 0.05); }
-  .rm-cinema .cin-doors > li:not(:first-child) { padding-left: 1.6rem; }
-  .rm-cinema .cin-doors > li:not(:last-child) { padding-right: 1.6rem; }
-  .rm-cinema .cin-door-main { grid-template-columns: auto 1fr auto; column-gap: 1.1rem; align-items: start; }
-  .rm-cinema .cin-door-n { display: block; grid-column: 1; grid-row: 1 / span 2; font-size: 0.7rem; letter-spacing: 0.18em; color: var(--gold); font-weight: 700; padding-top: 0.55rem; }
-  .rm-cinema .cin-door-what strong { font-size: 1.55rem; grid-column: 2; }
-  .rm-cinema .cin-door-what > span { font-size: 0.9rem; grid-column: 2; margin-top: 0.15rem; }
-  .rm-cinema .cin-door-price { grid-column: 3; grid-row: 1 / span 2; font-size: 1.9rem; letter-spacing: -0.02em; text-align: right; color: var(--fg); line-height: 1.1; }
-  .rm-cinema .cin-door-price small { display: block; line-height: 1; margin-bottom: 0.2rem; color: var(--gold); font-size: 0.66rem; }
-  .rm-cinema .cin-door-jump { grid-column: 2 / -1; font-size: 0.72rem; margin-top: 0.55rem; }
-  .rm-cinema .cin-door-cta { justify-self: start; margin-left: 2.2rem; padding: 0 1rem; font-size: 0.76rem; }
+  .rm-cinema .cin-door-main { grid-template-columns: 2.6rem minmax(0, 13.5rem) minmax(0, 1fr); column-gap: 1.2rem; row-gap: 0.35rem; align-items: center; }
+  .rm-cinema .cin-door-n { grid-row: 1 / span 2; align-self: center; font-size: 0.78rem; letter-spacing: 0.18em; }
+  .rm-cinema .cin-door-what strong { grid-column: 2; grid-row: 1; align-self: end; font-size: 1.55rem; }
+  .rm-cinema .cin-door-price { display: block; grid-column: 2; grid-row: 2; align-self: start; }
+  .rm-cinema .cin-door-price small { font-size: 0.66rem; }
+  .rm-cinema .cin-door-what > span { grid-column: 3; grid-row: 1; align-self: end; font-size: 1rem; }
+  .rm-cinema .cin-door-jump { display: inline-flex; grid-column: 3; grid-row: 2; align-self: start; margin-top: 0; font-size: 0.72rem; }
+  .rm-cinema .cin-door-cta { min-height: 50px; padding: 0 1.15rem; font-size: 0.76rem; white-space: nowrap; }
   .rm-cinema .cin-biz > .cin-skip, .rm-cinema .cin-fam > .cin-skip { margin: 2.6rem auto 0; padding-left: 0; max-width: min(1320px - 2 * var(--gut), 100% - 2 * var(--gut)); }
   .rm-cinema .cin-fam > .cin-fam-end { padding-top: 2.6rem; }
 
@@ -759,14 +760,15 @@
 @media (min-width: 1100px) {
   .rm-cinema .cin-hero-grid { grid-template-columns: minmax(0, 1.15fr) minmax(22rem, 30rem); align-items: start; column-gap: 2.5rem; padding-right: var(--gut); }
   .rm-cinema .cin-hero-grid .cin-hero-title { padding-top: 2.2rem; }
-  .rm-cinema .cin-hero-offer { margin: 0 0 2rem; padding: 1.5rem 1.4rem 0.8rem; }
+  .rm-cinema .cin-hero-offer { margin: 0 0 2rem; }
 }
 
-/* Tablet: three doors side by side are too tight for name + price on one row — price drops under the name */
-@media (min-width: 800px) and (max-width: 1099px) {
-  .rm-cinema .cin-doors { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .rm-cinema .cin-door-price { grid-column: 2; grid-row: 3; text-align: left; font-size: 1.5rem; margin-top: 0.5rem; }
-  .rm-cinema .cin-door-jump { grid-row: 4; }
+/* Room to breathe on a wide screen: a wider name column and button */
+@media (min-width: 1100px) {
+  /* the right padding keeps the buttons clear of the chapter rail's ticks */
+  .rm-cinema .cin-door { grid-template-columns: minmax(0, 1fr) 16rem; gap: 2.5rem; padding: 1.3rem calc(var(--gut) + 30px) 1.3rem var(--gut); }
+  .rm-cinema .cin-door-main { grid-template-columns: 3rem minmax(0, 19rem) minmax(0, 1fr); column-gap: 1.6rem; }
+  .rm-cinema .cin-door-what strong { font-size: 1.75rem; }
 }
 
 /* one review quote inside a chapter (replaces the reviews chapter) */
@@ -775,15 +777,16 @@
 .cin-quote-inline cite a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 
 /* the ad in the opening — phone-shaped, sits above the plan list */
-.rm-cinema .cin-hero-ad { position: relative; width: min(100%, 250px); aspect-ratio: 9 / 16; margin: 0 auto 1rem; border-radius: 14px; overflow: hidden; background: #000; box-shadow: 0 18px 40px rgba(0,0,0,0.5); }
+.rm-cinema .cin-hero-ad { position: relative; width: 100%; aspect-ratio: 9 / 16; margin: 0; border-radius: 16px; overflow: hidden; background: #000; border: 1px solid rgba(246, 241, 232, 0.24); box-shadow: 0 0 0 5px rgba(0, 0, 0, 0.6), 0 20px 46px rgba(0, 0, 0, 0.55), 0 0 70px rgba(220, 189, 122, 0.14); }
 .rm-cinema .cin-hero-ad video { width: 100%; height: 100%; object-fit: cover; display: block; }
-.rm-cinema .cin-hero-ad-tag { position: absolute; left: 0.6rem; top: 0.6rem; font-size: 0.62rem; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700; color: #fff; background: rgba(0,0,0,0.55); padding: 0.25rem 0.5rem; border-radius: 3px; pointer-events: none; }
-@media (min-width: 900px) { .rm-cinema .cin-hero-ad { margin: 0 0 1rem; } }
+.rm-cinema .cin-hero-ad-tag { position: absolute; left: 0.7rem; top: 0.7rem; font-size: 0.62rem; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700; color: #fff; background: rgba(0,0,0,0.55); padding: 0.25rem 0.5rem; border-radius: 3px; pointer-events: none; }
+@media (max-width: 559px) { .rm-cinema .cin-hero-ad-tag { left: 0.45rem; top: 0.45rem; font-size: 0.5rem; letter-spacing: 0.08em; padding: 0.2rem 0.35rem; } }
+@media (min-width: 560px) { .rm-cinema .cin-hero-ad { border-radius: 22px; } }
 
 /* Monthly plans (2026-11-23): three tickets. One column until there is room for three. */
 .rm-cinema .cin-tickets.cin-tickets--3 { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1100px) { .rm-cinema .cin-tickets.cin-tickets--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .rm-cinema .cin-tickets--3 .cin-ticket { padding: 1.8rem 1.6rem 1.5rem; } .rm-cinema .cin-tickets--3 .cin-ticket .cin-price { font-size: 2.6rem; } }
-.rm-cinema .cin-ticket .cin-price small, .rm-cinema .cin-plan-price small { font-size: 0.42em; font-weight: 500; color: var(--dim); margin-left: 0.15em; letter-spacing: 0; }
+.rm-cinema .cin-ticket .cin-price small { font-size: 0.42em; font-weight: 500; color: var(--dim); margin-left: 0.15em; letter-spacing: 0; }
 .rm-cinema .cin-ticket .cin-plan-start { margin-top: auto; align-self: flex-start; }
 .rm-cinema .cin-ticket li:first-child:last-child, .rm-cinema .cin-ticket li { list-style: none; }
 .rm-cinema .cin-rules li { padding-left: 0.9rem; }
