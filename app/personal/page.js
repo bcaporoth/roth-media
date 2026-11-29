@@ -8,7 +8,7 @@ import { PACKAGES, money } from "../../lib/packages";
 export const metadata = {
   title: "Weddings & Portraits",
   description:
-    "Wedding films and photography, engagements, families and seniors across the Twin Tiers: Waverly, Sayre, Athens, Elmira, Corning and Ithaca. Real prices, up front.",
+    "Wedding films and photography, engagements, families and seniors across the Twin Tiers: Waverly, Sayre, Athens, Elmira, Corning and Ithaca. Quick inquiry, no obligation.",
   alternates: { canonical: "/personal" },
 };
 
@@ -28,7 +28,7 @@ const DOORS = [
     from: PORTRAIT.price,
     say: "Families, seniors, couples and engagements. One hour, 30+ edited photos.",
     href: "/quote?for=portraits",
-    cta: "Get a portrait quote",
+    cta: "Ask about portraits",
   },
 ];
 
@@ -56,7 +56,7 @@ export default function PersonalPage() {
             <h1 className="cx-h1">Weddings &amp; portraits.</h1>
             <p className="cx-lede">
               Wedding films and photography, engagements, families and seniors,
-              across the Twin Tiers. Real prices, up front.
+              across the Twin Tiers.
             </p>
           </div>
         </header>
@@ -67,7 +67,6 @@ export default function PersonalPage() {
               {DOORS.map((d) => (
                 <Link key={d.kick} href={d.href} className="cx-card">
                   <p className="cx-kick">{d.kick}</p>
-                  <p className="cx-h2">from {money(d.from)}</p>
                   <p className="cx-lede">{d.say}</p>
                   <span className="cx-btn cx-btn--light">{d.cta} <Arrow /></span>
                 </Link>

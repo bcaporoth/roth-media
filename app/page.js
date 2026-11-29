@@ -23,7 +23,7 @@ export const metadata = {
 const JSON_LD = businessLd({
   url: "https://rothmediaco.com",
   description:
-    "Social media management for local businesses, based in Waverly, NY: monthly plans from $300 a month. Videos and photos shot at your place and made to sell, posted for you, with Facebook and Instagram ads as an optional add-on, and event coverage, across the Twin Tiers and Finger Lakes: Waverly, Sayre, Athens, Elmira, Corning, Ithaca, Owego, Towanda, and Binghamton. Single projects are a custom quote with three options.",
+    "Social media management for local businesses, based in Waverly, NY: monthly plans. Videos and photos shot at your place and made to sell, posted for you, with Facebook and Instagram ads as an optional add-on, and event coverage, across the Twin Tiers and Finger Lakes: Waverly, Sayre, Athens, Elmira, Corning, Ithaca, Owego, Towanda, and Binghamton. Real estate photos and video for agents. Every project starts with a quick inquiry.",
 });
 
 export const revalidate = 3600;
@@ -35,18 +35,31 @@ const SMS_HREF = "sms:+18455494425";
 // site. They answer four questions, Brandon sends three options.
 const BIZ_QUOTE = "/quote?for=business";
 const QUOTE_STEPS = [
-  { n: "01", title: "Tell me what you need", say: "Four quick questions: what you're trying to do, where it'll show up, how often, and your budget." },
-  { n: "02", title: "Get three options", say: "Built around your goal and your budget, with exactly what you get in each one." },
+  { n: "01", title: "Tell me what you need", say: "Three quick questions: what you're trying to do, where it'll show up, and how often." },
+  { n: "02", title: "Get three options", say: "Built around your goal, with exactly what you get in each one." },
   { n: "03", title: "Pick one, sign, pay", say: "All on one page. Paid in full, delivered within two weeks." },
 ];
 
-const PLAN_FROM = Math.min(...PLANS.map((p) => p.price));
+const RE_QUOTE = "/quote?for=realestate";
+const RE_LISTING = [
+  { who: "Listing photos", what: "Bright, true-to-life photos of every room, ready for the MLS" },
+  { who: "Listing video", what: "A walkthrough that shows how the home actually feels" },
+  { who: "Reels", what: "Short vertical cuts of the listing, sized for Instagram and Facebook" },
+];
+const RE_AGENT = [
+  { who: "Headshots", what: "Clean, current photos for your sign, your site and your socials" },
+  { who: "Your story", what: "A short video on who you are and why people list with you" },
+  { who: "Every month", what: "Want content on a schedule? Ask about a monthly plan" },
+];
+// No prices on the site (2026-11-28): the plan rules that talk money stay in the agreement.
+const HOME_RULES = PLAN_RULES.filter((r) => !/\$|price|charged/i.test(r));
 const planHref = (id) => `${BIZ_QUOTE}&plan=${id}`;
 
 const DOORS = [
-  { n: "01", id: "plans", name: "Monthly plans", sub: "I film, edit and post for you, every month", label: `from $${PLAN_FROM}/mo`, cta: "See the plans", href: "#plans", primary: true, jump: "What's in each" },
+  { n: "01", id: "plans", name: "Monthly plans", sub: "I film, edit and post for you, every month", label: "Every month", cta: "See the plans", href: "#plans", primary: true, jump: "What's in each" },
   { n: "02", id: "ads", name: "Ads", sub: "Facebook & Instagram, run for you, aimed at people nearby", label: "Add-on · any tier", cta: "See the plans", href: "#plans", jump: "How ads work" },
   { n: "03", id: "events", name: "Projects", sub: "Events and one-off videos, quoted to fit", label: "Custom quote", cta: "Get a quote", href: BIZ_QUOTE, jump: "Events & projects" },
+  { n: "04", id: "realestate", name: "Real estate", sub: "Listing photos and video for agents", label: "Agents & brokers", cta: "Ask about a listing", href: RE_QUOTE, jump: "For agents" },
 ];
 
 // One review where it sells, not a chapter of them.
@@ -58,6 +71,7 @@ const CHAPTERS = [
   { id: "business", label: "Content" },
   { id: "ads", label: "Ads" },
   { id: "events", label: "Projects" },
+  { id: "realestate", label: "Real estate" },
   { id: "quote", label: "One project" },
   { id: "about", label: "Brandon" },
 ];
@@ -158,10 +172,11 @@ export default function CinemaHome() {
         <details className="cin-menu">
           <summary aria-label="Menu"><span aria-hidden="true" /><span aria-hidden="true" /></summary>
           <nav className="cin-menu-panel" aria-label="Menu">
-            <a href="#plans">Monthly plans <em>from ${PLAN_FROM}/mo</em></a>
+            <a href="#plans">Monthly plans <em>what&apos;s in each</em></a>
             <Link href="/business">Business <em>more about the work</em></Link>
             <Link href={BIZ_QUOTE}>One project <em>custom quote</em></Link>
             <a href="#ads">Ads <em>run for you</em></a>
+            <Link href={RE_QUOTE}>Real estate <em>agents &amp; listings</em></Link>
             <Link href="/personal">Personal <em>weddings &amp; portraits</em></Link>
             <a href={SMS_HREF}>Text Brandon <em>{PHONE}</em></a>
             <a href={PHONE_HREF}>Call <em>{PHONE}</em></a>
@@ -218,7 +233,7 @@ export default function CinemaHome() {
               <video src="/reels/roth-ad.mp4" poster="/reels/roth-ad-poster.jpg" autoPlay muted loop playsInline controls preload="metadata" aria-label="Brandon, 30 seconds: one shoot, a month of posts" />
               <span className="cin-hero-ad-tag">30 sec · tap for sound</span>
             </div>
-            <p className="cin-lead-kick">Monthly plans · intro prices</p>
+            <p className="cin-lead-kick">Monthly plans</p>
             <ul className="cin-hero-planlist">
               {PLANS.map((p) => (
                 <li key={p.id}>
@@ -227,7 +242,7 @@ export default function CinemaHome() {
                       <strong>{p.name}</strong>
                       <span>{p.short}</span>
                     </span>
-                    <span className="cin-plan-price">${p.price}<small>/mo</small></span>
+                    <span className="cin-plan-price"><small>Ask</small></span>
                   </Link>
                 </li>
               ))}
@@ -273,10 +288,9 @@ export default function CinemaHome() {
                     <h3>{p.name}</h3>
                     <p>{p.shoot}</p>
                   </div>
-                  <p className="cin-price">${p.price}<small>/mo</small></p>
                 </header>
                 <ul>{p.get.map((g) => <li key={g} className={g.endsWith("plus:") ? "cin-plus" : undefined}>{g}</li>)}</ul>
-                <Link href={planHref(p.id)} className="cin-btn cin-btn--light cin-plan-start">Start {p.name} <Arrow /></Link>
+                <Link href={planHref(p.id)} className="cin-btn cin-btn--light cin-plan-start">Ask about {p.name} <Arrow /></Link>
               </article>
             ))}
           </div>
@@ -284,7 +298,7 @@ export default function CinemaHome() {
             <div>
               <h3>Good to know</h3>
               <ul className="cin-ideas cin-rules">
-                {PLAN_RULES.map((r) => <li key={r}><span>{r}</span></li>)}
+                {HOME_RULES.map((r) => <li key={r}><span>{r}</span></li>)}
               </ul>
             </div>
             <div className="cin-extras-side">
@@ -322,7 +336,6 @@ export default function CinemaHome() {
               </div>
               <div className="cin-card-act">
                 {BIZ_REVIEW && <blockquote className="cin-quote-inline cin-rise">“{BIZ_REVIEW.quote}”<cite>{BIZ_REVIEW.name} · {BIZ_REVIEW.who} · {GOOGLE_RATING} on Google</cite></blockquote>}
-                <p className="cin-fromline"><span>Plans from <b>${PLAN_FROM} a month</b></span></p>
                 <a href="#plans" className="cin-btn cin-btn--light cin-btn--lg">See the plans <Arrow /></a>
                 <a href={SMS_HREF} className="cin-link">or text {PHONE} <Arrow /></a>
               </div>
@@ -463,11 +476,48 @@ export default function CinemaHome() {
           <Skip label="That’s the events chapter." links={[{ href: "#quote", text: "Quote one project" }, { href: "#plans", text: "Back to the plans" }]} />
         </section>
 
-        {/* ── Chapter 04 · Your quote ── (legacy /#pricing and /#quote both land here) */}
+        {/* ── Chapter 04 · Real estate ── (agents inquire at /quote?for=realestate) */}
+        <section className="cin-chapter cin-biz cin-events" id="realestate" data-ch="Real estate">
+          <div className="cin-card">
+            <Slate n="04" name="Real estate" note="Agents & brokers" />
+            <h2 className="cin-card-title">
+              <span className="cin-mask"><span>Listings that</span></span>
+              <span className="cin-mask"><span>stop the scroll.</span></span>
+            </h2>
+            <div className="cin-card-row cin-rise">
+              <p className="cin-lede">
+                Photos and video for your listings, and content for you as the
+                agent. Tell me about the property and when it goes live, and
+                I&apos;ll get right back to you.
+              </p>
+              <div className="cin-card-act">
+                <Link href={RE_QUOTE} className="cin-btn cin-btn--light cin-btn--lg">Ask about a listing <Arrow /></Link>
+                <a href={SMS_HREF} className="cin-link">or text {PHONE} <Arrow /></a>
+              </div>
+            </div>
+          </div>
+          <div className="cin-bizgrid">
+            <div className="cin-rise">
+              <h3 className="cin-h3">For the listing</h3>
+              <ul className="cin-ideas">
+                {RE_LISTING.map((i) => <li key={i.who}><strong>{i.who}</strong><span>{i.what}</span></li>)}
+              </ul>
+            </div>
+            <div className="cin-rise">
+              <h3 className="cin-h3">For you, the agent</h3>
+              <ul className="cin-ideas">
+                {RE_AGENT.map((i) => <li key={i.who}><strong>{i.who}</strong><span>{i.what}</span></li>)}
+              </ul>
+            </div>
+          </div>
+          <Skip label="That’s the real estate chapter." links={[{ href: RE_QUOTE, text: "Ask about a listing" }, { href: "#plans", text: "Back to the plans" }]} />
+        </section>
+
+        {/* ── Chapter 05 · Your quote ── (legacy /#pricing and /#quote both land here) */}
         <section className="cin-chapter cin-quote" id="quote" data-ch="One project">
           <span id="pricing" className="cin-anchor" aria-hidden="true" />
           <div className="cin-quote-inner">
-            <Slate n="04" name="One project" note="Four questions · no obligation" />
+            <Slate n="05" name="One project" note="Three questions · no obligation" />
             <h2 className="cin-card-title">
               <span className="cin-mask"><span>Just one project?</span></span>
               <span className="cin-mask"><span>Get three options.</span></span>
@@ -498,7 +548,7 @@ export default function CinemaHome() {
             <img src="/about-brandon.png" alt="Brandon Roth" loading="lazy" />
           </div>
           <div className="cin-about-text">
-            <Slate n="05" name="Behind the camera" />
+            <Slate n="06" name="Behind the camera" />
             <h2 className="cin-h2 cin-card-title"><span className="cin-mask"><span>Hi, I’m Brandon.</span></span></h2>
             <p className="cin-about-lead cin-rise">
               I’m all about candid work that feels real. The good moments
@@ -522,7 +572,7 @@ export default function CinemaHome() {
           <p className="cin-credits-big">Let’s tell yours.</p>
           {BIZ_REVIEW && <p className="cin-credits-say">“{BIZ_REVIEW.quote}” — {BIZ_REVIEW.name}, Google review</p>}
           <ul className="cin-enddoors">
-            <li><a href="#plans"><span>Monthly plans <small>from ${PLAN_FROM}/mo</small></span><b>See the plans <Arrow /></b></a></li>
+            <li><a href="#plans"><span>Monthly plans <small>filmed &amp; posted for you</small></span><b>See the plans <Arrow /></b></a></li>
             <li><a href={CALENDLY} target="_blank" rel="noopener noreferrer"><span>Not sure yet? <small>15 minutes</small></span><b>Book a call <Arrow /></b></a></li>
             <li><Link href="/personal"><span>Personal <small>weddings &amp; portraits</small></span><b>See personal <Arrow /></b></Link></li>
           </ul>

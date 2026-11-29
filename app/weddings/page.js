@@ -15,7 +15,7 @@ import { videoUrl } from "../../lib/media";
 export const metadata = {
   title: "Wedding Photographer & Videographer — Twin Tiers NY & PA",
   description:
-    `Wedding photography and cinematic wedding films for the Twin Tiers — Sayre PA, Athens PA, Waverly NY, Elmira, Corning, Ithaca, and Binghamton. Real prices from ${money(PACKAGES.wedding[0].price)}. Instant quote, no obligation.`,
+    `Wedding photography and cinematic wedding films for the Twin Tiers — Sayre PA, Athens PA, Waverly NY, Elmira, Corning, Ithaca, and Binghamton. Check your date with a quick inquiry, no obligation.`,
   alternates: { canonical: "/weddings" },
 };
 
@@ -43,7 +43,7 @@ const FRAMES = [
 const FAQS = [
   {
     q: "How much does a wedding photographer or videographer cost in the Twin Tiers?",
-    a: `My prices are public: full-day Wedding Photography is ${money(PHOTO.price)} (200–400 fully edited photos) and full-day Wedding Videography is ${money(FILM.price)} (two short films, your full ceremony, and the speeches). Build your exact quote online in two minutes; I confirm the final number in writing before we shoot.`,
+    a: "Every wedding is a little different, so each one gets its own quote. Send your date and what you're looking for (photography, a film, or both) and I'll get you a clear number, confirmed in writing before we shoot.",
   },
   {
     q: "Do you do engagement photos too?",
@@ -59,11 +59,11 @@ const FAQS = [
   },
   {
     q: "Can our guests share their photos with us?",
-    a: `Yes — Guest photos & video messages is a ${money(addon("guest").price)} add-on. A QR card goes on every table; guests scan it, pick from their camera roll, and it lands in your private gallery. No app to download. They can record a 60-second video message for you too, and uploads stay open for a month after the wedding.`,
+    a: `Yes — Guest photos & video messages is an add-on. A QR card goes on every table; guests scan it, pick from their camera roll, and it lands in your private gallery. No app to download. They can record a 60-second video message for you too, and uploads stay open for a month after the wedding.`,
   },
   {
     q: "What areas do you serve?",
-    a: `I'm local to the Valley — Sayre, Athens, and Waverly — and film weddings across the Twin Tiers, including Elmira, Corning, Towanda, and the surrounding area. ${TRAVEL.line}`,
+    a: `I'm local to the Valley — Sayre, Athens, and Waverly — and film weddings across the Twin Tiers, including Elmira, Corning, Towanda, and the surrounding area. ${TRAVEL.plain}`,
   },
 ];
 
@@ -75,7 +75,6 @@ const JSON_LD = {
   url: "https://rothmediaco.com/weddings",
   provider: { "@id": BUSINESS_ID, "@type": "ProfessionalService", name: "Roth Media", telephone: "+1-845-549-4425", email: EMAIL, url: "https://rothmediaco.com", sameAs: SAME_AS },
   areaServed: AREA_SERVED,
-  offers: PACKAGES.wedding.map((p) => ({ "@type": "Offer", name: p.name, price: p.price, priceCurrency: "USD", availability: "https://schema.org/InStock" })),
 };
 const CRUMBS_LD = breadcrumbLd([{ name: "Roth Media", path: "/" }, { name: "Weddings", path: "/weddings" }]);
 
@@ -114,7 +113,7 @@ export default function WeddingsPage() {
             <p className="cx-lede">
               Full-day wedding photography, or a cinematic film with your real
               vows and ceremony audio — for couples in Sayre, Athens, Waverly,
-              Elmira, Corning, and everywhere in between. Real prices, up front.
+              Elmira, Corning, and everywhere in between.
             </p>
             <div className="cx-cta-row">
               <Link href="/quote?for=wedding" className="cx-btn cx-btn--light cx-btn--lg">Build my quote <Arrow /></Link>
@@ -158,7 +157,7 @@ export default function WeddingsPage() {
               <ul className="cx-list wd-easy-list">
                 <li><span><strong>Easy to be around.</strong> No stiff posing, no barking orders.</span></li>
                 <li><span><strong>On your vendors&rsquo; team.</strong> I work with your DJ, planner and venue so the day runs smoother, not slower.</span></li>
-                <li><span><strong>Nothing to chase.</strong> Real price up front, confirmed in writing, and a sneak peek within 48 hours.</span></li>
+                <li><span><strong>Nothing to chase.</strong> Your quote confirmed in writing, and a sneak peek within 48 hours.</span></li>
               </ul>
             </div>
           </div>
@@ -167,8 +166,8 @@ export default function WeddingsPage() {
         <section id="packages" className="cx-section">
           <div className="cx-wrap">
             <div className="cx-title cx-reveal">
-              <p className="cx-kick">Weddings · the price list</p>
-              <h2 className="cx-h2">Two packages. Real prices.</h2>
+              <p className="cx-kick">Weddings · the packages</p>
+              <h2 className="cx-h2">Two packages. One easy inquiry.</h2>
             </div>
             <div className="cx-grid cx-grid--2 wd-pkgs cx-reveal">
               {PACKAGES.wedding.map((p) => (
@@ -183,16 +182,15 @@ export default function WeddingsPage() {
                   {ADDONS.wedding.filter((a) => !a.hidden).map((a) => (
                     <li key={a.id} className="cx-row">
                       <span className="cx-row-name">{a.name.replace(/^Add /, "")}</span>
-                      <span className="cx-row-price">{a.price === 0 ? <>free{a.was ? <> <s>{money(a.was)}</s></> : null}</> : `+${money(a.price)}`}</span>
                       <span className="cx-row-note">{a.get}</span>
                     </li>
                   ))}
                 </ul>
-                <p className="cx-fine wd-extras-note">Every add-on is priced in the quote builder — no phone call required.</p>
+                <p className="cx-fine wd-extras-note">Tell me which ones you want when you inquire.</p>
               </div>
               <div className="cx-reveal">
                 <p className="cx-kick wd-extras-kick">Travel</p>
-                <p className="cx-fine wd-travel">{TRAVEL.line}</p>
+                <p className="cx-fine wd-travel">{TRAVEL.plain}</p>
               </div>
             </div>
           </div>
@@ -215,7 +213,7 @@ export default function WeddingsPage() {
               <h2 className="cx-h2">How it works</h2>
             </div>
             <ol className="cx-steps cx-reveal">
-              <li><span><strong>Build your quote online.</strong> Pick your package and add-ons — you see the real starting price in two minutes.</span></li>
+              <li><span><strong>Send a quick inquiry.</strong> Your date, your venue, and what you&apos;re looking for. Two minutes.</span></li>
               <li><span><strong>I confirm it in writing.</strong> Exact number, locked date, no surprises.</span></li>
               <li><span><strong>Your day, delivered.</strong> Filmed candid and unobtrusive, delivered online within twelve weeks — ready to share anywhere.</span></li>
             </ol>
@@ -251,7 +249,7 @@ export default function WeddingsPage() {
             <h2 className="cx-h1 cx-h1--long">See your number before you talk to anyone.</h2>
             <p className="cx-lede">No pressure, no surprises. You see the real number first. If it feels right, I&apos;ll be in touch within 24 hours.</p>
             <div className="cx-cta-row">
-              <Link href="/quote?for=wedding" className="cx-btn cx-btn--light cx-btn--xl">Get my instant quote <Arrow /></Link>
+              <Link href="/quote?for=wedding" className="cx-btn cx-btn--light cx-btn--xl">Send my inquiry <Arrow /></Link>
             </div>
           </div>
         </section>

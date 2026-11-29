@@ -34,7 +34,7 @@ export default function BusinessAdPage() {
         </div>
         <div className="bz-go-form cx-panel" id="plan">
           <p className="cx-kick">Content that converts · your quote</p>
-          <h2 className="bz-go-form-title">Four quick questions.</h2>
+          <h2 className="bz-go-form-title">Three quick questions.</h2>
           <p className="bz-go-form-sub">Tell me what you need. I&apos;ll send you a quote with three options to pick from.</p>
           <BusinessAsk />
         </div>

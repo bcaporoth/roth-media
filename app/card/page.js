@@ -6,7 +6,7 @@ import CardLeadForm from "../../components/CardLeadForm";
 import CardLink from "../../components/CardLink";
 import SaveCardButton from "../../components/SaveCardButton";
 import { CALENDLY, EMAIL, PHONE, OWNER_NAME, REVIEW_URL, SOCIAL } from "../../lib/site";
-import { CATEGORIES, PACKAGES } from "../../lib/packages";
+import { CATEGORIES, PACKAGES, SHOW_PRICES } from "../../lib/packages";
 import { stripeConfigured } from "../../lib/stripe";
 import { autoDeal, autoBonus } from "../../lib/deals";
 import DealPrice from "../../components/DealPrice";
@@ -31,7 +31,7 @@ function Arrow() {
 export const metadata = {
   title: "Brandon Roth",
   description:
-    "Save my contact, get an instant quote, or book a quick call. Video & photo for weddings, portraits, and local businesses in the Twin Tiers.",
+    "Save my contact, send an inquiry, or book a quick call. Video & photo for weddings, portraits, and local businesses in the Twin Tiers.",
   alternates: { canonical: "/card" },
 };
 
@@ -75,8 +75,8 @@ export default function CardPage() {
           <ul className="mx-doors">
             <li>
               <CardLink href="/quote" event="card_quote">
-                <strong>Get an instant quote</strong>
-                <span>Real prices in about a minute</span>
+                <strong>Send an inquiry</strong>
+                <span>Takes about a minute</span>
                 <Arrow />
               </CardLink>
             </li>
@@ -116,7 +116,7 @@ export default function CardPage() {
 
           <section className="mx-card-sec cx-reveal">
             <h2 className="cx-h2">The menu</h2>
-            {deal ? <p className="cx-offer"><strong>{deal.label}:</strong> {deal.pct}% off through {deal.endsLabel}.</p> : bonus ? <p className="cx-offer"><strong>Weddings booked by {bonus.endsLabel}:</strong> the guest photo library is included, and the engagement session is always free with the wedding.</p> : null}
+            {SHOW_PRICES && deal ? <p className="cx-offer"><strong>{deal.label}:</strong> {deal.pct}% off through {deal.endsLabel}.</p> : bonus ? <p className="cx-offer"><strong>Weddings booked by {bonus.endsLabel}:</strong> the guest photo library is included, and the engagement session is always free with the wedding.</p> : null}
             {CATEGORIES.map((c) => (
               <div key={c.id} className="mx-menu">
                 <h3 className="cx-kick">{MENU_LABEL[c.id] || c.title}</h3>
@@ -126,15 +126,15 @@ export default function CardPage() {
                     <CardLink className="mx-pkg" href="/quote?for=business" event="card_menu_business">
                       <span className="mx-pkg-top"><strong>Custom quote</strong><b>3 options</b></span>
                       <span className="mx-pkg-scope">Videos, photos, interviews, or your event, built around what you need.</span>
-                      <ul className="cx-list"><li>Four quick questions</li><li>A quote with three options to pick from</li><li>Pick one, sign and pay on one page</li></ul>
+                      <ul className="cx-list"><li>Three quick questions</li><li>A quote with three options to pick from</li><li>Pick one, sign and pay on one page</li></ul>
                       <em className="mx-pkg-go">Get my quote <Arrow /></em>
                     </CardLink>
                   ) : PACKAGES[c.id].map((pkg) => (
                     <CardLink key={pkg.id} className="mx-pkg" href={`/quote?for=${c.id}`} event={`card_menu_${c.id}`}>
-                      <span className="mx-pkg-top"><strong>{pkg.name}</strong><b><DealPrice price={pkg.price} category={c.id} packageId={pkg.id} /></b></span>
+                      <span className="mx-pkg-top"><strong>{pkg.name}</strong>{SHOW_PRICES && <b><DealPrice price={pkg.price} category={c.id} packageId={pkg.id} /></b>}</span>
                       <span className="mx-pkg-scope">{pkg.scope}</span>
                       <ul className="cx-list">{pkg.get.slice(0, 3).map((g) => <li key={g}>{g}</li>)}</ul>
-                      <em className="mx-pkg-go">{stripeConfigured ? "See everything + book online" : "See everything + get a quote"} <Arrow /></em>
+                      <em className="mx-pkg-go">{SHOW_PRICES && stripeConfigured ? "See everything + book online" : "Ask about this"} <Arrow /></em>
                     </CardLink>
                   ))}
                 </div>

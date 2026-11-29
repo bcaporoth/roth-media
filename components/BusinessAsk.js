@@ -16,7 +16,11 @@ import { PLANS, PLAN_ADS, planById } from "../lib/plans";
 // `plan` (t1|t2|t3) comes from /quote?for=business&plan=… when they tapped a
 // monthly plan on the homepage; they can still switch, or pick one project.
 const ONE_OFF = "One project, not monthly";
-const planLabel = (p) => `${p.name}, $${p.price} a month`;
+const planLabel = (p) => `${p.name}, ${p.short}`; // no prices on the site (2026-11-28)
+// Flash Film (2026-11-27): the free promo day from the Facebook post.
+// flash="offer" shows the choice; flash="on" (/flash, ?promo=flash) arrives with yes picked.
+const FLASH_YES = "Yes, I want the free promo day";
+const FLASH_NO = "No thanks, just a quote";
 
 function Pills({ label, options, value, onChange, many = false }) {
   const on = (o) => (many ? value.includes(o) : value === o);
@@ -33,7 +37,9 @@ function Pills({ label, options, value, onChange, many = false }) {
   );
 }
 
-export default function BusinessAsk({ plan = "" }) {
+export default function BusinessAsk({ plan = "", flash = "" }) {
+  const [flashPick, setFlashPick] = useState(flash === "on" ? FLASH_YES : "");
+  const wantsFlash = flashPick === FLASH_YES;
   const picked0 = planById(plan);
   const [planPick, setPlanPick] = useState(picked0 ? planLabel(picked0) : "");
   const isPlan = !!planPick && planPick !== ONE_OFF;
@@ -64,13 +70,14 @@ export default function BusinessAsk({ plan = "" }) {
     e.preventDefault();
     const data = Object.fromEntries(new FormData(e.currentTarget).entries());
     if (data._honey) return;
-    if (!goals.length) { setMissing("Pick at least one thing you're trying to do."); return; }
+    if (!goals.length && !wantsFlash) { setMissing("Pick at least one thing you're trying to do."); return; }
     setMissing("");
     setStatus("sending");
     const name = `${data.firstName || ""} ${data.lastName || ""}`.trim();
     const business = String(data.business || "").trim();
     const fields = [
       ["what it's for", "My business or an event"],
+      ["free promo day", wantsFlash ? "YES (Flash Film)" : ""],
       ["monthly plan", planPick],
       ["ads add-on", isPlan ? adsPick : ""],
       ["business", business],
@@ -91,8 +98,8 @@ export default function BusinessAsk({ plan = "" }) {
         name,
         email: data.email,
         phone: data.phone,
-        subject: `${isPlan ? `Plan request (${planPick.split(",")[0]})` : "Quote request"} — ${name}${business ? ` · ${business}` : ""}`,
-        summary: `${isPlan ? `Wants ${planPick}` : "Wants a quote"} · ${goals.join(", ")}${budget ? ` · ${budget}` : ""}`,
+        subject: `${wantsFlash ? "FLASH FILM free promo day" : isPlan ? `Plan request (${planPick.split(",")[0]})` : "Quote request"} — ${name}${business ? ` · ${business}` : ""}`,
+        summary: `${wantsFlash ? "Wants the FREE PROMO DAY (Flash Film)" : isPlan ? `Wants ${planPick}` : "Wants a quote"} ${goals.length ? ` · ${goals.join(", ")}` : ""}${budget ? ` · ${budget}` : ""}`,
         fields,
       });
       track("quote_sent", { category: "business" });
@@ -130,11 +137,20 @@ export default function BusinessAsk({ plan = "" }) {
         </div>
       )}
 
+      {flash && (
+        <section className="ba-step ba-flash">
+          <p className="ba-num">Flash Film</p>
+          <h2 className="cx-h2 qt-q">Want the free promo day?</h2>
+          <p className="cx-fine ba-hint">I come to your business and shoot a promo day with you. Free. Tap yes and I&apos;ll reach out to set it up.</p>
+          <Pills label="Free promo day" options={[FLASH_YES, FLASH_NO]} value={flashPick} onChange={(v) => { touch(); setFlashPick(v); setMissing(""); }} />
+        </section>
+      )}
+
       {picked0 && (
         <section className="ba-step">
           <p className="ba-num">Your plan</p>
           <h2 className="cx-h2 qt-q">Monthly social media management</h2>
-          <p className="cx-fine ba-hint">Intro prices, 3-month minimum. Switch here if you change your mind.</p>
+          <p className="cx-fine ba-hint">3-month minimum. Switch here if you change your mind.</p>
           <Pills label="Your plan" options={[...PLANS.map(planLabel), ONE_OFF]} value={planPick} onChange={(v) => { touch(); setPlanPick(v); }} />
           {isPlan && (
             <>
@@ -167,14 +183,7 @@ export default function BusinessAsk({ plan = "" }) {
       </section>
 
       <section className="ba-step">
-        <p className="ba-num">04</p>
-        <h2 className="cx-h2 qt-q">What&apos;s your rough budget?</h2>
-        <p className="cx-fine ba-hint">It helps me build options that fit. Your quote will still show three choices.</p>
-        <Pills label="Rough budget" options={ASK.budget} value={budget} onChange={(v) => { touch(); setBudget(v); }} />
-      </section>
-
-      <section className="ba-step">
-        <h2 className="cx-h2 qt-q">Where should I send your quote?</h2>
+        <h2 className="cx-h2 qt-q">Where should I reach you?</h2>
         <div className="qt-grid">
           <div className="cx-field"><label className="cx-label" htmlFor="ba-first">First name *</label><input className="cx-input" id="ba-first" name="firstName" required autoComplete="given-name" /></div>
           <div className="cx-field"><label className="cx-label" htmlFor="ba-last">Last name *</label><input className="cx-input" id="ba-last" name="lastName" required autoComplete="family-name" /></div>
@@ -193,7 +202,7 @@ export default function BusinessAsk({ plan = "" }) {
       {missing && <p className="cx-error" role="alert">{missing}</p>}
       {status === "error" && <p className="cx-error" role="alert">That didn&apos;t send. Try again, or text me at 845-549-4425.</p>}
       <div className="qt-actions ba-actions">
-        <button type="submit" className="cx-btn cx-btn--light cx-btn--xl cx-btn--block" disabled={status === "sending"}>{status === "sending" ? "Sending…" : "Send it"}</button>
+        <button type="submit" className="cx-btn cx-btn--light cx-btn--xl cx-btn--block" disabled={status === "sending"}>{status === "sending" ? "Sending…" : wantsFlash ? "Claim my free promo day" : "Send it"}</button>
         <p className="qt-consent">
           By sending this you&apos;re okay with Roth Media texting or emailing you about your quote. No spam, no list. <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy</a>
         </p>

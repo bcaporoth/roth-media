@@ -316,3 +316,34 @@
 .ba-pills .cx-pill { flex: 0 1 auto; white-space: normal; text-align: left; }
 .ba-step .qt-reach { margin-top: 0.6rem; }
 .ba-actions { display: grid; gap: 0.8rem; }
+
+/* ── Business-first doors + Flash Film free promo day (2026-11-27) ── */
+.qt-door-kick { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700; color: var(--gold); }
+.qt-door--lead { border-color: var(--line-strong); min-height: 168px; }
+.qt-door--lead .qt-door-title { font-size: 1.45rem; }
+.qt-door--flash { grid-template-columns: minmax(0, 1fr); border: 2px solid var(--gold); min-height: 0; }
+.qt-door--flash .qt-door-body { padding: 1.1rem 1.1rem 1.2rem; }
+.qt-doors-else { margin: 1.6rem 0 0.6rem; color: var(--dim); }
+.qt-doors--rest .qt-door { min-height: 96px; }
+.qt-doors--rest .qt-door-title { font-size: 1.05rem; }
+.qt-doors--rest .qt-door-desc { font-size: 0.82rem; }
+.ba-flash { border: 2px solid var(--gold); border-radius: 2px; padding: 1.1rem 1.1rem 1.3rem; }
+@media (min-width: 800px) {
+  .qt-doors.qt-doors--biz { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .qt-doors--biz .qt-door--lead { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: none; }
+  .qt-doors--biz .qt-door--lead .qt-door-media { aspect-ratio: auto; min-height: 300px; }
+  .qt-doors--biz .qt-door--lead .qt-door-body { align-content: center; }
+  .qt-doors--biz .qt-door--lead .qt-door-title { font-size: 2rem; }
+  .qt-doors--biz .qt-door--flash { grid-template-rows: none; }
+  .qt-doors--biz .qt-door--flash .qt-door-body { align-content: center; }
+  .qt-doors.qt-doors--rest { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  .qt-doors.qt-doors--rest3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .qt-doors--rest3 .qt-door { grid-template-columns: 96px minmax(0, 1fr); }
+  .qt-doors--rest .qt-door { grid-template-columns: 120px minmax(0, 1fr); grid-template-rows: none; }
+  .qt-doors--rest .qt-door-media { aspect-ratio: auto; }
+  .qt-doors--rest .qt-door-media::after { display: none; }
+  .qt-doors--rest .qt-door-body { padding: 0.9rem 1.1rem; align-content: center; gap: 0.3rem; }
+  .qt-doors--rest .qt-door-title { font-size: 1.15rem; }
+  .qt-doors--rest .qt-door-desc { font-size: 0.85rem; }
+  .ba-flash { padding: 1.5rem 1.6rem 1.7rem; }
+}

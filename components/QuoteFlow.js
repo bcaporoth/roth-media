@@ -4,7 +4,8 @@ import { track } from "../lib/track";
 import { submitLead } from "../lib/submit-lead";
 import BookCall from "./BookCall";
 import { useEffect, useRef, useState } from "react";
-import { CATEGORIES, PACKAGES, DETAIL, TRAVEL, addonsFor, money } from "../lib/packages";
+import { CATEGORIES, PACKAGES, DETAIL, TRAVEL, SHOW_PRICES, addonsFor, money } from "../lib/packages";
+import InquiryFlow from "./InquiryFlow";
 import { bestDeal, applyDeal, codeDeal, upcomingCode, dealTotal, freebie, isFreebieCode, dealOff } from "../lib/deals";
 import { REFERRAL_AMOUNT, isFriendCode, isReferralCode, referralEligible } from "../lib/referral-rules";
 
@@ -53,7 +54,12 @@ function Price({ list, deal, now = applyDeal(list, deal) }) {
   return <>{money(now)}{now !== list && <> <s>{money(list)}</s></>}</>;
 }
 
-export default function QuoteFlow({ initialCategory = "", checkout = false, code: initialCode = "", initialPkg = "", initialDate = "", cinema = false }) {
+// Inquiry-only while SHOW_PRICES is off: every place that renders QuoteFlow gets the plain form.
+export default function QuoteFlow(props) {
+  return SHOW_PRICES ? <PricedQuoteFlow {...props} /> : <InquiryFlow initialCategory={props.initialCategory} initialDate={props.initialDate} code={props.code} />;
+}
+
+function PricedQuoteFlow({ initialCategory = "", checkout = false, code: initialCode = "", initialPkg = "", initialDate = "", cinema = false }) {
   const formRef = useRef(null);
   const topRef = useRef(null);
   const valid = CATEGORIES.some((c) => c.id === initialCategory);
@@ -237,8 +243,32 @@ export default function QuoteFlow({ initialCategory = "", checkout = false, code
           {step === 0 && (
             <div className="qt-pane">
               <h2 className="cx-h2 qt-q">What are we filming?</h2>
-              <div className="qt-doors">
-                {CATEGORIES.map((c) => (
+              {/* Local business leads the page (2026-11-27): the big door and the free
+                  promo day sit on top; weddings and portraits are the small row under. */}
+              <div className="qt-doors qt-doors--biz">
+                <button type="button" className="qt-door qt-door--lead" onClick={() => pickCategory("business")}>
+                  <span className="qt-door-media">
+                    <img src={DOOR_PHOTO.business.src} alt="" style={{ objectPosition: DOOR_PHOTO.business.pos }} />
+                  </span>
+                  <span className="qt-door-body">
+                    <span className="qt-door-kick">Local businesses start here</span>
+                    <span className="qt-door-title">My business or an event</span>
+                    <span className="qt-door-desc">Videos, reels and photos shot at your place, built around what you&apos;re promoting. Four quick questions and I&apos;ll send a quote.</span>
+                    <span className="qt-door-go">Get my business quote <Arrow /></span>
+                  </span>
+                </button>
+                <button type="button" className="qt-door qt-door--flash" onClick={() => { window.location.href = "/quote?for=business&promo=flash"; }}>
+                  <span className="qt-door-body">
+                    <span className="qt-door-kick">Flash Film</span>
+                    <span className="qt-door-title">Free promo day</span>
+                    <span className="qt-door-desc">Saw the post? I come to your business and shoot a promo day with you. Free.</span>
+                    <span className="qt-door-go">Claim my free promo day <Arrow /></span>
+                  </span>
+                </button>
+              </div>
+              <p className="cx-kick qt-doors-else">Not a business?</p>
+              <div className="qt-doors qt-doors--rest">
+                {CATEGORIES.filter((c) => c.id !== "business").map((c) => (
                   <button type="button" key={c.id} className={`qt-door${category === c.id ? " is-on" : ""}`} onClick={() => pickCategory(c.id)}>
                     {DOOR_PHOTO[c.id] && (
                       <span className="qt-door-media">

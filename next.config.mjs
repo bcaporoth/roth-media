@@ -1,6 +1,15 @@
 const nextConfig = {
   async redirects() {
     return [
+      // Inquiry-only site (2026-11-28): real estate shortcuts, and the price-led pages parked.
+      { source: "/real-estate", destination: "/quote?for=realestate", permanent: false },
+      { source: "/realestate", destination: "/quote?for=realestate", permanent: false },
+      { source: "/weddings/open-dates", destination: "/quote?for=wedding", permanent: false },
+      { source: "/classic", destination: "/", permanent: false },
+      { source: "/v2", destination: "/", permanent: false },
+      // The Flash Film Facebook post → the free promo day, yes already picked.
+      { source: "/flash", destination: "/quote?for=business&promo=flash", permanent: false },
+      { source: "/flashfilm", destination: "/quote?for=business&promo=flash", permanent: false },
       {
         source: "/video",
         destination: "/",

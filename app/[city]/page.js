@@ -35,7 +35,7 @@ export async function generateMetadata({ params }) {
   if (!c) return {};
   return {
     title: `Photographer & Videographer in ${c.name}, ${c.state}`,
-    description: `Wedding photography, cinematic wedding films, and Content Days for businesses in ${c.name}, ${c.state} — ${c.home ? "based right here" : `${c.drive} from Waverly`}. Real prices: wedding photography from ${money(PACKAGES.wedding[0].price)}, business video and photos quoted around what you need. Instant quote.`,
+    description: `Wedding photography, cinematic wedding films, and Content Days for businesses in ${c.name}, ${c.state} — ${c.home ? "based right here" : `${c.drive} from Waverly`}. Real estate photos and video for agents too. Quick inquiry, no obligation.`,
     alternates: { canonical: `/${c.slug}` },
   };
 }
@@ -56,8 +56,8 @@ export default async function CityPage({ params }) {
 
   const FAQS = [
     { q: `Do you travel to ${c.name}?`, a: `${c.home ? `Yes — I'm based in ${c.name}, so there's no travel at all` : `Yes — ${c.name} is ${c.drive} from Waverly`} and travel's included anywhere within an hour of Corning, Waverly, Sayre, or Athens. I also film in ${c.nearby.slice(0, 3).join(", ")}.` },
-    { q: `How much does a wedding photographer or videographer cost in ${c.name}?`, a: `My prices are public. ${PACKAGES.wedding[0].name} starts at ${money(PACKAGES.wedding[0].price)}; ${film.name} — the full day — starts at ${money(film.price)}. You can build your exact quote online in two minutes.` },
-    { q: `What does business video cost for a ${c.name} business?`, a: `Every business quote is built around what you need. Tell me what you're trying to do, where it'll show up, how often, and your budget, and I'll send three options with exactly what you get in each. Content is delivered within two weeks and cleared for ads.` },
+    { q: `How much does a wedding photographer or videographer cost in ${c.name}?`, a: "Every wedding gets its own quote. Send your date and what you're looking for (photography, a film, or both) and I'll get you a clear number, confirmed in writing." },
+    { q: `What does business video cost for a ${c.name} business?`, a: `Every business quote is built around what you need. Tell me what you're trying to do, where it'll show up, and how often, and I'll send three options with exactly what you get in each. Content is delivered within two weeks and cleared for ads.` },
     { q: "When do we get everything?", a: "Wedding photos and films are delivered online within twelve weeks, with a sneak peek within 48 hours. Business content lands within two weeks, edited and sized to post." },
   ];
   const FAQ_LD = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: FAQS.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) };
@@ -113,7 +113,7 @@ export default async function CityPage({ params }) {
         <section id="weddings" className="cx-section">
           <div className="cx-wrap">
             <div className="cx-title cx-reveal">
-              <p className="cx-kick">Weddings · the price list</p>
+              <p className="cx-kick">Weddings · the packages</p>
               <h2 className="cx-h2">Weddings in {c.name}</h2>
             </div>
             <div className="cx-grid cx-grid--2 wd-pkgs cx-reveal">
@@ -121,7 +121,7 @@ export default async function CityPage({ params }) {
                 <WdPackageCard key={p.id} p={p} href="/quote?for=wedding" />
               ))}
             </div>
-            <p className="cx-fine wd-after cx-reveal">Photo coverage, a second shooter, an engagement session, and more are priced in the quote builder. <Link href="/weddings" className="wd-inline">See everything on the weddings page →</Link></p>
+            <p className="cx-fine wd-after cx-reveal">Photo coverage, a second shooter, an engagement session, and more can all be added. <Link href="/weddings" className="wd-inline">See everything on the weddings page →</Link></p>
           </div>
         </section>
 
@@ -132,7 +132,7 @@ export default async function CityPage({ params }) {
               <h2 className="cx-h2">Brand video for {c.name} businesses</h2>
               <p className="cx-lede">{c.business}</p>
             </div>
-            <p className="cx-lede cx-reveal">Tell me what you need in four quick questions, and I&apos;ll send a quote with three options to pick from.</p>
+            <p className="cx-lede cx-reveal">Tell me what you need in three quick questions, and I&apos;ll send a quote with three options to pick from.</p>
             <p className="cx-cta-row cx-reveal"><Link href="/quote?for=business" className="cx-btn cx-btn--light cx-btn--lg">Get my business quote</Link></p>
             <p className="cx-fine wd-after cx-reveal"><Link href="/business" className="wd-inline">See the full business page →</Link></p>
           </div>
@@ -165,7 +165,7 @@ export default async function CityPage({ params }) {
               <span key={x.slug}><Link href={`/${x.slug}`} className="wd-inline">{x.name}</Link>{i < arr.length - 1 ? ", " : ""}</span>
             ))}, Sayre, Athens, and Towanda.</p>
             <div className="cx-cta-row">
-              <Link href="/quote" className="cx-btn cx-btn--light cx-btn--xl">Get my instant quote <Arrow /></Link>
+              <Link href="/quote" className="cx-btn cx-btn--light cx-btn--xl">Send my inquiry <Arrow /></Link>
             </div>
           </div>
         </section>

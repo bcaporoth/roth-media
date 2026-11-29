@@ -15,7 +15,7 @@ import { videoUrl } from "../../lib/media";
 export const metadata = {
   title: "Brand Video, Photos & Content Days for Twin Tiers Businesses",
   description:
-    "Videographer and photographer for local businesses — reels and photos shot at your place, aimed at whatever you're promoting. Sayre, Athens, Waverly, Elmira, Corning, Ithaca & Binghamton. From $450, real prices up front.",
+    "Videographer and photographer for local businesses — reels and photos shot at your place, aimed at whatever you're promoting. Sayre, Athens, Waverly, Elmira, Corning, Ithaca & Binghamton. Custom quotes, no obligation.",
   alternates: { canonical: "/business" },
 };
 
@@ -46,15 +46,15 @@ function Arrow() {
 
 // Business + events are quote-first (2026-11-15): no prices on this page.
 const QUOTE_STEPS = [
-  { n: "01", title: "Tell me what you need", say: "Four quick questions: what you're trying to do, where it'll show up, how often, and your budget." },
-  { n: "02", title: "Get three options", say: "Built around your goal and your budget, with exactly what you get in each one." },
+  { n: "01", title: "Tell me what you need", say: "Three quick questions: what you're trying to do, where it'll show up, and how often." },
+  { n: "02", title: "Get three options", say: "Built around your goal, with exactly what you get in each one." },
   { n: "03", title: "Pick one, sign, pay", say: "All on one page. Paid in full, delivered within two weeks." },
 ];
 
 const FAQS = [
   {
     q: "What does it cost, and what do I get?",
-    a: "Every quote is built around what you need. Tell me what you're trying to do, where it'll show up, how often, and your budget, and I'll send three options with exactly what you get in each. You pick one, sign, and pay on one page.",
+    a: "Every quote is built around what you need. Tell me what you're trying to do, where it'll show up, and how often, and I'll send three options with exactly what you get in each. You pick one, sign, and pay on one page.",
   },
   {
     q: "How fast do I get my content?",
@@ -254,7 +254,7 @@ export default function BusinessPage() {
                 <h2 className="cx-h2">How it works</h2>
               </div>
               <ol className="cx-steps">
-                <li><span><strong>Build your quote online.</strong> Pick a day and add-ons — real starting price in two minutes.</span></li>
+                <li><span><strong>Send a quick inquiry.</strong> Three questions about what you need. Two minutes.</span></li>
                 <li><span><strong>We plan the shoot.</strong> I confirm the number in writing and we map what your business needs on camera.</span></li>
                 <li><span><strong>Post everything.</strong> Delivered within two weeks — edited, licensed, and sized for your website, ads, and socials.</span></li>
               </ol>

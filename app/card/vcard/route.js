@@ -25,7 +25,7 @@ export async function GET() {
     "URL:https://rothmediaco.com",
     ...SOCIAL.map((s) => `X-SOCIALPROFILE;TYPE=${s.id}:${s.url}`),
     "ADR;TYPE=WORK:;;;Waverly;NY;;USA",
-    "NOTE:Video & photo for weddings, families, and local businesses — Twin Tiers NY/PA. Instant quotes at rothmediaco.com/quote",
+    "NOTE:Video & photo for weddings, families, and local businesses — Twin Tiers NY/PA. Inquire at rothmediaco.com/quote",
     photo,
     "END:VCARD",
   ].filter(Boolean);

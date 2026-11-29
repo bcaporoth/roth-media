@@ -246,6 +246,7 @@
   .rm-cinema .cin-doors > li { animation: cin-fade 0.7s ease both 0.6s; }
   .rm-cinema .cin-doors > li:nth-child(2) { animation-delay: 0.7s; }
   .rm-cinema .cin-doors > li:nth-child(3) { animation-delay: 0.8s; }
+  .rm-cinema .cin-doors > li:nth-child(4) { animation-delay: 0.9s; }
   /* The opening aperture: two bars part to reveal the shot. */
   .rm-cinema .cin-hero::before, .rm-cinema .cin-hero::after {
     content: ""; position: absolute; left: 0; right: 0; height: 50%; background: #000; z-index: 3; pointer-events: none;
@@ -540,7 +541,7 @@
   .rm-cinema .cin-hero h1 { font-size: clamp(3rem, 6.2vw, 5.8rem); line-height: 1; }
   .rm-cinema .cin-hero-title .cin-kick { font-size: 0.8rem; letter-spacing: 0.2em; margin-bottom: 1rem; color: #ecd08f; text-shadow: 0 1px 14px rgba(0, 0, 0, 0.9), 0 0 2px rgba(0, 0, 0, 0.6); }
   .rm-cinema .cin-hero-where { font-size: 1.05rem; margin-top: 1.1rem; color: rgba(246, 241, 232, 0.9); }
-  .rm-cinema .cin-doors { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid rgba(246, 241, 232, 0.24); background: rgba(11, 10, 9, 0.6); }
+  .rm-cinema .cin-doors { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid rgba(246, 241, 232, 0.24); background: rgba(11, 10, 9, 0.6); }
   .rm-cinema .cin-doors > li + li { border-left: 1px solid rgba(246, 241, 232, 0.24); }
   .rm-cinema .cin-door { grid-template-columns: 1fr; gap: 0.5rem; padding: 1.2rem var(--gut) 1.3rem; border-bottom: 0; align-content: start; transition: background 0.3s; }
   .rm-cinema .cin-door:hover { background: rgba(246, 241, 232, 0.05); }
