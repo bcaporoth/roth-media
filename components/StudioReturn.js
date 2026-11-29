@@ -23,6 +23,8 @@ export default function StudioReturn() {
       return;
     }
     if (!isAdminDevice()) return setHref(null);
+    // Not inside the Look tab's phone preview (a frame on a Studio page).
+    if (window.self !== window.top) return setHref(null);
     let last = "/portal/admin";
     try {
       const saved = localStorage.getItem(LAST_KEY);

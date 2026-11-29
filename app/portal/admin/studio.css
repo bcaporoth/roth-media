@@ -832,3 +832,45 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .design-quick-btn small { grid-column: 2; }
 .design-film-q { display: flex; align-items: center; gap: 0.45rem; }
 .design-panel .design-accent:not(.is-on) { outline: 1px solid rgba(255, 255, 255, 0.28); outline-offset: 1px; }
+
+/* Look tab (2026-11-29): layout, welcome note, default look, phone preview */
+.design-layouts { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.5rem; }
+.design-layout { display: flex; align-items: center; gap: 0.7rem; min-height: 56px; padding: 0.55rem 0.7rem; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.design-layout:hover { border-color: #f4f4f2; }
+.design-layout.is-on { border-color: #f4f4f2; box-shadow: 0 0 0 1px #f4f4f2; }
+.design-layout-pic { flex: none; display: grid; width: 40px; height: 32px; gap: 2px; }
+.design-layout-pic i { display: block; border-radius: 1.5px; background: rgba(244, 244, 242, 0.55); }
+.design-layout-pic.is-grid { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); }
+.design-layout-pic.is-masonry { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, 1fr); }
+.design-layout-pic.is-masonry i:nth-child(1) { grid-row: span 3; }
+.design-layout-pic.is-masonry i:nth-child(2) { grid-row: span 2; }
+.design-layout-pic.is-masonry i:nth-child(3) { grid-row: span 1; }
+.design-layout-pic.is-masonry i:nth-child(4) { grid-row: span 1; }
+.design-layout-pic.is-masonry i:nth-child(5) { grid-row: span 2; }
+.design-layout-pic.is-masonry i:nth-child(6) { grid-row: span 3; }
+.design-layout-pic.is-story { grid-template-columns: 1fr; grid-template-rows: 3fr 1fr; padding: 0 7px; }
+.design-layout-pic.is-story i:nth-child(n + 3) { display: none; }
+.design-note-label { display: grid; gap: 0.15rem; }
+.design-note-label small, .design-note-count, .design-default small { color: var(--ink-soft); font-size: 0.75rem; }
+.design-note { width: 100%; min-height: 104px; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 10px; background: rgba(255, 255, 255, 0.04); color: inherit; font: inherit; font-size: 16px; line-height: 1.5; resize: vertical; box-sizing: border-box; }
+.design-note:focus { outline: none; border-color: #f4f4f2; }
+.design-actions { flex-wrap: wrap; row-gap: 0.6rem; }
+.design-actions .design-phone-btn { background: transparent; color: inherit; }
+.design-default { display: grid; gap: 0.55rem; padding: 0.9rem 1rem; border: 1px dashed var(--line); border-radius: 12px; }
+.design-default-copy { display: grid; gap: 0.2rem; }
+.design-default-btns { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.design-default-btns button { min-height: 40px; padding: 0.45rem 1rem; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: 0.85rem; cursor: pointer; }
+.design-default-btns button:first-child:not(:disabled) { background: #f4f4f2; border-color: #f4f4f2; color: #151311; }
+.design-default-btns button:disabled { opacity: 0.6; cursor: default; }
+.design-phone { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: rgba(8, 8, 8, 0.82); }
+.design-phone-box { display: grid; gap: 0.7rem; justify-items: center; }
+.design-phone-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: min(390px, calc(100vw - 32px)); color: #f4f4f2; font-size: 0.8rem; }
+.design-phone-top button { flex: none; min-height: 40px; padding: 0.4rem 0.9rem; border: 1px solid rgba(244, 244, 242, 0.5); border-radius: 999px; background: transparent; color: #f4f4f2; font: inherit; cursor: pointer; }
+.design-phone-frame { width: min(390px, calc(100vw - 32px)); height: min(844px, calc(100vh - 110px)); height: min(844px, calc(100dvh - 110px)); padding: 10px; border-radius: 42px; background: #0b0b0b; box-shadow: 0 0 0 2px #3a3a3a, 0 30px 80px rgba(0, 0, 0, 0.6); box-sizing: border-box; }
+.design-phone-frame iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: 32px; background: #151311; }
+.design-panel textarea.design-note { min-height: 110px; height: auto; }
+/* no brown in the Look tab: picked fonts and mood use the same white ring */
+.design-panel .design-font.is-on, .design-panel .design-mode.is-on { border-color: #f4f4f2; box-shadow: 0 0 0 1px #f4f4f2; }
+.design-panel .design-actions a { color: #f4f4f2; text-decoration: underline; text-underline-offset: 3px; }
+/* 390pt phone screen inside 10px of bezel */
+.design-phone-top, .design-phone-frame { width: min(410px, calc(100vw - 32px)); }

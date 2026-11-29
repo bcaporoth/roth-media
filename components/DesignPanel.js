@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   DESIGN_FONTS,
   DESIGN_MODES,
   DESIGN_ACCENTS,
+  DESIGN_LAYOUTS,
   resolveDesign,
   accentOf,
 } from "../lib/design";
@@ -35,6 +37,25 @@ export default function DesignPanel({ galleryId, design: initial, shareToken, ti
   const [msg, setMsg] = useState("");
   // Quick looks (2026-11-28): cover colours, the client's brand, films.
   const [ideas, setIdeas] = useState(null);
+  // 2026-11-29: Brandon's default look (undefined = not loaded yet) and the
+  // phone preview.
+  const [defaultLook, setDefaultLook] = useState(undefined);
+  const [defMsg, setDefMsg] = useState("");
+  const [phone, setPhone] = useState(null); // preview URL while open
+
+  useEffect(() => {
+    if (!open || defaultLook !== undefined) return;
+    api({ action: "get-default-look" })
+      .then((j) => setDefaultLook(j.look || null))
+      .catch(() => setDefaultLook(null));
+  }, [open, defaultLook]);
+
+  useEffect(() => {
+    if (!phone) return;
+    const onKey = (e) => e.key === "Escape" && setPhone(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [phone]);
 
   useEffect(() => {
     if (!open || ideas) return;
@@ -59,6 +80,25 @@ export default function DesignPanel({ galleryId, design: initial, shareToken, ti
   function set(part) {
     setDesign((d) => ({ ...d, ...part }));
     setMsg("");
+  }
+
+  async function saveDefault() {
+    setDefMsg("");
+    try {
+      const j = await api({ action: "set-default-look", design });
+      setDefaultLook(j.look);
+      setDefMsg("Saved ✓ New galleries will start with this look.");
+    } catch (e) {
+      setDefMsg(e.message);
+    }
+  }
+  const lookOf = (d) => `${d.font}|${d.mode}|${d.accent}|${d.layout}`;
+  const isDefault = defaultLook && lookOf(defaultLook) === lookOf(design);
+
+  function openPhone() {
+    const { font, mode, accent, custom, accentFrom, brandLogo, heroFilm, layout, note } = design;
+    const look = JSON.stringify({ font, mode, accent, custom, accentFrom, brandLogo, heroFilm, layout, note });
+    setPhone(`/g/${shareToken}?look=${encodeURIComponent(look)}`);
   }
 
   async function save() {
@@ -274,10 +314,54 @@ export default function DesignPanel({ galleryId, design: initial, shareToken, ti
             </div>
           </div>
 
+          <div className="design-group">
+            <strong>Layout</strong>
+            <div className="design-layouts">
+              {Object.entries(DESIGN_LAYOUTS).map(([key, l]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={"design-layout" + (design.layout === key ? " is-on" : "")}
+                  onClick={() => set({ layout: key })}
+                  aria-pressed={design.layout === key}
+                >
+                  <span className={`design-layout-pic is-${key}`} aria-hidden="true">
+                    <i /><i /><i /><i /><i /><i />
+                  </span>
+                  <span className="design-font-meta">
+                    <em>{l.label}</em>
+                    <small>{l.sub}</small>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="design-group">
+            <label className="design-note-label" htmlFor={`design-note-${galleryId}`}>
+              <strong>Welcome note</strong>
+              <small>Optional. Shows near the top of the gallery, in your words.</small>
+            </label>
+            <textarea
+              id={`design-note-${galleryId}`}
+              className="design-note"
+              rows={4}
+              maxLength={600}
+              value={design.note || ""}
+              onChange={(e) => set({ note: e.target.value })}
+            />
+            <small className="design-note-count">{(design.note || "").length}/600 · leave it empty for no note</small>
+          </div>
+
           <div className="design-actions">
             <button type="button" onClick={save} disabled={busy}>
               {busy ? "Saving…" : "Save design"}
             </button>
+            {shareToken && (
+              <button type="button" className="design-phone-btn" onClick={openPhone}>
+                <span aria-hidden="true">📱</span> Phone preview
+              </button>
+            )}
             {shareToken && (
               <a href={`/g/${shareToken}`} target="_blank" rel="noreferrer">
                 Open gallery ↗
@@ -285,7 +369,46 @@ export default function DesignPanel({ galleryId, design: initial, shareToken, ti
             )}
           </div>
           {msg && <p className="cover-picker-hint" role="status">{msg}</p>}
+
+          <div className="design-default">
+            <div className="design-default-copy">
+              <strong>Your default look</strong>
+              <small>
+                {defaultLook === undefined
+                  ? "Checking…"
+                  : defaultLook
+                    ? `New galleries start with: ${DESIGN_FONTS[defaultLook.font].label} fonts · ${DESIGN_MODES[defaultLook.mode].label} · ${DESIGN_ACCENTS[defaultLook.accent].label} · ${DESIGN_LAYOUTS[defaultLook.layout].label}`
+                    : "Not set yet. New galleries start with the house look."}
+              </small>
+            </div>
+            <div className="design-default-btns">
+              <button type="button" onClick={saveDefault} disabled={defaultLook === undefined || Boolean(isDefault)}>
+                {isDefault ? "This is your default ✓" : "Save as my default look"}
+              </button>
+              {defaultLook && !isDefault && (
+                <button type="button" onClick={() => set({ ...defaultLook, accentFrom: null })}>
+                  Use my default here
+                </button>
+              )}
+            </div>
+            <small className="design-default-hint">Fonts, mood, color and layout. A color from a cover or a client&apos;s brand, the film, the logo and the note stay with this gallery only.</small>
+            {defMsg && <p className="cover-picker-hint" role="status">{defMsg}</p>}
+          </div>
         </div>
+      )}
+      {phone && createPortal(
+        <div className="design-phone" role="dialog" aria-modal="true" aria-label="Phone preview" onClick={(e) => e.target === e.currentTarget && setPhone(null)}>
+          <div className="design-phone-box">
+            <div className="design-phone-top">
+              <span>On a phone, with your choices (even before you save)</span>
+              <button type="button" onClick={() => setPhone(null)} aria-label="Close the phone preview">Close ✕</button>
+            </div>
+            <div className="design-phone-frame">
+              <iframe src={phone} title="Gallery on a phone" />
+            </div>
+          </div>
+        </div>,
+        document.body
       )}
     </div>
   );

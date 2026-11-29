@@ -108,6 +108,8 @@ export function SharedAlbum({
   onlineUntil = null,
   heroFilm = null,
   brandLogo = null,
+  layout = "masonry",
+  note = null,
   children = null,
 }) {
   const hasHero = Boolean(coverUrl || heroFilm);
@@ -157,6 +159,12 @@ export function SharedAlbum({
           </header>
 
           <div className="sh-body">
+            {note && (
+              <section className="gal-note cx-wrap" aria-label="A note from Brandon">
+                <p className="cx-kick sh-accent">A note from Brandon</p>
+                <p className="gal-note-text">{note}</p>
+              </section>
+            )}
             {guestLink && (
               <div className="sh-strip">
                 <div className="cx-wrap sh-guestcard">
@@ -184,7 +192,7 @@ export function SharedAlbum({
             )}
 
             <section id="grid" className="sh-grid">
-              <GalleryDays items={items} title={gallery.title} videoPoster={videoPoster} dayCovers={gallery.design?.covers} />
+              <GalleryDays items={items} title={gallery.title} videoPoster={videoPoster} dayCovers={gallery.design?.covers} layout={layout} />
               {children}
             </section>
 

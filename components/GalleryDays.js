@@ -27,7 +27,7 @@ function setAlbumUrl(param, title, push) {
 const hrefOf = (key) => `?album=${albumParam(key)}`;
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
-export default function GalleryDays({ items, title, videoPoster = null, dayCovers = {} }) {
+export default function GalleryDays({ items, title, videoPoster = null, dayCovers = {}, layout = "masonry" }) {
   // Days in first-appearance order. Each day's items keep their global order
   // and carry the FOLDER as their section, so PortalGallery groups by folder.
   const days = useMemo(() => {
@@ -120,7 +120,7 @@ export default function GalleryDays({ items, title, videoPoster = null, dayCover
             <h2 className="pgal-day-title">{only.title}</h2>
           </header>
         )}
-        <PortalGallery items={only.items} title={title} videoPoster={videoPoster} groupWord="folder" startFolder={folder} onTab={folderTab(only.key)} />
+        <PortalGallery items={only.items} title={title} videoPoster={videoPoster} groupWord="folder" startFolder={folder} onTab={folderTab(only.key)} layout={layout} />
       </>
     );
   }
@@ -140,7 +140,7 @@ export default function GalleryDays({ items, title, videoPoster = null, dayCover
             {[photos ? plural(photos, "photo") : "", films ? plural(films, "film") : "", day.folders.size ? plural(day.folders.size, "folder") : ""].filter(Boolean).join(" · ")}
           </p>
         </header>
-        <PortalGallery items={day.items} title={`${title} — ${day.title || "More"}`} videoPoster={videoPoster} groupWord="folder" startFolder={folder} onTab={folderTab(day.key)} />
+        <PortalGallery items={day.items} title={`${title} — ${day.title || "More"}`} videoPoster={videoPoster} groupWord="folder" startFolder={folder} onTab={folderTab(day.key)} layout={layout} />
       </>
     );
   }

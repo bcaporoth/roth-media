@@ -5,6 +5,7 @@ import { LEAD_ALERT_TO, leadAlertEmail } from "../../../lib/studio-emails";
 import { findAuthUser } from "../../../lib/auth-users";
 import { sendSetupCode } from "../../../lib/setup-code";
 import { ensureBrand } from "../../../lib/brand-server";
+import { newGalleryDesign } from "../../../lib/default-look";
 import { ensureReferralCode } from "../../../lib/referrals";
 import { isNoEmail } from "../../../lib/no-email";
 import { clip } from "../../../lib/visitor";
@@ -70,7 +71,7 @@ export async function POST(request) {
       let g = null;
       if (!giver) {
         const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
-        ({ data: g } = await db.from("galleries").insert({ client_id: client.id, title: business, event_date: today }).select("id").single());
+        ({ data: g } = await db.from("galleries").insert({ client_id: client.id, title: business, event_date: today, ...(await newGalleryDesign(db).then((d) => (d ? { design: d } : {}))) }).select("id").single());
       }
       const giverLine = giver ? `${giver.name || giver.email}${giver.business ? ` (${giver.business})` : ""}` : "";
       const fields = [["name", name], ["business", business], ["email", email], ["phone", phone], ["gift card", `$${WALKIN_GIFT}, not used yet`], ["gifted by", giverLine]].filter(([, v]) => v);

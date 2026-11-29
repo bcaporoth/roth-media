@@ -704,6 +704,8 @@ export function PortalPremiere({
   onlineUntil = null,
   heroFilm = null,
   brandLogo = null,
+  layout = "masonry",
+  note = null,
   children = null,
 }) {
   const words = gallery.title.split(" ");
@@ -778,6 +780,13 @@ export function PortalPremiere({
             </div>
           </header>
 
+          {note && (
+            <section className="gal-note cx-wrap" aria-label="A note from Brandon">
+              <p className="cx-kick pt-accent">A note from Brandon</p>
+              <p className="gal-note-text">{note}</p>
+            </section>
+          )}
+
           {(gallery.share_token || guestLink) && (
             <div className="pt-prem-strip">
               <div className={"cx-wrap pt-prem-strip-in" + (gallery.share_token && guestLink ? " pt-prem-strip-in--two" : "")}>
@@ -811,7 +820,7 @@ export function PortalPremiere({
           )}
 
           <section id="grid" className="pt-prem-grid">
-            <GalleryDays items={items} title={gallery.title} videoPoster={videoPoster} dayCovers={gallery.design?.covers} />
+            <GalleryDays items={items} title={gallery.title} videoPoster={videoPoster} dayCovers={gallery.design?.covers} layout={layout} />
             {children}
           </section>
         </main>

@@ -19,6 +19,7 @@ import { revealEmail } from "../../../../lib/premiere-emails";
 import { resolveDesign, cleanName, pickAccent } from "../../../../lib/design";
 import { dominantColors } from "../../../../lib/brand-color";
 import { galleryBrand } from "../../../../lib/brand-server";
+import { readDefaultLook, saveDefaultLook, newGalleryDesign } from "../../../../lib/default-look";
 import sharp from "sharp";
 import { setOwner, sendAccessInvite } from "../../../../lib/album-access";
 import { SECTION_MAX, cleanPart, splitAlbum, joinAlbum } from "../../../../lib/albums";
@@ -127,6 +128,8 @@ export async function POST(request) {
         client_id: client.id,
         title,
         event_date: body.eventDate || null,
+        // starts with Brandon's default look, when he has saved one
+        ...(await newGalleryDesign(db).then((d) => (d ? { design: d } : {}))),
       })
       .select("id, share_token")
       .single();
@@ -757,6 +760,18 @@ export async function POST(request) {
       }))
     );
     return NextResponse.json({ cover, brand, films });
+  }
+
+  // "Save as my default look" (2026-11-29): new galleries start with it.
+  if (body.action === "get-default-look") {
+    return NextResponse.json({ look: await readDefaultLook(db) });
+  }
+  if (body.action === "set-default-look") {
+    try {
+      return NextResponse.json({ ok: true, look: await saveDefaultLook(db, body.design) });
+    } catch (e) {
+      return NextResponse.json({ error: e.message }, { status: 500 });
+    }
   }
 
   if (body.action === "set-design") {

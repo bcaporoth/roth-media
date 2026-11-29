@@ -168,6 +168,8 @@ export default async function GalleryPage({ params }) {
       onlineUntil={onlineUntilText(gallery)}
       heroFilm={heroFilm}
       brandLogo={brandLogo}
+      layout={skin.design.layout}
+      note={skin.design.note}
     >
       <GalleryBeacon galleryId={gallery.id} via="portal" />
     </PortalPremiere>

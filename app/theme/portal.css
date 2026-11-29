@@ -863,3 +863,23 @@ body:has(.pt-gal .lightbox) .pnav-bottom, body:has(.pt-gal .lightbox) .studio-re
 .pt-biz--simple .pt-head { padding-bottom: 1.2rem; }
 .pt-biz--simple .pt-biz-foot { display: grid; gap: 1.2rem; margin-top: 2.5rem; padding-top: 2rem; padding-bottom: 4rem; border-top: 1px solid var(--line, rgba(255,255,255,0.12)); }
 .pt-biz--simple .pt-biz-foot .pt-biz-help { margin: 0; padding: 0; }
+
+/* Look tab layouts (2026-11-29). Masonry above is the default.
+   Grid: neat squares, read left to right. */
+.pt-gal .gallery.pgal-grid.pgal-layout-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--pt-gap); }
+.pt-gal .gallery.pgal-grid.pgal-layout-grid .pgal-item { margin: 0; aspect-ratio: 1 / 1; }
+.pt-gal .pgal-layout-grid .pgal-view { height: 100%; }
+.pt-gal .gallery.pgal-grid.pgal-layout-grid .pgal-item img,
+.pt-gal .pgal-layout-grid .pgal-video-tile { width: 100%; height: 100%; aspect-ratio: auto; object-fit: cover; }
+@media (max-width: 600px) {
+  .pt-gal .gallery.pgal-grid.pgal-layout-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Story: one big photo at a time, down the middle of the page. */
+.pt-gal .gallery.pgal-grid.pgal-layout-story { display: flex; flex-direction: column; align-items: center; gap: calc(var(--pt-gap) * 4); max-width: 1000px; margin: 0 auto; }
+.pt-gal .gallery.pgal-grid.pgal-layout-story .pgal-item { width: auto; max-width: 100%; margin: 0; }
+.pt-gal .gallery.pgal-grid.pgal-layout-story .pgal-item img { width: auto; max-width: 100%; height: auto; max-height: 86vh; margin: 0 auto; }
+.pt-gal .pgal-layout-story .pgal-video-tile { width: min(1000px, 100%); }
+@media (hover: hover) {
+  .pt-gal:not(.is-selecting) .gallery.pgal-grid.pgal-layout-story .pgal-item:hover img { transform: scale(1.015); }
+}
+.pt-gal .gallery.pgal-grid.pgal-layout-story .pgal-item:has(.pgal-video-tile) { width: 100%; }

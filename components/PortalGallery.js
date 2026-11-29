@@ -14,7 +14,10 @@ import { useState, useEffect, useCallback, useRef } from "react";
 // while reading left-to-right in true album order.
 import { albumSlug } from "../lib/albums";
 
-export default function PortalGallery({ items, title, videoPoster = null, groupWord = "album", startFolder = null, onTab = null }) {
+// layout (2026-11-29, Look tab): "masonry" (natural shapes, the default),
+// "grid" (neat squares, read left to right) or "story" (one big photo at a
+// time, down the page).
+export default function PortalGallery({ items, title, videoPoster = null, groupWord = "album", startFolder = null, onTab = null, layout = "masonry" }) {
   const [lightbox, setLightbox] = useState(null);
   // Folder tabs: null = everything; otherwise one group's key. A new set of
   // items (another day opened) starts back on "All".
@@ -656,13 +659,19 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
               </span>
             </h2>
           )}
-          <div className="gallery pgal-grid">
-            {dealt(group.entries).map((col, c) => (
-              <div className="pgal-col" key={c}>
-                {col.map(([item, i]) => tile(item, i))}
-              </div>
-            ))}
-          </div>
+          {layout === "grid" || layout === "story" ? (
+            <div className={`gallery pgal-grid pgal-layout-${layout}`}>
+              {group.entries.map(([item, i]) => tile(item, i))}
+            </div>
+          ) : (
+            <div className="gallery pgal-grid">
+              {dealt(group.entries).map((col, c) => (
+                <div className="pgal-col" key={c}>
+                  {col.map(([item, i]) => tile(item, i))}
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       ))}
       {current && (

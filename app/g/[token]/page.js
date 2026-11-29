@@ -2,7 +2,8 @@ import { notFound } from "next/navigation";
 import { resolveShareToken } from "../../../lib/share-aliases";
 import GalleryBeacon from "../../../components/GalleryBeacon";
 import { SharedAlbum, SharedPremiereWait } from "../../../components/ShareViews";
-import { designSkin, resolveDesign, saveNameFor } from "../../../lib/design";
+import { designSkin, resolveDesign, saveNameFor, withPreviewLook } from "../../../lib/design";
+import { isAdminRequest } from "../../../lib/admin-guard";
 import { REVIEW_URL } from "../../../lib/site";
 import { adminConfigured, supabaseAdmin } from "../../../lib/supabase-admin";
 import { r2Configured, signedUrl, photoKey, getDims, keyExists } from "../../../lib/r2";
@@ -72,7 +73,7 @@ const dateFmt = (d) =>
 
 // Public share-link gallery: anyone with the token URL can view and
 // download — no login. Token is an unguessable uuid.
-export default async function SharedGalleryPage({ params }) {
+export default async function SharedGalleryPage({ params, searchParams }) {
   const { token } = await params.then((p) => ({ ...p, token: resolveShareToken(p.token) }));
   if (!adminConfigured || !r2Configured) notFound();
   if (!/^[0-9a-f-]{36}$/.test(token)) notFound();
@@ -84,6 +85,10 @@ export default async function SharedGalleryPage({ params }) {
     .eq("share_token", token)
     .maybeSingle();
   if (!gallery) notFound();
+
+  // Look tab → Phone preview: Brandon's unsaved look, shown only to him.
+  const lookQ = String((await searchParams)?.look || "");
+  if (lookQ && (await isAdminRequest())) gallery.design = withPreviewLook(gallery.design, lookQ);
 
   const skin = designSkin(gallery.design);
   const premiereActive = Boolean(gallery.premiere_enabled);
@@ -196,6 +201,8 @@ export default async function SharedGalleryPage({ params }) {
       onlineUntil={onlineUntilText(gallery)}
       heroFilm={heroFilm}
       brandLogo={brandLogo}
+      layout={skin.design.layout}
+      note={skin.design.note}
     >
       <GalleryBeacon galleryId={gallery.id} via="share" />
     </SharedAlbum>
