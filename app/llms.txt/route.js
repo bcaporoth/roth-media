@@ -33,7 +33,7 @@ export function GET() {
     "",
     "## Where we work",
     `Based in Waverly, NY (Tioga County), at the New York–Pennsylvania line. Towns with their own page: ${towns}. Also Horseheads, Big Flats, Painted Post, Bath, Hammondsport, Watkins Glen, Vestal, Johnson City, Endicott, Wyalusing, Troy, and the rest of the Twin Tiers.`,
-    TRAVEL.line,
+    TRAVEL.plain, // no prices on the site (2026-11-29)
     "",
     "## How booking works",
     "- Build a quote online in about two minutes; the exact number is confirmed in writing before the shoot.",

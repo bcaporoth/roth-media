@@ -6,7 +6,7 @@ import Reveal from "../../components/Reveal";
 import CardLink from "../../components/CardLink";
 import { EMAIL, PHONE } from "../../lib/site";
 import { OPEN_AMOUNT_LINK, RETAINER_RATE, payablePackages } from "../../lib/payments";
-import { money } from "../../lib/packages";
+import { money, SHOW_PRICES } from "../../lib/packages";
 
 export const metadata = {
   title: "Pay — book your date",
@@ -60,7 +60,9 @@ export default function PayPage() {
           </div>
         </header>
 
-        <section className="qt-stage">
+        {/* Inquiry-only site (2026-11-29): no package price list; balances and
+            invoices below still work. */}
+        {SHOW_PRICES && <section className="qt-stage">
           <div className="cx-wrap qt-pay-groups">
             {groups.map((g) => (
               <div className="qt-pay-group cx-reveal" key={g.id}>
@@ -93,7 +95,7 @@ export default function PayPage() {
               </div>
             ))}
           </div>
-        </section>
+        </section>}
 
         <section className="cx-section cx-section--tight cx-band qt-pay-other">
           <div className="cx-wrap cx-stack cx-reveal">

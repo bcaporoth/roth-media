@@ -7,6 +7,8 @@ const nextConfig = {
       { source: "/weddings/open-dates", destination: "/quote?for=wedding", permanent: false },
       { source: "/classic", destination: "/", permanent: false },
       { source: "/v2", destination: "/", permanent: false },
+      // Old price-led sales page, parked with the prices (2026-11-29).
+      { source: "/lab/:path*", destination: "/", permanent: false },
       // The Flash Film Facebook post → the free promo day, yes already picked.
       { source: "/flash", destination: "/quote?for=business&promo=flash", permanent: false },
       { source: "/flashfilm", destination: "/quote?for=business&promo=flash", permanent: false },
