@@ -1,7 +1,9 @@
 // The homepage — "Cinema". A film-first, dark page: letterboxed opening shot,
 // chapters you scrub through. Business-only since 2026-11-23 (Brandon):
-// monthly social media management in three tiers (lib/plans.js), ads run
-// for the owner, single projects and events by custom quote. Weddings and
+// monthly social media management, ads run for the owner, single projects
+// and events. No tiers and no prices on the page since 2026-11-29 (Brandon:
+// "Let it be a simple inquiry"): every button goes to one short inquiry, and
+// the plans live inside the client's portal (Monthly plans tab). Weddings and
 // portraits live under /personal. The previous homepage lives at /classic.
 import Link from "next/link";
 import "./home.css";
@@ -14,7 +16,6 @@ import { REVIEWS, GOOGLE_RATING } from "../lib/reviews";
 import { videoUrl } from "../lib/media";
 import { businessLd } from "../lib/schema";
 import { CITIES } from "../lib/cities";
-import { PLANS, PLAN_RULES, PLAN_ADS } from "../lib/plans";
 
 export const metadata = {
   alternates: { canonical: "/" },
@@ -23,7 +24,7 @@ export const metadata = {
 const JSON_LD = businessLd({
   url: "https://rothmediaco.com",
   description:
-    "Social media management for local businesses, based in Waverly, NY: monthly plans. Videos and photos shot at your place and made to sell, posted for you, with Facebook and Instagram ads as an optional add-on, and event coverage, across the Twin Tiers and Finger Lakes: Waverly, Sayre, Athens, Elmira, Corning, Ithaca, Owego, Towanda, and Binghamton. Real estate photos and video for agents. Every project starts with a quick inquiry.",
+    "Social media management for local businesses, based in Waverly, NY: monthly content. Videos and photos shot at your place and made to sell, posted for you, with Facebook and Instagram ads as an optional add-on, and event coverage, across the Twin Tiers and Finger Lakes: Waverly, Sayre, Athens, Elmira, Corning, Ithaca, Owego, Towanda, and Binghamton. Real estate photos and video for agents. Every project starts with a quick inquiry.",
 });
 
 export const revalidate = 3600;
@@ -36,8 +37,8 @@ const SMS_HREF = "sms:+18455494425";
 const BIZ_QUOTE = "/quote?for=business";
 const QUOTE_STEPS = [
   { n: "01", title: "Tell me what you need", say: "Three quick questions: what you're trying to do, where it'll show up, and how often." },
-  { n: "02", title: "Get three options", say: "Built around your goal, with exactly what you get in each one." },
-  { n: "03", title: "Pick one, sign, pay", say: "All on one page. Paid in full, delivered within two weeks." },
+  { n: "02", title: "We talk it through", say: "I read it and get back to you about what fits your business." },
+  { n: "03", title: "Pick what fits", say: "Your options show up in your client portal. Pick one, sign and pay there." },
 ];
 
 const RE_QUOTE = "/quote?for=realestate";
@@ -49,15 +50,12 @@ const RE_LISTING = [
 const RE_AGENT = [
   { who: "Headshots", what: "Clean, current photos for your sign, your site and your socials" },
   { who: "Your story", what: "A short video on who you are and why people list with you" },
-  { who: "Every month", what: "Want content on a schedule? Ask about a monthly plan" },
+  { who: "Every month", what: "Want content on a schedule? Ask about monthly content" },
 ];
-// No prices on the site (2026-11-28): the plan rules that talk money stay in the agreement.
-const HOME_RULES = PLAN_RULES.filter((r) => !/\$|price|charged/i.test(r));
-const planHref = (id) => `${BIZ_QUOTE}&plan=${id}`;
 
 const DOORS = [
-  { n: "01", id: "plans", name: "Monthly plans", sub: "I film, edit and post for you, every month", label: "Every month", cta: "See the plans", href: "#plans", primary: true, jump: "What's in each" },
-  { n: "02", id: "ads", name: "Ads", sub: "Facebook & Instagram, run for you, aimed at people nearby", label: "Add-on · any tier", cta: "See the plans", href: "#plans", jump: "How ads work" },
+  { n: "01", id: "business", name: "Monthly content", sub: "I film, edit and post for you, every month", label: "Every month", cta: "Tell me what you need", href: BIZ_QUOTE, primary: true, jump: "How it works" },
+  { n: "02", id: "ads", name: "Ads", sub: "Facebook & Instagram, run for you, aimed at people nearby", label: "Add-on", cta: "Ask about ads", href: BIZ_QUOTE, jump: "How ads work" },
   { n: "03", id: "events", name: "Projects", sub: "Events and one-off videos, quoted to fit", label: "Custom quote", cta: "Get a quote", href: BIZ_QUOTE, jump: "Events & projects" },
   { n: "04", id: "realestate", name: "Real estate", sub: "Listing photos and video for agents", label: "Agents & brokers", cta: "Ask about a listing", href: RE_QUOTE, jump: "For agents" },
 ];
@@ -67,12 +65,11 @@ const BIZ_REVIEW = REVIEWS.find((r) => /business|promo|content/i.test(r.who)) ||
 
 const CHAPTERS = [
   { id: "top", label: "Opening" },
-  { id: "plans", label: "Plans" },
   { id: "business", label: "Content" },
   { id: "ads", label: "Ads" },
   { id: "events", label: "Projects" },
   { id: "realestate", label: "Real estate" },
-  { id: "quote", label: "One project" },
+  { id: "quote", label: "Get started" },
   { id: "about", label: "Brandon" },
 ];
 
@@ -168,11 +165,11 @@ export default function CinemaHome() {
           <a href={PHONE_HREF} className="cin-nav-phone">{PHONE}</a>
           <Link href="/portal" className="cin-nav-login">Client login</Link>
         </nav>
-        <a href="#plans" className="cin-btn cin-btn--light cin-nav-quote">See plans</a>
+        <Link href={BIZ_QUOTE} className="cin-btn cin-btn--light cin-nav-quote">Get started</Link>
         <details className="cin-menu">
           <summary aria-label="Menu"><span aria-hidden="true" /><span aria-hidden="true" /></summary>
           <nav className="cin-menu-panel" aria-label="Menu">
-            <a href="#plans">Monthly plans <em>what&apos;s in each</em></a>
+            <Link href={BIZ_QUOTE}>Get started <em>3 quick questions</em></Link>
             <Link href="/business">Business <em>more about the work</em></Link>
             <Link href={BIZ_QUOTE}>One project <em>custom quote</em></Link>
             <a href="#ads">Ads <em>run for you</em></a>
@@ -215,10 +212,10 @@ export default function CinemaHome() {
               <strong>More reach, more engagement, and most of all, more sales.</strong>{" "}
               Every month I come to your place and film you doing what you already
               do. I make the videos and photos and post them for you. Want more
-              people nearby to see them? Add ads to any plan. You never touch a camera.
+              people nearby to see them? Add ads if you want them. You never touch a camera.
             </p>
             <div className="cin-hero-cta">
-              <a href="#plans" className="cin-btn cin-btn--light cin-btn--lg">See the plans <Arrow /></a>
+              <Link href={BIZ_QUOTE} className="cin-btn cin-btn--light cin-btn--lg">Tell me what you need <Arrow /></Link>
               <a href={CALENDLY} target="_blank" rel="noopener noreferrer" className="cin-btn cin-btn--ghost cin-btn--lg">Book a 15-min call</a>
             </div>
             <p className="cin-hero-where">
@@ -226,28 +223,26 @@ export default function CinemaHome() {
               <strong>Twin Tiers &amp; Finger Lakes</strong>.
             </p>
           </div>
-          {/* The three monthly plans, right in the opening — each one opens the form with that plan picked */}
+          {/* The ad, then the one way in: a short inquiry (no tiers on the page since 2026-11-29) */}
           <div className="cin-hero-offer">
             {/* The ad — the same 30 seconds people see on Facebook, so the page picks up where the ad left off. */}
             <div className="cin-hero-ad cin-rise">
               <video src="/reels/roth-ad.mp4" poster="/reels/roth-ad-poster.jpg" autoPlay muted loop playsInline controls preload="metadata" aria-label="Brandon, 30 seconds: one shoot, a month of posts" />
               <span className="cin-hero-ad-tag">30 sec · tap for sound</span>
             </div>
-            <p className="cin-lead-kick">Monthly plans</p>
+            <p className="cin-lead-kick">Start here</p>
             <ul className="cin-hero-planlist">
-              {PLANS.map((p) => (
-                <li key={p.id}>
-                  <Link href={planHref(p.id)} className={p.popular ? "cin-plan is-popular" : "cin-plan"}>
-                    <span className="cin-plan-what">
-                      <strong>{p.name}</strong>
-                      <span>{p.short}</span>
-                    </span>
-                    <span className="cin-plan-price"><small>Ask</small></span>
-                  </Link>
-                </li>
-              ))}
+              <li>
+                <Link href={BIZ_QUOTE} className="cin-plan is-popular">
+                  <span className="cin-plan-what">
+                    <strong>Tell me what you need</strong>
+                    <span>Three quick questions. No obligation.</span>
+                  </span>
+                  <span className="cin-plan-price"><small>2 min</small></span>
+                </Link>
+              </li>
             </ul>
-            <a href="#plans" className="cin-link cin-hero-seework">See what&apos;s in each <ArrowDown /></a>
+            <a href="#quote" className="cin-link cin-hero-seework">How it works <ArrowDown /></a>
           </div>
           </div>
 
@@ -267,49 +262,6 @@ export default function CinemaHome() {
               </li>
             ))}
           </ul>
-        </section>
-
-        {/* ── Plans · monthly social media management ── */}
-        <section className="cin-chapter cin-prices" id="plans" data-ch="Plans">
-          <div className="cin-prices-head">
-            <p className="cin-kick cin-rise">Social media management · monthly</p>
-            <h2 className="cin-h2 cin-card-title">
-              <span className="cin-mask"><span>Three plans.</span></span>
-              <span className="cin-mask"><span>Each one does more.</span></span>
-            </h2>
-            <p className="cin-say cin-rise">Every plan: I come to your place each month, film, edit, and post for you.</p>
-          </div>
-          <div className="cin-tickets cin-tickets--3">
-            {PLANS.map((p) => (
-              <article key={p.id} className={`cin-ticket cin-rise${p.popular ? " is-popular" : ""}`}>
-                <header>
-                  <div>
-                    {p.popular && <span className="cin-flag">Recommended</span>}
-                    <h3>{p.name}</h3>
-                    <p>{p.shoot}</p>
-                  </div>
-                </header>
-                <ul>{p.get.map((g) => <li key={g} className={g.endsWith("plus:") ? "cin-plus" : undefined}>{g}</li>)}</ul>
-                <Link href={planHref(p.id)} className="cin-btn cin-btn--light cin-plan-start">Ask about {p.name} <Arrow /></Link>
-              </article>
-            ))}
-          </div>
-          <div className="cin-extras cin-rise">
-            <div>
-              <h3>Good to know</h3>
-              <ul className="cin-ideas cin-rules">
-                {HOME_RULES.map((r) => <li key={r}><span>{r}</span></li>)}
-              </ul>
-            </div>
-            <div className="cin-extras-side">
-              <h3>Want ads too?</h3>
-              <p className="cin-fine">{PLAN_ADS.say} <a href="#ads">How ads work</a></p>
-              <h3>Just need one project?</h3>
-              <p className="cin-fine">An event, a launch, or a single promo video: those get a custom quote with three options to pick from.</p>
-              <Link href={BIZ_QUOTE} className="cin-link">Get a quote for one project <Arrow /></Link>
-            </div>
-          </div>
-          <Skip label="Those are the plans." links={[{ href: "#business", text: "See the work" }, { href: "#ads", text: "How ads work" }]} />
         </section>
 
         {/* ── Chapter 01 · Content ── */}
@@ -336,7 +288,7 @@ export default function CinemaHome() {
               </div>
               <div className="cin-card-act">
                 {BIZ_REVIEW && <blockquote className="cin-quote-inline cin-rise">“{BIZ_REVIEW.quote}”<cite>{BIZ_REVIEW.name} · {BIZ_REVIEW.who} · {GOOGLE_RATING} on Google</cite></blockquote>}
-                <a href="#plans" className="cin-btn cin-btn--light cin-btn--lg">See the plans <Arrow /></a>
+                <Link href={BIZ_QUOTE} className="cin-btn cin-btn--light cin-btn--lg">Tell me what you need <Arrow /></Link>
                 <a href={SMS_HREF} className="cin-link">or text {PHONE} <Arrow /></a>
               </div>
             </div>
@@ -403,7 +355,7 @@ export default function CinemaHome() {
               </ul>
             </div>
           </div>
-          <Skip label="That’s the content chapter." links={[{ href: "#ads", text: "Next: ads" }, { href: "#plans", text: "Back to the plans" }]} />
+          <Skip label="That’s the content chapter." links={[{ href: "#ads", text: "Next: ads" }, { href: "#quote", text: "Get started" }]} />
         </section>
 
         {/* ── Chapter 02 · Ads ── */}
@@ -428,14 +380,14 @@ export default function CinemaHome() {
                 </ol>
               </div>
               <div className="cin-card-act">
-                <p className="cin-fromline"><span>Ads are an add-on to <b>any tier</b></span></p>
-                <p className="cin-fine">{PLAN_ADS.say} You pay Facebook for the ad budget directly, on your own card. My fee covers making and running the ads.</p>
-                <a href="#plans" className="cin-btn cin-btn--light cin-btn--lg">See the plans <Arrow /></a>
+                <p className="cin-fromline"><span>Ads are an <b>add-on</b></span></p>
+                <p className="cin-fine">Only if you want them. You pay Facebook for the ad budget directly, on your own card. My fee covers making and running the ads.</p>
+                <Link href={BIZ_QUOTE} className="cin-btn cin-btn--light cin-btn--lg">Tell me what you need <Arrow /></Link>
                 <a href={SMS_HREF} className="cin-link">or text {PHONE} <Arrow /></a>
               </div>
             </div>
           </div>
-          <Skip label="That’s the ads chapter." links={[{ href: "#plans", text: "See the plans" }, { href: "#events", text: "Next: events" }]} />
+          <Skip label="That’s the ads chapter." links={[{ href: "#quote", text: "Get started" }, { href: "#events", text: "Next: events" }]} />
         </section>
 
         {/* ── Chapter 03 · Events ── */}
@@ -473,7 +425,7 @@ export default function CinemaHome() {
               </ul>
             </div>
           </div>
-          <Skip label="That’s the events chapter." links={[{ href: "#quote", text: "Quote one project" }, { href: "#plans", text: "Back to the plans" }]} />
+          <Skip label="That’s the events chapter." links={[{ href: "#realestate", text: "Next: real estate" }, { href: "#quote", text: "Get started" }]} />
         </section>
 
         {/* ── Chapter 04 · Real estate ── (agents inquire at /quote?for=realestate) */}
@@ -510,17 +462,18 @@ export default function CinemaHome() {
               </ul>
             </div>
           </div>
-          <Skip label="That’s the real estate chapter." links={[{ href: RE_QUOTE, text: "Ask about a listing" }, { href: "#plans", text: "Back to the plans" }]} />
+          <Skip label="That’s the real estate chapter." links={[{ href: RE_QUOTE, text: "Ask about a listing" }, { href: "#quote", text: "Get started" }]} />
         </section>
 
-        {/* ── Chapter 05 · Your quote ── (legacy /#pricing and /#quote both land here) */}
-        <section className="cin-chapter cin-quote" id="quote" data-ch="One project">
+        {/* ── Chapter 05 · Get started ── (legacy /#pricing, /#plans and /#quote all land here) */}
+        <section className="cin-chapter cin-quote" id="quote" data-ch="Get started">
           <span id="pricing" className="cin-anchor" aria-hidden="true" />
+          <span id="plans" className="cin-anchor" aria-hidden="true" />
           <div className="cin-quote-inner">
-            <Slate n="05" name="One project" note="Three questions · no obligation" />
+            <Slate n="05" name="Get started" note="Three questions · no obligation" />
             <h2 className="cin-card-title">
-              <span className="cin-mask"><span>Just one project?</span></span>
-              <span className="cin-mask"><span>Get three options.</span></span>
+              <span className="cin-mask"><span>Tell me what you need.</span></span>
+              <span className="cin-mask"><span>I&apos;ll take it from there.</span></span>
             </h2>
             <ol className="cin-steps">
               {QUOTE_STEPS.map((st, i) => (
@@ -528,7 +481,7 @@ export default function CinemaHome() {
               ))}
             </ol>
             <div className="cin-cta-row cin-rise">
-              <Link href={BIZ_QUOTE} className="cin-btn cin-btn--light cin-btn--xl">Get a quote <Arrow /></Link>
+              <Link href={BIZ_QUOTE} className="cin-btn cin-btn--light cin-btn--xl">Tell me what you need <Arrow /></Link>
               <a href={SMS_HREF} className="cin-btn cin-btn--ghost cin-btn--xl">Text {PHONE}</a>
             </div>
             <div className="cin-quote-lead">
@@ -572,7 +525,7 @@ export default function CinemaHome() {
           <p className="cin-credits-big">Let’s tell yours.</p>
           {BIZ_REVIEW && <p className="cin-credits-say">“{BIZ_REVIEW.quote}” — {BIZ_REVIEW.name}, Google review</p>}
           <ul className="cin-enddoors">
-            <li><a href="#plans"><span>Monthly plans <small>filmed &amp; posted for you</small></span><b>See the plans <Arrow /></b></a></li>
+            <li><Link href={BIZ_QUOTE}><span>Monthly content <small>filmed &amp; posted for you</small></span><b>Get started <Arrow /></b></Link></li>
             <li><a href={CALENDLY} target="_blank" rel="noopener noreferrer"><span>Not sure yet? <small>15 minutes</small></span><b>Book a call <Arrow /></b></a></li>
             <li><Link href="/personal"><span>Personal <small>weddings &amp; portraits</small></span><b>See personal <Arrow /></b></Link></li>
           </ul>
@@ -598,10 +551,10 @@ export default function CinemaHome() {
 
       {/* Phone dock: business quote / text / call, always reachable, sits below the content */}
       <div className="cin-dock">
-        <a href="#plans" className="cin-dock-main">
+        <Link href={BIZ_QUOTE} className="cin-dock-main">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /></svg>
-          See plans
-        </a>
+          Get started
+        </Link>
         <a href={SMS_HREF} aria-label="Text Brandon">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /></svg>
           Text

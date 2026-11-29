@@ -883,3 +883,31 @@ body:has(.pt-gal .lightbox) .pnav-bottom, body:has(.pt-gal .lightbox) .studio-re
   .pt-gal:not(.is-selecting) .gallery.pgal-grid.pgal-layout-story .pgal-item:hover img { transform: scale(1.015); }
 }
 .pt-gal .gallery.pgal-grid.pgal-layout-story .pgal-item:has(.pgal-video-tile) { width: 100%; }
+
+/* ── Monthly plans tab (business home, 2026-11-29): the tiers live here, not on the public site ── */
+.pt-plans { display: grid; gap: 1.4rem; padding-bottom: 1rem; }
+.pt-plans-head { display: grid; gap: 0.45rem; }
+.pt-plans-head .cx-kick { margin: 0; }
+.pt-plans-lede { margin: 0; max-width: 40rem; color: var(--dim); line-height: 1.55; }
+.pt-plans-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.9rem; }
+.pt-plans-card { position: relative; display: grid; gap: 0.6rem; align-content: start; min-width: 0; padding: 1.3rem 1.2rem 1.25rem; border-radius: 16px; border: 1px solid rgba(255,255,255,0.14); background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02)); box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 6px 16px rgba(0,0,0,0.24); }
+.pt-plans-card > * { margin: 0; }
+.pt-plans-card.is-popular { border-color: rgba(244,244,242,0.6); }
+.pt-plans-card.is-mine { border-color: rgba(79,176,108,0.7); }
+.pt-plans-flag { justify-self: start; padding: 0.2rem 0.6rem; border-radius: 999px; background: #f4f4f2; color: #151311; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.pt-plans-card.is-mine .pt-plans-flag { background: #4fb06c; color: #0d1a11; }
+.pt-plans-name { font-size: 1.35rem; line-height: 1.1; }
+.pt-plans-price { color: var(--dim); font-size: 0.9rem; }
+.pt-plans-price strong { color: var(--fg); font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em; margin-right: 0.2rem; }
+.pt-plans-shoot { font-weight: 600; }
+.pt-plans-get { list-style: none; padding: 0; display: grid; gap: 0.35rem; font-size: 0.92rem; line-height: 1.45; color: var(--dim); }
+.pt-plans-get li { padding-left: 1.1rem; position: relative; }
+.pt-plans-get li::before { content: "✓"; position: absolute; left: 0; color: var(--fg); font-size: 0.8rem; }
+.pt-plans-get li.is-plus { padding-left: 0; color: var(--fg); font-weight: 600; }
+.pt-plans-get li.is-plus::before { content: none; }
+.pt-plans-ask { justify-self: start; margin-top: 0.35rem; min-height: 44px; }
+.pt-plans-more { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.2rem 2rem; padding: 1.2rem 1.2rem 1.3rem; border-radius: 16px; border: 1px dashed rgba(255,255,255,0.18); }
+.pt-plans-more > div { display: grid; gap: 0.5rem; align-content: start; }
+.pt-plans-h3 { margin: 0.3rem 0 0; font-size: 1rem; }
+.pt-plans-more .pt-note { margin: 0; }
+.pt-plans-rules { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.35rem; font-size: 0.9rem; line-height: 1.45; color: var(--dim); }

@@ -18,7 +18,7 @@ export const metadata = { title: "Chat with Brandon", robots: { index: false } }
 // need this condensed into a separate page where a chat can be… notes is too
 // ambiguous". Same thread Brandon answers from the client's profile in the
 // Command Center (components/NotesThread.js, /api/notes).
-export default async function ChatPage() {
+export default async function ChatPage({ searchParams }) {
   if (!portalConfigured) redirect("/portal");
   const supabase = await createSupabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
@@ -42,7 +42,7 @@ export default async function ChatPage() {
         <div className="cx-wrap pt-chat-wrap">
           {!client
             ? <p className="inbox-hint">Your account isn&apos;t linked to a client profile yet — text Brandon at 845-549-4425 and he&apos;ll switch it on.</p>
-            : <NotesThread role="client" clientName={client.name || ""} />}
+            : <NotesThread role="client" clientName={client.name || ""} startText={String((await searchParams)?.say || "").slice(0, 200)} />}
         </div>
       </section>
     </PortalFrame>

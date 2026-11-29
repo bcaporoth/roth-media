@@ -13,6 +13,7 @@ import NotesThread from "./NotesThread";
 import GiftLinkCopy from "./GiftLinkCopy";
 import HeroFilm from "./HeroFilm";
 import { KIND_LABEL, STATUSES, STATUS_LABEL } from "../lib/content-plan";
+import { PLANS, PLAN_RULES, PLAN_ADS } from "../lib/plans";
 import { titleSize, mediaCounts } from "../lib/gallery-title";
 
 // The client side of the portal, in the Cinema design: the lobby (signed
@@ -341,11 +342,13 @@ export function PortalBusinessHome({
   // something in them. ?tab=calendar still works for old links.
   const TABS = [
     ["gallery", "Your content", albums || null, true],
+    // The plans live here, not on the public site (2026-11-29).
+    ["plans", "Monthly plans", null, true],
     ["shoots", "Shoot days", days.length || null, days.length > 0 || Boolean(plan)],
     ["agreements", "Agreements", toSign || null, agreements.length > 0],
     ["gifts", gifts ? "Gift cards" : "Payments", gifts && !gifts.used ? 1 : null, hasMoney],
   ].filter((t) => t[3]);
-  const at = ["calendar", "shoots", "gallery", "agreements", "gifts"].includes(tab) ? tab : "gallery";
+  const at = ["calendar", "shoots", "gallery", "plans", "agreements", "gifts"].includes(tab) ? tab : "gallery";
 
   return (
     <PortalFrame nav={nav} className="pt-home pt-biz pt-biz--simple">
@@ -400,6 +403,8 @@ export function PortalBusinessHome({
           {hasLinks && <Ledger galleries={galleries} payments={[]} total={0} money={money} dateFmt={dateFmt} hasHosted={hasHosted} />}
         </>
       )}
+
+      {at === "plans" && <PlansSection agreements={agreements} />}
 
       {at === "agreements" && <AgreementsSection items={agreements} />}
 
@@ -463,6 +468,56 @@ function GiftCards({ gifts, name }) {
 // app/portal/page.js; nothing shows when there's nothing to do.
 // Agreements tab: everything Brandon has sent this client to sign or pay,
 // waiting ones first (lib/portal-agreements.js).
+// The monthly plans, for business clients once they're in (2026-11-29,
+// Brandon: no tiers on the public site; "when the client logs in … they can
+// go a little bit deeper when they're inside their profile"). Prices and the
+// full rules show here, in the private portal only. "Ask about" opens the
+// chat with the first words filled in; the client writes the rest.
+function PlansSection({ agreements = [] }) {
+  const mine = PLANS.find((p) => agreements.some((a) => a.state === "done" && a.plan === p.id)) || null;
+  const ask = (p) => `/portal/chat?say=${encodeURIComponent(`Question about ${p.name}: `)}`;
+  return (
+    <section id="plans" className="cx-wrap pt-plans" aria-labelledby="pt-plans-h">
+      <div className="pt-plans-head">
+        <h2 id="pt-plans-h" className="cx-kick">Monthly plans</h2>
+        <p className="pt-plans-lede">Every plan: I come to your place each month, film, edit, and post for you. Each one does more than the one before.</p>
+      </div>
+      <div className="pt-plans-grid">
+        {PLANS.map((p) => {
+          const isMine = mine?.id === p.id;
+          const flag = isMine ? "Your plan" : !mine && p.popular ? "Recommended" : "";
+          return (
+            <article key={p.id} className={"pt-plans-card" + (isMine ? " is-mine" : flag ? " is-popular" : "")}>
+              {flag && <span className="pt-plans-flag">{flag}</span>}
+              <h3 className="pt-plans-name">{p.name}</h3>
+              <p className="pt-plans-price"><strong>${p.price.toLocaleString("en-US")}</strong> a month</p>
+              <p className="pt-plans-shoot">{p.shoot}</p>
+              <ul className="pt-plans-get">
+                {p.get.map((g) => <li key={g} className={g.endsWith("plus:") ? "is-plus" : undefined}>{g}</li>)}
+              </ul>
+              {isMine
+                ? <Link className="cx-btn cx-btn--ghost cx-btn--sm pt-plans-ask" href="/portal/chat">Ask about your plan</Link>
+                : <Link className="cx-btn cx-btn--light cx-btn--sm pt-plans-ask" href={ask(p)}>Ask about {p.name}</Link>}
+            </article>
+          );
+        })}
+      </div>
+      <div className="pt-plans-more">
+        <div>
+          <h3 className="pt-plans-h3">Good to know</h3>
+          <ul className="pt-plans-rules">{PLAN_RULES.map((r) => <li key={r}>{r}</li>)}</ul>
+        </div>
+        <div>
+          <h3 className="pt-plans-h3">{PLAN_ADS.name}</h3>
+          <p className="pt-note">{PLAN_ADS.say}</p>
+          <h3 className="pt-plans-h3">Just need one project?</h3>
+          <p className="pt-note">An event, a launch, or a single promo video gets its own quote. <Link href="/portal/chat">Ask in chat</Link> and I&apos;ll send you options.</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function AgreementsSection({ items }) {
   const todo = items.filter((x) => x.state === "todo").length;
   return (

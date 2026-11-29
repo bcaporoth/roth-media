@@ -5,7 +5,6 @@ import SiteFooter from "../../components/SiteFooter";
 import { stripeConfigured } from "../../lib/stripe";
 import QuoteFlow from "../../components/QuoteFlow";
 import BusinessAsk from "../../components/BusinessAsk";
-import { planById } from "../../lib/plans";
 
 export const metadata = {
   title: "Send an Inquiry",
@@ -33,7 +32,9 @@ export default async function QuotePage({ searchParams }) {
   const hero = HERO[category];
   const biz = category === "business";
   const flash = biz && String(params?.promo || "") === "flash"; // the Flash Film post → /flash
-  const plan = biz ? planById(String(params?.plan || "")) : null; // a monthly plan tapped on the homepage
+  // No tiers on the public site (2026-11-29): an old ?plan= link gets the
+  // plain inquiry; the plans themselves are in the client's portal.
+  const plan = null;
 
   return (
     <>

@@ -16,10 +16,12 @@ async function api(payload) {
 }
 const when = (iso) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
-export default function NotesThread({ role, clientId = null, clientName = "", compact = false }) {
+// startText: the first words already in the box (the portal's Monthly plans
+// "Ask about Tier 2" button); the client finishes it and taps send.
+export default function NotesThread({ role, clientId = null, clientName = "", compact = false, startText = "" }) {
   const [notes, setNotes] = useState(null);
   const [ready, setReady] = useState(true);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(startText);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const endRef = useRef(null);
