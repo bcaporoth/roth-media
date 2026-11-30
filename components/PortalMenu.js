@@ -16,13 +16,30 @@ import Link from "next/link";
 // typed in, and they press send. The list is kept in this browser only
 // (localStorage), so it is still there when they come back.
 const KEY = "rm_menu_list_v1";
+// "Show me" buttons (2026-11-30, Brandon: "a couple of buttons or a dropdown,
+// and they can change what they end up seeing"). Each section has a group;
+// the buttons pick which group shows. The list underneath keeps everything
+// they picked, whatever is showing. Their choice is remembered in this browser.
+const SHOW_KEY = "rm_menu_show_v1";
+const SHOWS = [["business", "Business"], ["wedding", "Weddings"], ["family", "Portraits"], ["all", "Everything"]];
 const MAX = 99;
 const money = (n) => "$" + (Number.isInteger(n) ? n.toLocaleString("en-US") : n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 
-export default function PortalMenu({ sections, notes }) {
+export default function PortalMenu({ sections, notes, lead = "business" }) {
   const rows = useMemo(() => sections.flatMap((s) => s.rows), [sections]);
   const byKey = useMemo(() => Object.fromEntries(rows.map((r) => [r.key, r])), [rows]);
   const [list, setList] = useState({});
+  const [show, setShow] = useState(lead);
+  const shows = SHOWS.filter(([k]) => k === "all" || sections.some((s) => s.group === k));
+  const shown = show === "all" ? sections : sections.filter((s) => s.group === show);
+  // The reel and ads notes only matter when business lines are on screen.
+  const shownNotes = show === "wedding" || show === "family" ? notes.slice(0, 1) : notes;
+  const pickShow = (k) => {
+    setShow(k);
+    try {
+      window.localStorage.setItem(SHOW_KEY, k);
+    } catch {}
+  };
   const [ready, setReady] = useState(false);
   const [listSeen, setListSeen] = useState(false);
   const listRef = useRef(null);
@@ -37,6 +54,8 @@ export default function PortalMenu({ sections, notes }) {
         if (byKey[k] && q > 0) clean[k] = Math.min(byKey[k].single ? 1 : MAX, q);
       }
       setList(clean);
+      const savedShow = window.localStorage.getItem(SHOW_KEY);
+      if (savedShow && SHOWS.some(([k]) => k === savedShow)) setShow(savedShow);
     } catch {}
     setReady(true);
   }, [byKey]);
@@ -85,8 +104,17 @@ export default function PortalMenu({ sections, notes }) {
         <p className="pt-menu-lede"><strong>Tap anything to add it to your list.</strong> Your list and the total add up below.</p>
       </div>
 
+      {shows.length > 2 && (
+        <div className="pt-show" role="group" aria-label="Choose what the list shows">
+          <span className="pt-show-label">Show me</span>
+          {shows.map(([k, label]) => (
+            <button key={k} type="button" className={`pt-show-btn${show === k ? " is-on" : ""}`} aria-pressed={show === k} onClick={() => pickShow(k)}>{label}</button>
+          ))}
+        </div>
+      )}
+
       <div className="pt-menu-grid">
-        {sections.map((sec) => (
+        {shown.map((sec) => (
           <article key={sec.title} className="pt-menu-sec">
             <h3 className="pt-menu-title">{sec.title}</h3>
             <ul className="pt-picks">
@@ -188,7 +216,7 @@ export default function PortalMenu({ sections, notes }) {
       <div className="pt-plans-more pt-plans-more--one">
         <div>
           <h3 className="pt-plans-h3">Good to know</h3>
-          <ul className="pt-plans-rules">{notes.map((r) => <li key={r}>{r}</li>)}</ul>
+          <ul className="pt-plans-rules">{shownNotes.map((r) => <li key={r}>{r}</li>)}</ul>
         </div>
       </div>
 

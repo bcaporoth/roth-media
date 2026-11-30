@@ -507,14 +507,18 @@ const MENU_NOTES = [
 ];
 // Wedding and portrait clients (2026-11-30, Brandon: "change it for wedding
 // and portrait clients too"): their Shop is this same tappable list, with
-// their own packages and extras on top (the prices the old Shop showed them,
-// from lib/packages.js). `personal` is the order to lead with, e.g.
-// ["wedding", "family"].
+// the wedding and portrait packages and extras (the prices the old Shop
+// showed them, from lib/packages.js).
+// Every section carries a `group` (business, wedding, family). The buttons
+// at the top of the list ("Show me: Business · Weddings · Portraits ·
+// Everything", Brandon: "a couple of buttons… they can change what they end
+// up seeing") filter by it. `lead` is the group a client starts on.
 const PERSONAL_TITLE = { wedding: "Weddings", family: "Portraits" };
 const firstBit = (s) => String(s || "").split(" — ")[0];
 function personalSections(order) {
   return order.filter((cat) => PERSONAL_TITLE[cat]).map((cat) => ({
     title: PERSONAL_TITLE[cat],
+    group: cat,
     foot: "",
     rows: [
       ...(PACKAGES[cat] || []).map((p) => ({ key: `${cat}-${p.id}`, name: p.name, note: p.scope || "", price: p.price, free: "", unit: "", single: true, monthly: false, monthlyAdd: 0 })),
@@ -529,7 +533,7 @@ function personalSections(order) {
 }
 // The rows are worked out here on the server; components/PortalMenu.js makes
 // them tappable and keeps the client's list and running total.
-export function MenuSection({ menu, personal = null }) {
+export function MenuSection({ menu, lead = "business" }) {
   const rate = Number(menu?.rate) || 0;
   const blocks = Array.isArray(menu?.blocks) ? menu.blocks : [];
   const priceOf = (b) => ((Number(b.shoot) || 0) + (Number(b.edit) || 0)) / 60 * rate + (Number(b.flat) || 0);
@@ -550,20 +554,20 @@ export function MenuSection({ menu, personal = null }) {
     };
   };
   const used = new Set();
-  // With the wedding section on top, its own "Second shooter" has the price;
-  // the unpriced one under Extras would only repeat it.
-  const skip = personal?.includes("wedding") ? ["second"] : [];
-  const sections = MENU_SECTIONS.map((sec) => {
-    const rows = sec.ids.filter((id) => !skip.includes(id)).map((id) => blocks.find((b) => b.id === id)).filter(Boolean).map((b) => { used.add(b.id); return row(b); });
-    return { title: sec.title, rows, foot: sec.foot || "" };
+  const business = MENU_SECTIONS.map((sec) => {
+    const rows = sec.ids.map((id) => blocks.find((b) => b.id === id)).filter(Boolean).map((b) => { used.add(b.id); return row(b); });
+    return { title: sec.title, group: "business", rows, foot: sec.foot || "" };
   });
-  const more = blocks.filter((b) => !used.has(b.id) && !skip.includes(b.id)).map(row);
-  if (more.length) sections.push({ title: "More", rows: more, foot: "" });
-  if (personal) sections.unshift(...personalSections(personal));
+  const more = blocks.filter((b) => !used.has(b.id)).map(row);
+  if (more.length) business.push({ title: "More", group: "business", rows: more, foot: "" });
+  // Under "Everything", the client's own kind of work comes first.
+  const sections = lead === "family" ? [...personalSections(["family", "wedding"]), ...business]
+    : lead === "wedding" ? [...personalSections(["wedding", "family"]), ...business]
+    : [...business, ...personalSections(["wedding", "family"])];
   return (
     <section id="menu" className="cx-wrap pt-menu" aria-labelledby="pt-menu-h">
       <span id="plans" aria-hidden="true" />
-      <PortalMenu sections={sections.filter((sec) => sec.rows.length)} notes={personal ? MENU_NOTES.slice(0, 1) : MENU_NOTES} />
+      <PortalMenu sections={sections.filter((sec) => sec.rows.length)} notes={MENU_NOTES} lead={["business", "wedding", "family"].includes(lead) ? lead : "business"} />
     </section>
   );
 }

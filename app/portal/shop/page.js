@@ -18,8 +18,10 @@ export const metadata = { title: "Shop", robots: { index: false } };
 // list for everyone (Brandon: "push that in place of the current one", then
 // "change it for wedding and portrait clients too"):
 //   - a business client is sent to their home's Services & prices tab;
-//   - a wedding or portrait client gets the same list here, with the wedding
-//     and portrait packages on top (whichever they asked about comes first).
+//   - a wedding or portrait client gets the same list here, opened on
+//     Weddings (or Portraits, when that is all they asked about).
+// Buttons at the top of the list switch between Business, Weddings,
+// Portraits and Everything.
 // The list is an estimate only; "Get a quote for this list" opens their chat.
 // The old cart Shop (components/ShopBoard.js, lib/shop.js, /api/portal/cart)
 // is no longer shown; the files stay so it can come back, and /pay/cart
@@ -43,14 +45,14 @@ export default async function ShopPage() {
   // Portraits lead only when that is all they asked about; weddings lead otherwise.
   const services = welcomeOf(subs || [])?.services || [];
   const portraitsOnly = services.length > 0 && !services.includes("wedding") && services.some((s) => s === "engagement" || s === "family");
-  const personal = portraitsOnly ? ["family", "wedding"] : ["wedding", "family"];
+  const lead = portraitsOnly ? "family" : "wedding";
   const who = adminConfigured ? await portalWho(supabaseAdmin(), email) : { kick: "Client portal", title: "Hi, there." };
   const nav = <PortalNav email={user.email} isAdmin={email === ADMIN_EMAIL} active="shop" />;
 
   return (
     <PortalFrame nav={nav} className="pt-brief pt-pricelist mx-page">
       <PortalTop who={who} page="Shop" />
-      <MenuSection menu={menu} personal={personal} />
+      <MenuSection menu={menu} lead={lead} />
     </PortalFrame>
   );
 }
