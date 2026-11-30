@@ -329,12 +329,12 @@ export default function CinemaHome() {
         </section>
       </main>
 
-      {/* ── Slim footer: the towns (for search), how to reach Brandon, the small links ── */}
+      {/* ── Slim footer: the towns worked in (plain words; the town pages are retired), how to reach Brandon, the small links ── */}
       <footer className="cin-footer">
         <div className="cin-foot">
           <p className="cin-foot-towns">
             <span>On location</span>
-            {CITIES.map((c, i) => (<span key={c.slug}><Link href={`/${c.slug}`}>{c.name}</Link>{i < CITIES.length - 1 ? " · " : ""}</span>))}
+            {CITIES.map((c) => c.name).join(" · ")}
           </p>
           <p className="cin-foot-reach">
             <a href={PHONE_HREF}>{PHONE}</a>

@@ -9,6 +9,9 @@ const nextConfig = {
       { source: "/weddings/open-dates", destination: "/quote?for=wedding", permanent: false },
       { source: "/classic", destination: "/", permanent: false },
       { source: "/v2", destination: "/", permanent: false },
+      // The nine town pages are retired (2026-11-30, Brandon: "this page shouldn't
+      // technically exist"): /elmira-ny-videographer and the rest go to the homepage.
+      { source: "/:town([a-z-]+-(?:ny|pa)-videographer)", destination: "/", permanent: false },
       // One page (2026-11-29): Business and Personal are sections of the homepage now.
       { source: "/business", destination: "/#business", permanent: false },
       { source: "/personal", destination: "/#personal", permanent: false },
