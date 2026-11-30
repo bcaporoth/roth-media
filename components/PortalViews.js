@@ -481,16 +481,22 @@ function GiftCards({ gifts, name }) {
 // its flat fee, plus its minutes × the rate for the by-the-hour ones. A block with no price yet
 // says "Priced in your quote". Blocks he adds in the Command Center that
 // aren't in a section below land under "More".
+// 2026-11-30 (later), Brandon: "simplify this into just three things and then
+// the add-ons." A client picks ONE session (time on site with the pieces that
+// fit in it), then taps add-ons. `pick` makes a section choose-one and draws
+// its rows as three big cards. The filming-only day blocks and the lines with
+// no price yet are for Brandon's own quotes, so they stay off this list.
 const MENU_SECTIONS = [
-  { title: "Filming", ids: ["coverage", "halfday", "fullday"] },
-  { title: "Videos", ids: ["reel", "shortfilm", "highlight", "interview"], foot: "Anything longer is priced as a half day or full day." },
-  { title: "Photos", ids: ["photoset", "photos", "headshots"] },
-  { title: "Ads", ids: ["ads"] },
-  { title: "Website", ids: ["website"] },
-  { title: "Extras", ids: ["lighting", "mics", "second", "rush", "raw"] },
+  { title: "Pick a session", pick: "session", ids: ["session-hour", "session-half", "session-full"] },
+  { title: "Add-ons", ids: ["reel", "shortfilm", "photoset", "coverage", "rush", "raw"], foot: "If what you add won't fit in your session's time, an extra hour is $125. That gets set in your quote." },
+  { title: "Ads & website", ids: ["ads", "website"] },
 ];
+const MENU_HIDE = ["halfday", "fullday", "photos", "headshots", "lighting", "mics", "second", "highlight", "interview"];
+// What a line is called on the client's list (the quote builder keeps its own names).
+const MENU_NAME = { "session-hour": "One Hour", "session-half": "Half Day", "session-full": "Full Day", reel: "Extra reel", shortfilm: "Extra short film", photoset: "Photo set", coverage: "Extra hour on site" };
+const MENU_NOTE = { coverage: "One more hour of filming" };
 const MENU_UNIT = { job: "per project", each: "each" };
-const MENU_NO_UNIT = ["halfday", "fullday"]; // "Half day $450" needs no "per day" after it
+const MENU_NO_UNIT = ["halfday", "fullday", "session-hour", "session-half", "session-full"]; // "Half Day $950" needs no "per session" after it
 // Paid every month, not once (Brandon 2026-11-30: ads are "225 per project,
 // and that's what you'll pay per month").
 const MENU_MONTHLY = ["ads"];
@@ -499,6 +505,7 @@ const MENU_SINGLE_UNITS = ["job", "site"];
 // Good to know, without anything about tiers.
 const MENU_NOTES = [
   "Your quote is built from this list. The price is in writing before we shoot.",
+  "A session is time held for you. The price is the same if we finish early.",
   "One round of changes on each reel.",
   "Unused reels don't carry over to the next month.",
   "Replying to comments and messages isn't included.",
@@ -539,12 +546,12 @@ export function MenuSection({ menu, lead = "business" }) {
   const priceOf = (b) => ((Number(b.shoot) || 0) + (Number(b.edit) || 0)) / 60 * rate + (Number(b.flat) || 0);
   const row = (b) => {
     // "Set your price" is Brandon's own reminder in the quote builder, never shown to a client.
-    const note = /set your price/i.test(b.note || "") ? "" : b.note || "";
+    const note = MENU_NOTE[b.id] || (/set your price/i.test(b.note || "") ? "" : b.note || "");
     const monthly = MENU_MONTHLY.includes(b.id);
     const add = monthly ? null : /\$(\d+)\s+a month/i.exec(note); // "Then $50 a month" on the website
     return {
       key: b.id,
-      name: b.name,
+      name: MENU_NAME[b.id] || b.name,
       note,
       price: priceOf(b),
       unit: monthly ? "a month" : MENU_NO_UNIT.includes(b.id) ? "" : MENU_UNIT[b.unit] || `per ${b.unit}`,
@@ -555,10 +562,10 @@ export function MenuSection({ menu, lead = "business" }) {
   };
   const used = new Set();
   const business = MENU_SECTIONS.map((sec) => {
-    const rows = sec.ids.map((id) => blocks.find((b) => b.id === id)).filter(Boolean).map((b) => { used.add(b.id); return row(b); });
-    return { title: sec.title, group: "business", rows, foot: sec.foot || "" };
+    const rows = sec.ids.map((id) => blocks.find((b) => b.id === id)).filter(Boolean).map((b) => { used.add(b.id); return { ...row(b), pick: sec.pick || "", single: sec.pick ? true : row(b).single }; });
+    return { title: sec.title, group: "business", pick: sec.pick || "", rows, foot: sec.foot || "" };
   });
-  const more = blocks.filter((b) => !used.has(b.id)).map(row);
+  const more = blocks.filter((b) => !used.has(b.id) && !MENU_HIDE.includes(b.id)).map(row);
   if (more.length) business.push({ title: "More", group: "business", rows: more, foot: "" });
   // Under "Everything", the client's own kind of work comes first.
   const sections = lead === "family" ? [...personalSections(["family", "wedding"]), ...business]

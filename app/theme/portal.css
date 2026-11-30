@@ -990,6 +990,30 @@ body:has(.pt-gal .lightbox) .pnav-bottom, body:has(.pt-gal .lightbox) .studio-re
 .pt-show-btn:hover { border-color: #f57920; }
 .pt-show-btn:focus-visible { outline: 2px solid #f57920; outline-offset: 2px; }
 .pt-show-btn.is-on { background: #f57920; border-color: #f57920; color: #141210; }
+/* The three sessions: big choose-one cards across the top */
+.pt-sessions-wrap { display: grid; gap: 0.7rem; }
+.pt-sessions { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.pt-session { display: flex; border-radius: 16px; border: 1.5px solid rgba(255,255,255,0.18); background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.02)); box-shadow: 0 6px 16px rgba(0,0,0,0.24); transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s; }
+.pt-session:hover { border-color: rgba(245,121,32,0.8); transform: translateY(-2px); box-shadow: 0 10px 22px rgba(0,0,0,0.32); }
+.pt-session.is-on { border-color: #f57920; box-shadow: 0 0 0 1.5px #f57920 inset, 0 6px 16px rgba(0,0,0,0.24); background: rgba(255,255,255,0.09); }
+.pt-session-main { all: unset; box-sizing: border-box; cursor: pointer; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.45rem; padding: 1.2rem 1.2rem 1.15rem; border-radius: 16px; -webkit-tap-highlight-color: transparent; }
+.pt-session-main:focus-visible { outline: 2px solid #f57920; outline-offset: 2px; }
+.pt-session-name { font-family: var(--font-display), sans-serif; font-size: 1.25rem; font-weight: 650; letter-spacing: -0.01em; }
+.pt-session-price { font-family: var(--font-display), sans-serif; font-size: 1.9rem; font-weight: 700; line-height: 1.1; color: #f57920; }
+.pt-session-gets { display: grid; gap: 0.3rem; margin: 0.25rem 0 0.7rem; font-size: 0.93rem; line-height: 1.4; color: var(--dim); }
+.pt-session-gets > span { position: relative; padding-left: 1.15rem; }
+.pt-session-gets > span::before { content: ""; position: absolute; left: 0.1rem; top: 0.55em; width: 0.4rem; height: 0.4rem; border-radius: 50%; background: #f57920; }
+.pt-session .pt-pick-add { margin-top: auto; align-self: stretch; min-height: 44px; font-size: 0.92rem; }
+.pt-session:hover .pt-pick-add, .pt-session.is-on .pt-pick-add { background: #f57920; color: #141210; }
+@media (max-width: 760px) {
+  .pt-sessions { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; gap: 0.7rem; } /* stacked cards stay the same height */
+  .pt-session-main { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr auto; grid-template-areas: "name price" "gets gets" "add add"; align-items: baseline; padding: 1rem 1rem 0.95rem; }
+  .pt-session-name { grid-area: name; }
+  .pt-session-price { grid-area: price; font-size: 1.6rem; }
+  .pt-session-gets { grid-area: gets; margin-bottom: 0.4rem; }
+  .pt-session .pt-pick-add { grid-area: add; }
+}
+@media (prefers-reduced-motion: reduce) { .pt-session, .pt-session:hover { transition: none; transform: none; } }
 .pt-picks { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
 .pt-pick { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; border-radius: 12px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.04); transition: border-color 0.15s, background 0.15s, transform 0.15s, box-shadow 0.15s; }
 .pt-pick.has-qty { grid-template-columns: minmax(0, 1fr) auto; }

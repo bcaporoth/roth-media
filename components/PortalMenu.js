@@ -87,7 +87,16 @@ export default function PortalMenu({ sections, notes, lead = "business" }) {
     });
   const set = (key, q) => change(key, () => q);
   const step = (key, by) => change(key, (q) => q + by);
-  const tap = (r) => change(r.key, (q) => (r.single ? (q ? 0 : 1) : q + 1));
+  // A choose-one row (a session): picking one takes the others off.
+  const choose = (r) =>
+    setList((cur) => {
+      const next = { ...cur };
+      const on = Boolean(cur[r.key]);
+      for (const o of rows) if (o.pick === r.pick) delete next[o.key];
+      if (!on) next[r.key] = 1;
+      return next;
+    });
+  const tap = (r) => (r.pick ? choose(r) : change(r.key, (q) => (r.single ? (q ? 0 : 1) : q + 1)));
 
   const picked = rows.filter((r) => list[r.key] > 0).map((r) => ({ ...r, qty: list[r.key] }));
   const count = picked.reduce((n, r) => n + r.qty, 0);
@@ -101,7 +110,7 @@ export default function PortalMenu({ sections, notes, lead = "business" }) {
     <>
       <div className="pt-menu-head">
         <h2 id="pt-menu-h" className="cx-kick">Services &amp; prices</h2>
-        <p className="pt-menu-lede"><strong>Tap anything to add it to your list.</strong> Your list and the total add up below.</p>
+        <p className="pt-menu-lede"><strong>{shown.some((sec) => sec.pick) ? "Pick a session, then tap any add-ons." : "Tap anything to add it to your list."}</strong> Your list and the total add up below.</p>
       </div>
 
       {shows.length > 2 && (
@@ -113,8 +122,32 @@ export default function PortalMenu({ sections, notes, lead = "business" }) {
         </div>
       )}
 
+      {shown.filter((sec) => sec.pick).map((sec) => (
+        <div key={sec.title} className="pt-sessions-wrap">
+          <h3 className="pt-menu-title">{sec.title}</h3>
+          <ul className="pt-sessions">
+            {sec.rows.map((r) => {
+              const on = Boolean(list[r.key]);
+              return (
+                <li key={r.key} className={`pt-session${on ? " is-on" : ""}`}>
+                  <button type="button" className="pt-session-main" onClick={() => tap(r)} aria-pressed={on} aria-label={on ? `Take the ${r.name} session off your list` : `Choose the ${r.name} session`}>
+                    <span className="pt-session-name">{r.name}</span>
+                    <span className="pt-session-price">{money(r.price)}</span>
+                    <span className="pt-session-gets">
+                      {r.note.split(" · ").filter(Boolean).map((g) => <span key={g}>{g}</span>)}
+                    </span>
+                    <span className="pt-pick-add" aria-hidden="true">{on ? "✓ Chosen" : "Choose"}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          {sec.foot && <p className="pt-menu-foot">{sec.foot}</p>}
+        </div>
+      ))}
+
       <div className="pt-menu-grid">
-        {shown.map((sec) => (
+        {shown.filter((sec) => !sec.pick).map((sec) => (
           <article key={sec.title} className="pt-menu-sec">
             <h3 className="pt-menu-title">{sec.title}</h3>
             <ul className="pt-picks">
