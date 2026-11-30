@@ -56,10 +56,10 @@ const RE_QUOTE = "/quote?for=realestate";
 const DOORS = [
   { id: "monthly", name: "Monthly content", sub: "I film, edit and post for you, every month", label: "Every month",
     more: ["We start by talking, not filming. Nobody has to perform. You do what you’d normally do at work and I film it.", "One Content Day, a month of posts, shot at your place. Delivered within two weeks, sized to post."] },
-  { id: "ads", name: "Ads", sub: "Facebook & Instagram, run for you, aimed at people nearby", label: "Add-on",
-    more: ["Your ads get your content seen by people around your business, not just the ones who already follow you.", "Only if you want them. You pay Facebook for the ad budget directly. My fee covers making and running the ads."] },
+  { id: "ads", name: "Ads", sub: "Facebook & Instagram ads I run for you, aimed at sales, not just views", label: "Add-on",
+    more: ["Your ads get your content seen by people around your business, not just the ones who already follow you.", "Every ad ends with one clear next step: call, book, order or walk in. We look at your reach, engagement and sales, then make more of what’s working.", "Only if you want them. You pay Facebook for the ad budget directly. My fee covers making and running the ads."] },
   { id: "events", name: "Projects & events", sub: "Events and one-off videos, quoted to fit", label: "Custom quote",
-    more: ["Some events need one camera. Some need three, plus extra lights and mics. Your quote shows exactly what’s in each option."] },
+    more: ["Some events need one camera. Some need three, plus extra lights and mics. Your quote shows exactly what’s in each option.", "I’m insured."] },
   { id: "realestate", name: "Real estate", sub: "Listing photos and video for agents", label: "Agents & brokers",
     more: ["Photos and video for your listings, and content for you as the agent.", "Listing photos · listing video · reels · headshots."] },
 ];

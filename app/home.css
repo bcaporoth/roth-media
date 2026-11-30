@@ -686,7 +686,6 @@
 @media (min-width: 1100px) {
   .rm-cinema .cin-door { grid-template-columns: minmax(0, 20rem) minmax(0, 1fr) auto 1.4rem; column-gap: 2rem; }
   .rm-cinema .cin-door strong { font-size: 1.7rem; }
-  .rm-cinema .cin-door-more { padding-left: calc(var(--gut) + 20rem + 2rem); }
 }
 
 /* one review quote inside a chapter (replaces the reviews chapter) */
@@ -769,4 +768,8 @@
   .rm-cinema .cin-locals-track li { font-size: 1.5rem; }
   .rm-cinema .cin-door-more { padding-left: calc(var(--gut) + 15rem + 1.4rem); padding-bottom: 1.4rem; }
   .rm-cinema .cin-start { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr); gap: 3.5rem; align-items: center; padding: 6rem var(--gut); }
+}
+/* wide screens: the opened lines start under the row's description (name column is 20rem + a 2rem gap there) */
+@media (min-width: 1100px) {
+  .rm-cinema .cin-door-more { padding-left: calc(var(--gut) + 20rem + 2rem); }
 }

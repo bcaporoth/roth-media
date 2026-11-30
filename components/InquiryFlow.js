@@ -16,7 +16,7 @@ export const INQUIRY = {
   realestate: {
     title: "Real estate",
     desc: "Listing photos and video, plus content for you as the agent.",
-    photo: { src: "/photos/02-lifestyle-at-home-in-the-kitchen.jpg", pos: "50% 40%" },
+    photo: { src: "/photos/45-real-estate-land-from-above.jpg", pos: "42% 62%" }, // Brandon's drone photo of a listing (2026-11-30)
     ask: "What do you need?",
     many: true,
     needs: ["Listing photos", "Listing video or walkthrough", "Reels for social", "Agent headshots & branding", "Something else"],

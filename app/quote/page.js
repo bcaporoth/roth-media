@@ -17,7 +17,7 @@ const HERO = {
   wedding: { src: "/photos/25-wedding-the-veil-took-flight.jpg", alt: "A bride's veil lifting in the wind as the couple hold each other in a field at dusk", pos: "60% 26%" },
   business: { src: "/photos/41-gym-mid-set-laughter.jpg", alt: "A lifter laughing mid-set at the squat rack, black and white", pos: "50% 40%" },
   family: { src: "/photos/04-senior-portrait-golden-hour.jpg", alt: "A senior portrait — a young woman sitting on steel steps holding a volleyball, backlit by the evening sun", pos: "50% 24%" },
-  realestate: { src: "/photos/02-lifestyle-at-home-in-the-kitchen.jpg", alt: "A bright kitchen at home, photographed in natural light", pos: "50% 45%" },
+  realestate: { src: "/photos/45-real-estate-land-from-above.jpg", alt: "A wooded property with open fields, photographed from above by drone", pos: "50% 58%" },
   "": { src: "/photos/10-wedding-before-the-guests.jpg", alt: "A barn reception set before the guests arrive, strings of lights overhead, in black and white", pos: "50% 45%" },
 };
 
