@@ -37,12 +37,12 @@ export default async function ChatPage({ searchParams }) {
   const nav = <PortalNav email={user.email} active="chat" brand={hasBrand} />;
   return (
     <PortalFrame nav={nav} className="pt-brief pt-chat mx-page">
-      <PortalTop who={who} page="Chat with Brandon" lede={<>Ask a question, send a date or an idea, or ask to change something. Brandon gets an email the moment you send it, and his answer shows up here.</>} />
+      <PortalTop who={who} page="Chat with Brandon" />
       <section className="cx-section cx-section--tight">
         <div className="cx-wrap pt-chat-wrap">
           {!client
             ? <p className="inbox-hint">Your account isn&apos;t linked to a client profile yet — text Brandon at 845-549-4425 and he&apos;ll switch it on.</p>
-            : <NotesThread role="client" clientName={client.name || ""} startText={String((await searchParams)?.say || "").slice(0, 200)} />}
+            : <NotesThread chat role="client" clientName={client.name || ""} startText={String((await searchParams)?.say || "").slice(0, 200)} />}
         </div>
       </section>
     </PortalFrame>

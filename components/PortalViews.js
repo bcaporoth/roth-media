@@ -476,18 +476,19 @@ function GiftCards({ gifts, name }) {
 // the place of the three monthly tiers. Prices come from the same list the
 // quote builder uses (lib/quotes-server getQuoteSettings: his hourly rate and
 // his blocks), so the menu and a quote can never disagree: a block's price is
-// its usual minutes × the rate, plus any flat fee. A block with no price yet
+// its flat fee, plus its minutes × the rate for the by-the-hour ones. A block with no price yet
 // says "Priced in your quote". Blocks he adds in the Command Center that
 // aren't in a section below land under "More".
 const MENU_SECTIONS = [
-  { title: "Filming", ids: ["coverage"], days: true },
-  { title: "Videos", ids: ["reel", "highlight", "interview"] },
-  { title: "Photos", ids: ["photos", "headshots"] },
+  { title: "Filming", ids: ["coverage", "halfday", "fullday"] },
+  { title: "Videos", ids: ["reel", "shortfilm", "highlight", "interview"], foot: "Anything longer is priced as a half day or full day." },
+  { title: "Photos", ids: ["photoset", "photos", "headshots"] },
   { title: "Ads", ids: ["ads"] },
   { title: "Website", ids: ["website"] },
   { title: "Extras", ids: ["lighting", "mics", "second", "rush", "raw"] },
 ];
 const MENU_UNIT = { job: "per project", each: "each" };
+const MENU_NO_UNIT = ["halfday", "fullday"]; // "Half day $450" needs no "per day" after it
 // Good to know, without anything about tiers.
 const MENU_NOTES = [
   "Your quote is built from this list. The price is in writing before we shoot.",
@@ -503,15 +504,11 @@ function MenuSection({ menu }) {
   const blocks = Array.isArray(menu?.blocks) ? menu.blocks : [];
   const priceOf = (b) => ((Number(b.shoot) || 0) + (Number(b.edit) || 0)) / 60 * rate + (Number(b.flat) || 0);
   // "Set your price" is Brandon's own reminder in the quote builder, never shown to a client.
-  const row = (b) => ({ key: b.id, name: b.name, note: /set your price/i.test(b.note || "") ? "" : b.note || "", price: priceOf(b), unit: MENU_UNIT[b.unit] || `per ${b.unit}` });
+  const row = (b) => ({ key: b.id, name: b.name, note: /set your price/i.test(b.note || "") ? "" : b.note || "", price: priceOf(b), unit: MENU_NO_UNIT.includes(b.id) ? "" : MENU_UNIT[b.unit] || `per ${b.unit}` });
   const used = new Set();
   const sections = MENU_SECTIONS.map((sec) => {
     const rows = sec.ids.map((id) => blocks.find((b) => b.id === id)).filter(Boolean).map((b) => { used.add(b.id); return row(b); });
-    if (sec.days && rate) {
-      rows.push({ key: "half", name: "Half day", note: "Up to 4 hours on site", price: rate * 4, unit: "per day" });
-      rows.push({ key: "full", name: "Full day", note: "Up to 8 hours on site", price: rate * 8, unit: "per day" });
-    }
-    return { title: sec.title, rows };
+    return { title: sec.title, rows, foot: sec.foot || "" };
   });
   const more = blocks.filter((b) => !used.has(b.id)).map(row);
   if (more.length) sections.push({ title: "More", rows: more });
@@ -536,6 +533,7 @@ function MenuSection({ menu }) {
                 </li>
               ))}
             </ul>
+            {sec.foot && <p className="pt-menu-foot">{sec.foot}</p>}
           </article>
         ))}
       </div>
