@@ -33,6 +33,9 @@ export default async function ShopPage() {
       db.from("submissions").select("id, kind, created_at, updated_at, fields, utm").in("kind", ["welcome", "intake", "cart"]).eq("email", email).order("created_at", { ascending: false }).limit(20),
     ]);
   }
+  // A business client's Shop is the tappable Services & prices list now
+  // (2026-11-30). The cart page below stays for wedding and portrait clients.
+  if (hasBrand) redirect("/portal?tab=menu");
   const welcome = welcomeOf(subs || []);
   const saved = (subs || []).find((s) => s.kind === "cart");
   const categories = shopCategories(hasBrand ? ["business", ...(welcome?.services || [])] : welcome?.services || []);
