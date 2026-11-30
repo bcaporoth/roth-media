@@ -343,7 +343,8 @@ export function PortalBusinessHome({
     ["gallery", "Your content", albums || null, true],
     // The menu of everything Brandon offers, with prices (2026-11-30). It
     // replaced the three monthly tiers here; ?tab=plans still opens it.
-    ["menu", "Menu", null, Boolean(menu)],
+    // Named for what it's for, buying content (Brandon, 2026-11-30).
+    ["menu", "Services & prices", null, Boolean(menu)],
     ["shoots", "Shoot days", days.length || null, days.length > 0 || Boolean(plan)],
     ["agreements", "Agreements", toSign || null, agreements.length > 0],
     ["gifts", gifts ? "Gift cards" : "Payments", gifts && !gifts.used ? 1 : null, hasMoney],
@@ -489,7 +490,7 @@ const MENU_SECTIONS = [
 const MENU_UNIT = { job: "per project", each: "each" };
 // Good to know, without anything about tiers.
 const MENU_NOTES = [
-  "Your quote is built from this menu. The price is in writing before we shoot.",
+  "Your quote is built from this list. The price is in writing before we shoot.",
   "One round of changes on each reel.",
   "Unused reels don't carry over to the next month.",
   "Replying to comments and messages isn't included.",
@@ -518,7 +519,7 @@ function MenuSection({ menu }) {
     <section id="menu" className="cx-wrap pt-menu" aria-labelledby="pt-menu-h">
       <span id="plans" aria-hidden="true" />
       <div className="pt-menu-head">
-        <h2 id="pt-menu-h" className="cx-kick">The menu</h2>
+        <h2 id="pt-menu-h" className="cx-kick">Services &amp; prices</h2>
         <p className="pt-menu-lede">Everything I offer, with the price of each. Your quote is built from this list.</p>
       </div>
       <div className="pt-menu-grid">
