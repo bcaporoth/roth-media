@@ -18,6 +18,7 @@ import { normHex } from "../../lib/brand-color";
 import { latestBrief, welcomeOf, briefsByType, TYPE_LABEL } from "../../lib/intake";
 import { loadWalkin, giftLink } from "../../lib/walkin";
 import { loadPortalAgreements } from "../../lib/portal-agreements";
+import { getQuoteSettings } from "../../lib/quotes-server";
 import { referralCodeFor } from "../../lib/referrals";
 import { referralLink, referralPitch } from "../../lib/referral-rules";
 import "../theme/walkin.css";
@@ -278,6 +279,8 @@ export default async function PortalPage({ searchParams }) {
     const plan = adminConfigured ? await loadPublishedPlan(supabaseAdmin(), client.id) : null;
     const days = adminConfigured ? await listDays(supabaseAdmin(), client.id, { forClient: true }).catch(() => null) : null;
     const months = adminConfigured ? await publishedMonths(supabaseAdmin(), client.id).catch(() => []) : [];
+    // The menu tab: Brandon's hourly rate and price list, the same ones the quote builder uses.
+    const menu = adminConfigured ? await getQuoteSettings(supabaseAdmin()).then((q) => ({ rate: q.rate, blocks: q.blocks }), () => null) : null;
     const unpaid = months.find((m) => !m.paid_at && m.pay_url && m.price_cents > 0);
     if (unpaid) todo.push({ who: "you", text: `${unpaid.label} content — pay link ready`, href: "/portal?tab=gallery#months" });
     // Walk-ins (lib/walkin.js): their gift card and the one to pass on.
@@ -322,6 +325,7 @@ export default async function PortalPage({ searchParams }) {
         months={months}
         gifts={gifts}
         agreements={agreements}
+        menu={menu}
         tab={typeof sp?.tab === "string" ? sp.tab : "gallery"}
         next={todo}
         clientName={client.name || ""}

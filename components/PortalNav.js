@@ -21,6 +21,7 @@ const ICONS = {
   calendar: <><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>,
   studio: <><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></>,
   chat: <path d="M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11l-4.5 3.5V16.5a2 2 0 0 1-2-2z" />,
+  call: <path d="M6.5 3.5h3.4l1.4 4.4-2.2 1.5a11.5 11.5 0 0 0 5.5 5.5l1.5-2.2 4.4 1.4v3.4a2 2 0 0 1-2 2A15.5 15.5 0 0 1 4.5 5.5a2 2 0 0 1 2-2z" />,
   crew: <path d="M3.5 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" />,
 };
 const Ico = ({ name }) => (
@@ -43,7 +44,9 @@ export default function PortalNav({ email, isAdmin = false, isStaff = false, act
     biz && { key: "days", href: "/portal?tab=shoots", full: "Shoot days", short: "Shoots", icon: "days", title: "The scripts we film from" },
     !isAdmin && !isStaff && !biz && { key: "brief", href: "/portal/brief", full: "Your brief", short: "Brief", icon: "brief", title: "Your shoot brief — the questions I plan the day from" },
     !isAdmin && !isStaff && { key: "shop", href: "/portal/shop", full: "Shop", short: "Shop", icon: "shop", title: "Packages and extras you can book — your cart, pay, or ask" },
-    !isAdmin && !isStaff && { key: "calendar", href: "/portal/calendar", full: "Your calendar", short: "Calendar", icon: "calendar", title: "What's coming up at your business — I plan content around it" },
+    // "Your calendar" left the client menu 2026-11-30 (Brandon doesn't want a
+    // calendar for clients); booking a call took its place.
+    !isAdmin && !isStaff && { key: "call", href: "/portal/call", full: "Book a call", short: "Call", icon: "call", title: "Pick a time for a call with Brandon" },
     !isAdmin && !isStaff && { key: "chat", href: "/portal/chat", full: "Chat", short: "Chat", icon: "chat", title: "Chat with Brandon: questions, dates, ideas" },
     isAdmin && { key: "admin", href: "/portal/admin/inbox", full: "Command Center", short: "Command", icon: "studio" },
   ].filter(Boolean);

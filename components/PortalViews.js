@@ -13,7 +13,6 @@ import NotesThread from "./NotesThread";
 import GiftLinkCopy from "./GiftLinkCopy";
 import HeroFilm from "./HeroFilm";
 import { KIND_LABEL, STATUSES, STATUS_LABEL } from "../lib/content-plan";
-import { PLANS, PLAN_RULES, PLAN_ADS } from "../lib/plans";
 import { titleSize, mediaCounts } from "../lib/gallery-title";
 
 // The client side of the portal, in the Cinema design: the lobby (signed
@@ -247,8 +246,8 @@ export function PortalHome({
   const hasHosted = hostedGalleries.length > 0;
   const hasLinks = galleries.length > 0;
 
-  // Order (2026-11-08, Brandon: "gallery, calendar and script focused"):
-  // what's next → calendar → shoot days & scripts → galleries → the rest.
+  // Order: what's next → shoot days & scripts → galleries → the rest.
+  // (The client calendar that sat here was removed 2026-11-30.)
   return (
     <PortalFrame nav={nav} className="pt-home">
       <Reveal />
@@ -262,7 +261,6 @@ export function PortalHome({
       </header>
 
       <NextStrip items={next} />
-      {clientId && <CalendarSection clientId={clientId} clientName={clientName} days={days} place={place} />}
       {days?.length > 0 && <DaysSection days={days} />}
 
       {hasHosted && <GalleryShelf hostedGalleries={hostedGalleries} />}
@@ -325,7 +323,8 @@ export function PortalBusinessHome({
   place = "",
   gifts = null,
   agreements = [],
-  tab = "calendar",
+  menu = null,
+  tab = "gallery",
 }) {
   const hasHosted = hostedGalleries.length > 0;
   const hasLinks = galleries.length > 0;
@@ -342,13 +341,17 @@ export function PortalBusinessHome({
   // something in them. ?tab=calendar still works for old links.
   const TABS = [
     ["gallery", "Your content", albums || null, true],
-    // The plans live here, not on the public site (2026-11-29).
-    ["plans", "Monthly plans", null, true],
+    // The menu of everything Brandon offers, with prices (2026-11-30). It
+    // replaced the three monthly tiers here; ?tab=plans still opens it.
+    ["menu", "Menu", null, Boolean(menu)],
     ["shoots", "Shoot days", days.length || null, days.length > 0 || Boolean(plan)],
     ["agreements", "Agreements", toSign || null, agreements.length > 0],
     ["gifts", gifts ? "Gift cards" : "Payments", gifts && !gifts.used ? 1 : null, hasMoney],
   ].filter((t) => t[3]);
-  const at = ["calendar", "shoots", "gallery", "plans", "agreements", "gifts"].includes(tab) ? tab : "gallery";
+  // The client calendar is gone (2026-11-30, Brandon: "I do not like the
+  // calendar feature for my clients"); ?tab=calendar falls back to their content.
+  const asked = tab === "plans" ? "menu" : tab;
+  const at = ["shoots", "gallery", "menu", "agreements", "gifts"].includes(asked) && (asked !== "menu" || menu) ? asked : "gallery";
 
   return (
     <PortalFrame nav={nav} className="pt-home pt-biz pt-biz--simple">
@@ -369,8 +372,6 @@ export function PortalBusinessHome({
           ))}
         </nav>
       )}
-
-      {at === "calendar" && clientId && <CalendarSection clientId={clientId} clientName={clientName} days={days} place={place} />}
 
       {at === "shoots" && (
         <>
@@ -404,7 +405,7 @@ export function PortalBusinessHome({
         </>
       )}
 
-      {at === "plans" && <PlansSection agreements={agreements} />}
+      {at === "menu" && <MenuSection menu={menu} />}
 
       {at === "agreements" && <AgreementsSection items={agreements} />}
 
@@ -468,50 +469,87 @@ function GiftCards({ gifts, name }) {
 // app/portal/page.js; nothing shows when there's nothing to do.
 // Agreements tab: everything Brandon has sent this client to sign or pay,
 // waiting ones first (lib/portal-agreements.js).
-// The monthly plans, for business clients once they're in (2026-11-29,
-// Brandon: no tiers on the public site; "when the client logs in … they can
-// go a little bit deeper when they're inside their profile"). Prices and the
-// full rules show here, in the private portal only. "Ask about" opens the
-// chat with the first words filled in; the client writes the rest.
-function PlansSection({ agreements = [] }) {
-  const mine = PLANS.find((p) => agreements.some((a) => a.state === "done" && a.plan === p.id)) || null;
-  const ask = (p) => `/portal/chat?say=${encodeURIComponent(`Question about ${p.name}: `)}`;
+// The menu (2026-11-30, Brandon: "this page needs to be the grocery list or
+// the menu of things I have to offer… different sections and categories…
+// let's just see all the prices, and then we can hide them later"). It took
+// the place of the three monthly tiers. Prices come from the same list the
+// quote builder uses (lib/quotes-server getQuoteSettings: his hourly rate and
+// his blocks), so the menu and a quote can never disagree: a block's price is
+// its usual minutes × the rate, plus any flat fee. A block with no price yet
+// says "Priced in your quote". Blocks he adds in the Command Center that
+// aren't in a section below land under "More".
+const MENU_SECTIONS = [
+  { title: "Filming", ids: ["coverage"], days: true },
+  { title: "Videos", ids: ["reel", "highlight", "interview"] },
+  { title: "Photos", ids: ["photos", "headshots"] },
+  { title: "Ads", ids: ["ads"] },
+  { title: "Website", ids: ["website"] },
+  { title: "Extras", ids: ["lighting", "mics", "second", "rush", "raw"] },
+];
+const MENU_UNIT = { job: "per project", each: "each" };
+// Good to know, without anything about tiers.
+const MENU_NOTES = [
+  "Your quote is built from this menu. The price is in writing before we shoot.",
+  "One round of changes on each reel.",
+  "Unused reels don't carry over to the next month.",
+  "Replying to comments and messages isn't included.",
+  "Ads are optional.",
+  "If you add ads, you pay Facebook for the ad budget directly, on your own card.",
+];
+const menuMoney = (n) => "$" + (Number.isInteger(n) ? n.toLocaleString("en-US") : n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+function MenuSection({ menu }) {
+  const rate = Number(menu?.rate) || 0;
+  const blocks = Array.isArray(menu?.blocks) ? menu.blocks : [];
+  const priceOf = (b) => ((Number(b.shoot) || 0) + (Number(b.edit) || 0)) / 60 * rate + (Number(b.flat) || 0);
+  // "Set your price" is Brandon's own reminder in the quote builder, never shown to a client.
+  const row = (b) => ({ key: b.id, name: b.name, note: /set your price/i.test(b.note || "") ? "" : b.note || "", price: priceOf(b), unit: MENU_UNIT[b.unit] || `per ${b.unit}` });
+  const used = new Set();
+  const sections = MENU_SECTIONS.map((sec) => {
+    const rows = sec.ids.map((id) => blocks.find((b) => b.id === id)).filter(Boolean).map((b) => { used.add(b.id); return row(b); });
+    if (sec.days && rate) {
+      rows.push({ key: "half", name: "Half day", note: "Up to 4 hours on site", price: rate * 4, unit: "per day" });
+      rows.push({ key: "full", name: "Full day", note: "Up to 8 hours on site", price: rate * 8, unit: "per day" });
+    }
+    return { title: sec.title, rows };
+  });
+  const more = blocks.filter((b) => !used.has(b.id)).map(row);
+  if (more.length) sections.push({ title: "More", rows: more });
   return (
-    <section id="plans" className="cx-wrap pt-plans" aria-labelledby="pt-plans-h">
-      <div className="pt-plans-head">
-        <h2 id="pt-plans-h" className="cx-kick">Monthly plans</h2>
-        <p className="pt-plans-lede">Every plan: I come to your place each month, film, edit, and post for you. Each one does more than the one before.</p>
+    <section id="menu" className="cx-wrap pt-menu" aria-labelledby="pt-menu-h">
+      <span id="plans" aria-hidden="true" />
+      <div className="pt-menu-head">
+        <h2 id="pt-menu-h" className="cx-kick">The menu</h2>
+        <p className="pt-menu-lede">Everything I offer, with the price of each. Your quote is built from this list.</p>
       </div>
-      <div className="pt-plans-grid">
-        {PLANS.map((p) => {
-          const isMine = mine?.id === p.id;
-          const flag = isMine ? "Your plan" : !mine && p.popular ? "Recommended" : "";
-          return (
-            <article key={p.id} className={"pt-plans-card" + (isMine ? " is-mine" : flag ? " is-popular" : "")}>
-              {flag && <span className="pt-plans-flag">{flag}</span>}
-              <h3 className="pt-plans-name">{p.name}</h3>
-              <p className="pt-plans-price"><strong>${p.price.toLocaleString("en-US")}</strong> a month</p>
-              <p className="pt-plans-shoot">{p.shoot}</p>
-              <ul className="pt-plans-get">
-                {p.get.map((g) => <li key={g} className={g.endsWith("plus:") ? "is-plus" : undefined}>{g}</li>)}
-              </ul>
-              {isMine
-                ? <Link className="cx-btn cx-btn--ghost cx-btn--sm pt-plans-ask" href="/portal/chat">Ask about your plan</Link>
-                : <Link className="cx-btn cx-btn--light cx-btn--sm pt-plans-ask" href={ask(p)}>Ask about {p.name}</Link>}
-            </article>
-          );
-        })}
+      <div className="pt-menu-grid">
+        {sections.filter((sec) => sec.rows.length).map((sec) => (
+          <article key={sec.title} className="pt-menu-sec">
+            <h3 className="pt-menu-title">{sec.title}</h3>
+            <ul className="pt-menu-rows">
+              {sec.rows.map((r) => (
+                <li key={r.key}>
+                  <span className="pt-menu-name">{r.name}</span>
+                  <span className="pt-menu-dots" aria-hidden="true" />
+                  <span className="pt-menu-price">{r.price > 0 ? <><strong>{menuMoney(r.price)}</strong> <small>{r.unit}</small></> : <small>Priced in your quote</small>}</span>
+                  {r.note && <span className="pt-menu-note">{r.note}</span>}
+                </li>
+              ))}
+            </ul>
+          </article>
+        ))}
       </div>
       <div className="pt-plans-more">
         <div>
           <h3 className="pt-plans-h3">Good to know</h3>
-          <ul className="pt-plans-rules">{PLAN_RULES.map((r) => <li key={r}>{r}</li>)}</ul>
+          <ul className="pt-plans-rules">{MENU_NOTES.map((r) => <li key={r}>{r}</li>)}</ul>
         </div>
         <div>
-          <h3 className="pt-plans-h3">{PLAN_ADS.name}</h3>
-          <p className="pt-note">{PLAN_ADS.say}</p>
-          <h3 className="pt-plans-h3">Just need one project?</h3>
-          <p className="pt-note">An event, a launch, or a single promo video gets its own quote. <Link href="/portal/chat">Ask in chat</Link> and I&apos;ll send you options.</p>
+          <h3 className="pt-plans-h3">Want a quote?</h3>
+          <p className="pt-note">Tell me which ones you&apos;re thinking about and I&apos;ll put your quote together.</p>
+          <div className="pt-menu-act">
+            <Link className="cx-btn cx-btn--light cx-btn--sm" href={`/portal/chat?say=${encodeURIComponent("I'd like a quote for: ")}`}>Ask for a quote</Link>
+            <Link className="cx-btn cx-btn--ghost cx-btn--sm" href="/portal/call">Book a call</Link>
+          </div>
         </div>
       </div>
     </section>

@@ -911,3 +911,29 @@ body:has(.pt-gal .lightbox) .pnav-bottom, body:has(.pt-gal .lightbox) .studio-re
 .pt-plans-h3 { margin: 0.3rem 0 0; font-size: 1rem; }
 .pt-plans-more .pt-note { margin: 0; }
 .pt-plans-rules { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.35rem; font-size: 0.9rem; line-height: 1.45; color: var(--dim); }
+
+
+/* ── The menu tab (business home, 2026-11-30): sections like a restaurant menu, a price on every line ── */
+.pt-menu { display: grid; gap: 1.5rem; padding-bottom: 1rem; }
+.pt-menu > #plans { position: absolute; }
+.pt-menu-head { display: grid; gap: 0.45rem; }
+.pt-menu-head .cx-kick { margin: 0; }
+.pt-menu-lede { margin: 0; max-width: 40rem; color: var(--dim); line-height: 1.55; }
+.pt-menu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; align-items: start; }
+.pt-menu-sec { display: grid; gap: 0.5rem; min-width: 0; padding: 1.2rem 1.2rem 1rem; border-radius: 16px; border: 1px solid rgba(255,255,255,0.14); background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02)); box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 6px 16px rgba(0,0,0,0.24); }
+.pt-menu-title { margin: 0 0 0.2rem; font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 700; color: #f57920; }
+.pt-menu-rows { list-style: none; margin: 0; padding: 0; display: grid; }
+.pt-menu-rows li { display: grid; grid-template-columns: auto minmax(1rem, 1fr) auto; align-items: baseline; column-gap: 0.6rem; row-gap: 0.1rem; padding: 0.65rem 0; border-top: 1px solid rgba(255,255,255,0.08); }
+.pt-menu-rows li:first-child { border-top: 0; }
+.pt-menu-name { font-family: var(--font-display), sans-serif; font-size: 1.08rem; font-weight: 600; letter-spacing: -0.01em; }
+.pt-menu-dots { align-self: end; margin-bottom: 0.3em; border-bottom: 1px dotted rgba(255,255,255,0.28); }
+.pt-menu-price { text-align: right; white-space: nowrap; }
+.pt-menu-price strong { font-size: 1.1rem; font-weight: 700; color: var(--fg); }
+.pt-menu-price small { font-size: 0.76rem; color: var(--dim); }
+.pt-menu-note { grid-column: 1 / -1; font-size: 0.84rem; line-height: 1.4; color: var(--dim); }
+.pt-menu-act { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.4rem; }
+.pt-menu-act .cx-btn { min-height: 44px; }
+@media (max-width: 420px) {
+  .pt-menu-rows li { grid-template-columns: minmax(0, 1fr) auto; }
+  .pt-menu-dots { display: none; }
+}
