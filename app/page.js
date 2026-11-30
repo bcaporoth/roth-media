@@ -1,12 +1,14 @@
 // The homepage. A dark, film-first page for local businesses.
-// Five short sections since 2026-11-30 (Brandon: "way too many words, way too
+// Four short sections since 2026-11-30 (Brandon: "way too many words, way too
 // many things to look at… at most 4, maybe 5… the objective is to drive
 // sales"), in the order someone decides:
 //   1 Opening      what this is, who it's for, the two buttons
 //   2 The work     three films, one Google review, the locals worked with
-//   3 What I do    four rows that open (monthly content, ads, projects, real estate)
-//   4 Get started  Brandon + the short form
-//   5 Personal     weddings + portraits (the nav's Personal lands here)
+//   3 Get started  Brandon + the short form
+//   4 Personal     weddings + portraits (the nav's Personal lands here)
+// A "What I do" section (four rows that opened: monthly content, ads,
+// projects & events, real estate) sat between 2 and 3 for a few hours;
+// Brandon had it removed the same day. It is in git at a6129e2 if wanted back.
 // The theme everywhere (Brandon, 2026-11-30): media AND ads, to bring more
 // people through the door and make more sales, for a business trying to grow,
 // keep its customers coming back, or reach more people. Friend to friend,
@@ -53,21 +55,6 @@ const QUOTE_STEPS = [
 
 const RE_QUOTE = "/quote?for=realestate";
 
-// What I do: four rows that open (2026-11-30). No numbers, no button on each
-// row; one button under them all opens the inquiry, where they pick what it's
-// for. `more` is the page's old chapter copy, trimmed. The ids keep old links
-// (/#ads, /#events, /#realestate) landing on the right row.
-const DOORS = [
-  { id: "monthly", name: "Monthly content", sub: "Videos and photos made to bring people in, filmed and posted for you", label: "Every month",
-    more: ["We start by talking, not filming. Nobody has to perform. You do what you’d normally do at work and I film it.", "One Content Day, a month of posts, shot at your place. Delivered within two weeks, sized to post."] },
-  { id: "ads", name: "Ads", sub: "Facebook & Instagram ads I run for you, aimed at sales, not just views", label: "Gets it seen",
-    more: ["Your ads get your content seen by people around your business, not just the ones who already follow you.", "Every ad ends with one clear next step: call, book, order or walk in. We look at your reach, engagement and sales, then make more of what’s working.", "Only if you want them. You pay Facebook for the ad budget directly. My fee covers making and running the ads."] },
-  { id: "events", name: "Projects & events", sub: "Events and one-off videos, quoted to fit", label: "Custom quote",
-    more: ["Some events need one camera. Some need three, plus extra lights and mics. Your quote shows exactly what’s in each option.", "I’m insured."] },
-  { id: "realestate", name: "Real estate", sub: "Listing photos and video for agents", label: "Agents & brokers",
-    more: ["Photos and video for your listings, and content for you as the agent.", "Listing photos · listing video · reels · headshots."] },
-];
-
 // Locals worked with (Brandon's list, 2026-11-30). Names only.
 const LOCALS = ["Croft Lumber", "FWF Wellness", "Spencer-Van Etten Club", "Wolf Pack Jiu-Jitsu", "Bake Against the Grain"];
 
@@ -98,15 +85,6 @@ function Arrow() {
   );
 }
 
-function ArrowDown() {
-  return (
-    <svg className="cin-arrow-down" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-      <path d="M12 4v15M6 13l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-
 export default function CinemaHome() {
   return (
     <div className="rm-cinema">
@@ -133,7 +111,6 @@ export default function CinemaHome() {
           <nav className="cin-menu-panel" aria-label="Menu">
             <Link href={BIZ_QUOTE}>Get started <em>3 quick questions</em></Link>
             <a href="#business">The work <em>tap to play</em></a>
-            <a href="#services">What I do <em>content, ads, projects</em></a>
             <Link href={RE_QUOTE}>Real estate <em>agents &amp; listings</em></Link>
             <a href="#personal">Personal <em>weddings &amp; portraits</em></a>
             <a href={SMS_HREF}>Text Brandon <em>{PHONE}</em></a>
@@ -254,41 +231,14 @@ export default function CinemaHome() {
           </div>
         </section>
 
-        {/* ── 3 · What I do: four rows that open, one button ── */}
-        <section className="cin-chapter cin-services" id="services">
-          <div className="cin-sec-head">
-            <p className="cin-kick cin-rise">Tap one to see more</p>
-            <h2 className="cin-card-title">
-              <span className="cin-mask"><span>What I do.</span></span>
-            </h2>
-          </div>
-          <div className="cin-doors cin-rise">
-            {DOORS.map((d) => (
-              <details key={d.id} id={d.id} name="what-i-do" className="cin-door-item">
-                <summary className="cin-door">
-                  <strong>{d.name}</strong>
-                  <span className="cin-door-sub">{d.sub}</span>
-                  <span className="cin-door-tag">{d.label}</span>
-                  <ArrowDown />
-                </summary>
-                <div className="cin-door-more">
-                  {d.more.map((m) => <p key={m}>{m}</p>)}
-                </div>
-              </details>
-            ))}
-            <div className="cin-doors-go">
-              <p>One short form covers all four. No obligation.</p>
-              <Link href="/quote" className="cin-btn cin-btn--light cin-btn--lg">Tell me what you need <Arrow /></Link>
-            </div>
-          </div>
-        </section>
-
-        {/* ── 4 · Get started: Brandon + the short form ──
-            (legacy /#pricing, /#plans, /#quote and /#about all land here) */}
+        {/* ── 3 · Get started: Brandon + the short form ──
+            (legacy /#pricing, /#plans, /#quote, /#about and the old "What I do"
+            anchors all land here) */}
         <section className="cin-chapter cin-start" id="quote">
           <span id="pricing" className="cin-anchor" aria-hidden="true" />
           <span id="plans" className="cin-anchor" aria-hidden="true" />
           <span id="about" className="cin-anchor" aria-hidden="true" />
+          {["services", "monthly", "ads", "events", "realestate"].map((id) => <span key={id} id={id} className="cin-anchor" aria-hidden="true" />)}
           <div className="cin-start-me cin-rise">
             <div className="cin-start-photo">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -308,7 +258,7 @@ export default function CinemaHome() {
           </div>
         </section>
 
-        {/* ── 5 · Personal: weddings + portraits. /personal lands here; /weddings is the one deeper page. ── */}
+        {/* ── 4 · Personal: weddings + portraits. /personal lands here; /weddings is the one deeper page. ── */}
         <section className="cin-chapter cin-pers" id="personal">
           <div className="cin-sec-head">
             <p className="cin-kick cin-rise">Personal · Twin Tiers</p>
