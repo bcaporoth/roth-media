@@ -27,10 +27,19 @@ function toLocalInput(iso) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
-// Brand mark path (same as BrandMark.js), drawn on the poster canvas.
-const MARK_PATH =
-  "M16 122 V8 H56 a38 40 0 0 1 16.5 76 L97 122 H68 L47.5 84 H38 V122 Z";
-const PLAY_PATH = "M38 26 L74 50 L38 74 Z";
+// The poster's logo (2026-11-30): the stacked signature from the brand pack,
+// the brushed R with ROTH MEDIA under it. Brand colours: warm black, orange.
+const POSTER_LOGO = "/brand/signature-on-dark.png";
+const POSTER_BG = "#141210";
+const POSTER_ORANGE = "#f57920";
+function loadImage(src) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
 
 async function drawPoster({ title, url }) {
   const W = 1700;
@@ -44,27 +53,24 @@ async function drawPoster({ title, url }) {
   const display = css.getPropertyValue("--font-display").trim() || "serif";
   const body = css.getPropertyValue("--font-body").trim() || "sans-serif";
 
-  ctx.fillStyle = "#221f1a";
+  ctx.fillStyle = POSTER_BG;
   ctx.fillRect(0, 0, W, H);
 
-  // Brand mark, centered near the top.
-  const markScale = 1.6;
-  ctx.save();
-  ctx.translate(W / 2 - 50 * markScale, 120);
-  ctx.scale(markScale, markScale);
-  ctx.fillStyle = "#faf6ee";
-  ctx.fill(new Path2D(MARK_PATH));
-  ctx.fillStyle = "#b06a4f";
-  ctx.fill(new Path2D(PLAY_PATH));
-  ctx.restore();
-
   ctx.textAlign = "center";
-  ctx.fillStyle = "#d9c7a7";
-  ctx.font = `600 44px ${body}`;
-  const spaced = (t) => t.split("").join("  ");
-  ctx.fillText(spaced("ROTH MEDIA"), W / 2, 410);
+  const spaced = (t) => t.split("").join("  ");
+  // The logo, centered near the top. If the picture can't load, the name is typed instead.
+  const logo = await loadImage(POSTER_LOGO);
+  if (logo) {
+    const lh = 330;
+    const lw = (logo.naturalWidth / logo.naturalHeight) * lh;
+    ctx.drawImage(logo, (W - lw) / 2, 100, lw, lh);
+  } else {
+    ctx.fillStyle = "#faf6ee";
+    ctx.font = `600 44px ${body}`;
+    ctx.fillText(spaced("ROTH MEDIA"), W / 2, 410);
+  }
 
-  ctx.fillStyle = "#b06a4f";
+  ctx.fillStyle = POSTER_ORANGE;
   ctx.font = `700 52px ${body}`;
   ctx.fillText(spaced("TONIGHT'S FILM"), W / 2, 560);
 
@@ -101,7 +107,7 @@ async function drawPoster({ title, url }) {
     width: qrSize,
     margin: 0,
     errorCorrectionLevel: "M",
-    color: { dark: "#221f1aff", light: "#faf6eeff" },
+    color: { dark: `${POSTER_BG}ff`, light: "#faf6eeff" },
   });
   ctx.drawImage(qrCanvas, (W - qrSize) / 2, cardY + 60);
 
