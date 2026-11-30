@@ -55,7 +55,7 @@ export default async function QuotePage({ searchParams }) {
                 : plan
                 ? "Three quick questions so I can plan your first month. No obligation until you sign."
                 : biz
-                ? "Three quick questions and I'll be in touch with options that fit. No obligation."
+                ? "More people through the door, more sales: tell me what you're after. Three quick questions and I'll be in touch with options that fit. No obligation."
                 : category === "realestate" ? "Photos and video for your listings, and content for you as the agent. Tell me about the property and I'll get right back to you." : "A quick inquiry. Tell me a little about it and I'll get right back to you. No obligation."}
             </p>
             <p className="qt-rely">&ldquo;He made us so comfortable.&rdquo; &mdash; Kaitlyn, Google review</p>

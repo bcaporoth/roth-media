@@ -7,6 +7,10 @@
 //   3 What I do    four rows that open (monthly content, ads, projects, real estate)
 //   4 Get started  Brandon + the short form
 //   5 Personal     weddings + portraits (the nav's Personal lands here)
+// The theme everywhere (Brandon, 2026-11-30): media AND ads, to bring more
+// people through the door and make more sales, for a business trying to grow,
+// keep its customers coming back, or reach more people. Friend to friend,
+// professional work.
 // No "chapters", no timecode, no rail. No prices and no tiers on the page:
 // every button goes to an inquiry; plans live in the client's portal.
 // /business and /personal redirect to /#business and /#personal; /weddings is
@@ -30,7 +34,7 @@ export const metadata = {
 const JSON_LD = businessLd({
   url: "https://rothmediaco.com",
   description:
-    "Social media management for local businesses, based in Waverly, NY: monthly content. Videos and photos shot at your place and made to sell, posted for you, with Facebook and Instagram ads as an optional add-on, and event coverage, across the Twin Tiers and Finger Lakes: Waverly, Sayre, Athens, Elmira, Corning, Ithaca, Owego, Towanda, and Binghamton. Real estate photos and video for agents. Every project starts with a quick inquiry.",
+    "Media and ads for local businesses, based in Waverly, NY. Videos and photos shot at your place, posted for you and pushed out with Facebook and Instagram ads, to bring more people through the door and make more sales. Also event coverage and real estate photos and video, across the Twin Tiers and Finger Lakes: Waverly, Sayre, Athens, Elmira, Corning, Ithaca, Owego, Towanda, and Binghamton. Every project starts with a quick inquiry.",
 });
 
 export const revalidate = 3600;
@@ -54,9 +58,9 @@ const RE_QUOTE = "/quote?for=realestate";
 // for. `more` is the page's old chapter copy, trimmed. The ids keep old links
 // (/#ads, /#events, /#realestate) landing on the right row.
 const DOORS = [
-  { id: "monthly", name: "Monthly content", sub: "I film, edit and post for you, every month", label: "Every month",
+  { id: "monthly", name: "Monthly content", sub: "Videos and photos made to bring people in, filmed and posted for you", label: "Every month",
     more: ["We start by talking, not filming. Nobody has to perform. You do what you’d normally do at work and I film it.", "One Content Day, a month of posts, shot at your place. Delivered within two weeks, sized to post."] },
-  { id: "ads", name: "Ads", sub: "Facebook & Instagram ads I run for you, aimed at sales, not just views", label: "Add-on",
+  { id: "ads", name: "Ads", sub: "Facebook & Instagram ads I run for you, aimed at sales, not just views", label: "Gets it seen",
     more: ["Your ads get your content seen by people around your business, not just the ones who already follow you.", "Every ad ends with one clear next step: call, book, order or walk in. We look at your reach, engagement and sales, then make more of what’s working.", "Only if you want them. You pay Facebook for the ad budget directly. My fee covers making and running the ads."] },
   { id: "events", name: "Projects & events", sub: "Events and one-off videos, quoted to fit", label: "Custom quote",
     more: ["Some events need one camera. Some need three, plus extra lights and mics. Your quote shows exactly what’s in each option.", "I’m insured."] },
@@ -151,15 +155,16 @@ export default function CinemaHome() {
 
           <div className="cin-hero-grid">
             <div className="cin-hero-title">
-              <p className="cin-kick">Social media management for local businesses · Twin Tiers</p>
+              <p className="cin-kick">Media and ads for local businesses · Twin Tiers</p>
               <h1>
                 <span className="cin-mask"><span>Content that converts.</span></span>
                 <span className="cin-mask"><span>Not just views.</span></span>
               </h1>
               <p className="cin-hero-pitch">
-                <strong>More reach, more engagement, and most of all, more sales.</strong>{" "}
-                Every month I come to your place and film you doing what you already
-                do. I make the videos and photos and post them for you. You never touch a camera.
+                <strong>More people through the door. More sales.</strong>{" "}
+                Trying to grow, keep your customers coming back, or reach more
+                people nearby? I make the videos and photos, then push them out
+                with ads. You never touch a camera.
               </p>
               <div className="cin-hero-cta">
                 <Link href={BIZ_QUOTE} className="cin-btn cin-btn--light cin-btn--lg">Tell me what you need <Arrow /></Link>
@@ -291,8 +296,9 @@ export default function CinemaHome() {
             </div>
             <h2 className="cin-h2">Hi, I’m Brandon.</h2>
             <p>
-              I’ll guide you when you need it, but I don’t do stiff, rigid
-              posing. We keep it easy and relaxed.
+              I keep it family style, friend to friend, and the work is
+              professional. I’ll guide you when you need it, and we keep it
+              easy and relaxed.
             </p>
             <p>Most of my work comes by word of mouth. I’m local to the Valley, and I’d love to work with you.</p>
             <a href={SMS_HREF} className="cin-link">or text {PHONE} <Arrow /></a>
