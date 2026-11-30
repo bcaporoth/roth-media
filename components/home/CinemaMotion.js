@@ -133,7 +133,7 @@ export default function CinemaMotion() {
       });
 
       // ── Feature film: the screen grows to full width as it arrives. ──
-      gsap.fromTo(".cin-screen",
+      if (root.querySelector(".cin-screen")) gsap.fromTo(".cin-screen",
         { scale: 0.9 },
         {
           scale: 1, ease: "none",
@@ -165,11 +165,6 @@ export default function CinemaMotion() {
         });
       });
 
-      // Credits roll in one line at a time.
-      gsap.from(".cin-credits > *", {
-        opacity: 0, y: 16, duration: 0.45, ease: "power2.out", stagger: 0.05,
-        scrollTrigger: { trigger: ".cin-credits", start: "top 97%", once: true },
-      });
 
       // ── Portrait filmstrip: on desktop the strip travels sideways as you
       // scroll past it. Phones keep a native swipe. ──
