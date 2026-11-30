@@ -48,7 +48,7 @@ export default function SiteFooter({ slim = false, kicker = "Next: yours", headl
         </div>
       )}
       <div className="cx-footer-row">
-        <Link href="/" className="cx-brand" aria-label="Roth Media — home"><BrandLogo /></Link>
+        <Link href="/" className="cx-brand" aria-label="Roth Media — home"><BrandLogo show="word" /></Link>
         <Link href="/#business">Business</Link>
         <Link href="/#personal">Personal</Link>
         <Link href="/quote?for=business">Get a quote</Link>

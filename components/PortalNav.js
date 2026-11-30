@@ -1,6 +1,5 @@
 import Link from "next/link";
 import BrandMark from "./BrandMark";
-import { BrandWord } from "./BrandLogo";
 
 // The signed-in app bar — identical on every portal screen so the site
 // behaves like an application: primary nav on the left, identity +
@@ -53,9 +52,9 @@ export default function PortalNav({ email, isAdmin = false, isStaff = false, act
   return (
     <>
     <nav className="rm-nav portal-nav portal-appbar" aria-label="Portal navigation">
-      <Link href={isAdmin ? "/portal/admin" : isStaff ? "/portal/crew" : "/portal"} className="brand">
+      <Link href={isAdmin ? "/portal/admin" : isStaff ? "/portal/crew" : "/portal"} className="brand" aria-label="Roth Media">
+        {/* just the R in the menu (one logo per spot, 2026-11-30) */}
         <span className="brand-chip"><BrandMark /></span>
-        <span className="brand-text"><BrandWord height={21} /></span>
       </Link>
       <ul className="nav-links" role="list">
         {tabs.map((t) => (

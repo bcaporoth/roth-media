@@ -21,7 +21,8 @@ export async function GET() {
   });
   // The logo (2026-11-30): the brushed R from the brand pack, read off disk.
   const png = (f) => readFile(path.join(process.cwd(), "public/brand", f)).then((b) => `data:image/png;base64,${b.toString("base64")}`, () => null);
-  const [logo, word] = await Promise.all([png("r-on-dark.png"), png("wordmark-on-dark.png")]);
+  // One logo per spot: the card shows the words, so the business name can be read.
+  const word = await png("wordmark-on-dark.png");
   const ink = "#f4f4f2";
   const soft = "#a9a9ad";
 
@@ -30,9 +31,8 @@ export async function GET() {
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", background: "linear-gradient(180deg, #1d1d20 0%, #121214 100%)", color: ink, padding: "96px 80px 88px", fontFamily: "sans-serif" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 22 }}>
           {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
-          {logo && <img src={logo} width={106} height={80} />}
           {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
-          {word ? <img src={word} width={287} height={64} /> : <div style={{ display: "flex", fontSize: 46, letterSpacing: 1 }}>Roth Media</div>}
+          {word ? <img src={word} width={394} height={88} /> : <div style={{ display: "flex", fontSize: 46, letterSpacing: 1 }}>Roth Media</div>}
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>

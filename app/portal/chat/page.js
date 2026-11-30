@@ -42,7 +42,7 @@ export default async function ChatPage({ searchParams }) {
         <div className="cx-wrap pt-chat-wrap">
           {!client
             ? <p className="inbox-hint">Your account isn&apos;t linked to a client profile yet — text Brandon at 845-549-4425 and he&apos;ll switch it on.</p>
-            : <NotesThread chat role="client" clientName={client.name || ""} startText={String((await searchParams)?.say || "").slice(0, 200)} />}
+            : <NotesThread chat role="client" clientName={client.name || ""} startText={String((await searchParams)?.say || "").slice(0, 600)} />}
         </div>
       </section>
     </PortalFrame>

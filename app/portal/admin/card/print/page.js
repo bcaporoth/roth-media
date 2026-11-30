@@ -27,7 +27,7 @@ export default async function CardPrintPage() {
 
       <section className="bprint-card bprint-front">
         <div className="bprint-brand">
-          <BrandLogo height="0.24in" />
+          <BrandLogo show="word" height="0.2in" />
         </div>
         <div className="bprint-who">
           <strong>{OWNER_NAME}</strong>

@@ -5,7 +5,7 @@ export default function StudioFooter() {
     <footer className="rm-footer">
       <div className="foot-inner">
         <div className="brand">
-          <BrandLogo height={24} />
+          <BrandLogo show="word" height={24} />
         </div>
         <span>© {new Date().getFullYear()} Roth Media</span>
       </div>

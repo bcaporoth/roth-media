@@ -6697,13 +6697,17 @@ body:not(:has(.admin-shell, .sprint-page, .bprint)) { font-weight: 400; }
 
 /* Portal (Cinema theme) list of days on the business home */
 .pt-days { display: grid; gap: 1rem; margin-bottom: 2.5rem; }
-.pt-days-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-.pt-day-link { display: grid; gap: 0.25rem; padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: inherit; text-decoration: none; transition: border-color 0.2s, transform 0.2s; }
+.pt-days-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); grid-auto-rows: 1fr; }
+/* Every card in a row is the same size (Brandon 2026-11-30): the card fills
+   its grid cell and "Open →" sits on the bottom edge, so a long title on one
+   card never leaves its neighbour shorter. */
+.pt-day-card { display: flex; }
+.pt-day-link { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.25rem; padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: inherit; text-decoration: none; transition: border-color 0.2s, transform 0.2s; }
 .pt-day-link:hover { border-color: var(--clay); transform: translateY(-2px); }
 .pt-day-when { font-size: 0.74rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-soft); }
 .pt-day-title { font-family: var(--font-display), "Syne", sans-serif; font-size: 1.15rem; font-weight: 600; }
 .pt-day-meta { font-size: 0.84rem; color: var(--ink-soft); }
-.pt-day-open { margin-top: 0.4rem; font-size: 0.85rem; color: var(--clay); font-weight: 600; }
+.pt-day-open { margin-top: auto; padding-top: 0.4rem; font-size: 0.85rem; color: var(--clay); font-weight: 600; }
 .pt-day .sday-head, .pt-day .sday-row, .pt-day .scr-thread, .pt-day .sday-kind { background: var(--surface); }
 
 /* Shoot day — toolbar, Plan/Import/Send boxes */
@@ -7690,11 +7694,11 @@ a.terms-how:hover { color: var(--fg, #f4f4f2); }
 }
 
 /* ── The Roth Media logo (2026-11-30): the brushed R + the bracketed ROTH MEDIA words (components/BrandLogo.js), or the R alone (BrandMark.js) ── */
-.brand-logo { --h: var(--logo-h, 30px); display: inline-flex; align-items: center; gap: calc(var(--h) * 0.3); flex: none; line-height: 0; }
-@media (min-width: 800px) { .brand-logo { --h: var(--logo-h, 36px); } }
+.brand-logo { --h: var(--logo-h, 34px); display: inline-flex; align-items: center; flex: none; line-height: 0; }
+@media (min-width: 800px) { .brand-logo { --h: var(--logo-h, 40px); } }
 .brand-logo img, .brand-word img { display: block; width: auto; max-width: none; }
 .brand-logo .brand-logo-r { height: var(--h); }
-.brand-logo .brand-logo-w { height: calc(var(--h) * 0.86); }
+.brand-logo .brand-logo-w { height: calc(var(--h) * 0.8); }
 .brand-word { display: inline-flex; align-items: center; flex: none; line-height: 0; }
 .brand-word img { height: var(--word-h, 22px); }
 .brand-logo .brand-logo-light, .brand-word .brand-logo-light { display: none; }
@@ -7702,4 +7706,4 @@ a.terms-how:hover { color: var(--fg, #f4f4f2); }
 .brand-logo--light .brand-logo-light, .skin-light .brand-logo--auto .brand-logo-light { display: block; }
 .brand-r { display: inline-block; height: 1.5em; width: auto; flex: none; }
 .brand-chip .brand-r { height: 26px; }
-.portal-appbar .brand-chip .brand-r { height: 28px; }
+.portal-appbar .brand-chip .brand-r { height: 34px; }

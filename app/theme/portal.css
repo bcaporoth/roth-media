@@ -919,8 +919,8 @@ body:has(.pt-gal .lightbox) .pnav-bottom, body:has(.pt-gal .lightbox) .studio-re
 .pt-menu-head { display: grid; gap: 0.45rem; }
 .pt-menu-head .cx-kick { margin: 0; }
 .pt-menu-lede { margin: 0; max-width: 40rem; color: var(--dim); line-height: 1.55; }
-.pt-menu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; align-items: start; }
-.pt-menu-sec { display: grid; gap: 0.5rem; min-width: 0; padding: 1.2rem 1.2rem 1rem; border-radius: 16px; border: 1px solid rgba(255,255,255,0.14); background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02)); box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 6px 16px rgba(0,0,0,0.24); }
+.pt-menu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; align-items: stretch; } /* cards in a row match height */
+.pt-menu-sec { display: grid; gap: 0.5rem; align-content: start; min-width: 0; padding: 1.2rem 1.2rem 1rem; border-radius: 16px; border: 1px solid rgba(255,255,255,0.14); background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02)); box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 6px 16px rgba(0,0,0,0.24); }
 .pt-menu-title { margin: 0 0 0.2rem; font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 700; color: #f57920; }
 .pt-menu-rows { list-style: none; margin: 0; padding: 0; display: grid; }
 .pt-menu-rows li { display: grid; grid-template-columns: auto minmax(1rem, 1fr) auto; align-items: baseline; column-gap: 0.6rem; row-gap: 0.1rem; padding: 0.65rem 0; border-top: 1px solid rgba(255,255,255,0.08); }
@@ -977,3 +977,83 @@ body:has(.pt-gal .lightbox) .pnav-bottom, body:has(.pt-gal .lightbox) .studio-re
 .ntc-send:hover:not(:disabled) { transform: scale(1.06); }
 .ntc-send:disabled { opacity: 0.35; cursor: default; }
 .ntc-err { margin: 0; padding: 0.5rem 1rem 0.8rem; font-size: 0.86rem; color: #f0a8a0; }
+
+/* ── Services & prices, tappable (2026-11-30, components/PortalMenu.js) ──
+   Every line is a button with "+ Add" on it. Picked lines glow orange and
+   get a − 2 + counter. "Your list" under the menu adds it all up, and a bar
+   rides the bottom of the screen while that list is out of view. */
+.pt-menu-lede strong { color: var(--fg); font-weight: 650; }
+.pt-picks { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.pt-pick { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; border-radius: 12px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.04); transition: border-color 0.15s, background 0.15s, transform 0.15s, box-shadow 0.15s; }
+.pt-pick.has-qty { grid-template-columns: minmax(0, 1fr) auto; }
+.pt-pick:hover { border-color: rgba(245,121,32,0.75); background: rgba(255,255,255,0.08); transform: translateY(-1px); box-shadow: 0 6px 16px rgba(0,0,0,0.28); }
+.pt-pick.is-on { border-color: #f57920; background: rgba(255,255,255,0.09); box-shadow: 0 0 0 1px #f57920 inset; }
+.pt-pick-main { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name add" "price add" "note add"; align-items: center; column-gap: 0.75rem; row-gap: 0.2rem; min-height: 58px; padding: 0.7rem 0.8rem 0.7rem 0.95rem; border-radius: 12px; -webkit-tap-highlight-color: transparent; }
+.pt-pick-main:focus-visible, .pt-qty button:focus-visible, .pt-list-x:focus-visible, .pt-list-clear:focus-visible, .pt-listbar:focus-visible { outline: 2px solid #f57920; outline-offset: 2px; }
+.pt-pick-main:active { transform: scale(0.99); }
+.pt-pick-main .pt-menu-name { grid-area: name; }
+.pt-pick-main .pt-menu-price { grid-area: price; text-align: left; white-space: normal; }
+.pt-pick-main .pt-menu-price strong { color: #f57920; }
+.pt-pick-main .pt-menu-note { grid-area: note; }
+.pt-pick-add { grid-area: add; align-self: center; display: inline-flex; align-items: center; justify-content: center; min-width: 4.6rem; min-height: 36px; padding: 0 0.8rem; border-radius: 999px; border: 1.5px solid #f57920; color: #f57920; font-size: 0.82rem; font-weight: 700; letter-spacing: 0.01em; white-space: nowrap; transition: background 0.15s, color 0.15s; }
+.pt-pick:hover .pt-pick-add, .pt-pick.is-on .pt-pick-add { background: #f57920; color: #141210; }
+.pt-qty { display: inline-flex; align-items: center; gap: 0.15rem; align-self: center; margin-right: 0.6rem; padding: 3px; border-radius: 999px; background: #f57920; color: #141210; }
+.pt-qty button { all: unset; box-sizing: border-box; cursor: pointer; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 1.25rem; font-weight: 700; line-height: 1; -webkit-tap-highlight-color: transparent; }
+.pt-qty button:hover { background: rgba(20,18,16,0.16); }
+.pt-qty b { min-width: 1.5rem; text-align: center; font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.pt-qty--sm { margin-right: 0; padding: 2px; background: rgba(255,255,255,0.1); color: var(--fg); }
+.pt-qty--sm button { width: 32px; height: 32px; font-size: 1.1rem; }
+.pt-qty--sm button:hover { background: rgba(255,255,255,0.14); }
+
+.pt-list { display: grid; gap: 0.9rem; padding: 1.2rem 1.2rem 1.3rem; border-radius: 16px; border: 1px solid rgba(255,255,255,0.18); background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02)); scroll-margin-top: calc(var(--nav-h, 64px) + 16px); transition: border-color 0.2s; }
+.pt-list.has-items { border-color: #f57920; }
+.pt-list-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.pt-list-title { margin: 0; display: flex; align-items: center; gap: 0.6rem; font-family: var(--font-display), sans-serif; font-size: 1.3rem; font-weight: 650; letter-spacing: -0.01em; }
+.pt-list-count { display: inline-grid; place-items: center; min-width: 1.75rem; height: 1.75rem; padding: 0 0.45rem; border-radius: 999px; background: #f57920; color: #141210; font-family: var(--font-body), sans-serif; font-size: 0.9rem; font-weight: 800; font-variant-numeric: tabular-nums; animation: pt-pop 0.28s ease-out; }
+@keyframes pt-pop { 0% { transform: scale(0.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+.pt-list-clear { all: unset; cursor: pointer; padding: 0.5rem 0.2rem; font-size: 0.84rem; color: var(--dim); text-decoration: underline; text-underline-offset: 3px; }
+.pt-list-clear:hover { color: var(--fg); }
+.pt-list-empty { margin: 0; color: var(--dim); line-height: 1.5; }
+.pt-list-rows { list-style: none; margin: 0; padding: 0; display: grid; }
+.pt-list-rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(5.5rem, auto) auto; align-items: center; gap: 0.4rem 0.75rem; padding: 0.55rem 0; border-top: 1px solid rgba(255,255,255,0.09); }
+.pt-list-rows li:first-child { border-top: 0; }
+.pt-list-name { font-weight: 600; line-height: 1.3; }
+.pt-list-name small { display: block; font-size: 0.8rem; font-weight: 400; color: var(--dim); }
+.pt-list-amt { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pt-list-amt small { font-size: 0.76rem; font-weight: 400; color: var(--dim); }
+.pt-list-x { all: unset; box-sizing: border-box; cursor: pointer; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 1.2rem; color: var(--dim); }
+.pt-list-x:hover { background: rgba(255,255,255,0.1); color: var(--fg); }
+.pt-list-totals { margin: 0; display: grid; gap: 0.3rem; padding-top: 0.8rem; border-top: 1px solid rgba(255,255,255,0.2); }
+.pt-list-totals > div { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.pt-list-totals dt { color: var(--dim); }
+.pt-list-totals dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; animation: pt-pop 0.25s ease-out; }
+.pt-list-total dt { color: var(--fg); font-weight: 650; font-size: 1.05rem; }
+.pt-list-total dd { font-family: var(--font-display), sans-serif; font-size: 1.7rem; color: #f57920; }
+.pt-list-fine { margin: 0; font-size: 0.82rem; line-height: 1.45; color: var(--dim); }
+.pt-plans-more--one { grid-template-columns: minmax(0, 1fr); }
+
+.pt-listbar { all: unset; box-sizing: border-box; cursor: pointer; position: fixed; z-index: 90; left: 50%; bottom: calc(var(--tabbar-h, 0px) + 14px); transform: translateX(-50%); width: min(560px, calc(100vw - 24px)); display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 0.65rem; padding: 0.6rem 0.9rem 0.6rem 0.7rem; border-radius: 999px; background: #1c1b1a; border: 1.5px solid #f57920; box-shadow: 0 14px 34px rgba(0,0,0,0.55); color: var(--fg); animation: pt-bar-in 0.22s ease-out; -webkit-tap-highlight-color: transparent; }
+@keyframes pt-bar-in { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+/* Only Brandon sees the "Command Center" button; on narrow screens the bar sits above it. */
+@media (max-width: 1100px) { body:has(.studio-return) .pt-listbar { bottom: calc(var(--tabbar-h, 0px) + 14px + 58px); } }
+.pt-listbar-what { font-size: 0.88rem; color: var(--dim); white-space: nowrap; }
+.pt-listbar-amt { font-weight: 800; font-size: 1.05rem; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pt-listbar-amt small { font-size: 0.76rem; font-weight: 500; color: var(--dim); }
+.pt-listbar-go { padding: 0.5rem 0.85rem; border-radius: 999px; background: #f57920; color: #141210; font-size: 0.84rem; font-weight: 750; white-space: nowrap; }
+
+@media (max-width: 560px) {
+  .pt-pick-main { padding-left: 0.85rem; }
+  .pt-qty { margin-right: 0.5rem; }
+  .pt-list-rows li { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .pt-list-rows .pt-list-name { grid-column: 1 / -1; }
+  .pt-list-rows .pt-list-one { display: none; }
+  .pt-list-rows .pt-list-amt { grid-column: 1; text-align: left; }
+  .pt-list-rows li > .pt-qty { grid-column: 2; grid-row: 2; }
+  .pt-list-rows li > .pt-list-x { grid-column: 3; grid-row: 2; }
+  .pt-listbar-what { display: none; }
+  .pt-listbar { grid-template-columns: auto minmax(0, 1fr) auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pt-pick, .pt-pick:hover { transition: none; transform: none; }
+  .pt-list-count, .pt-list-totals dd, .pt-listbar { animation: none; }
+}

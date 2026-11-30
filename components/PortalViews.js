@@ -1,6 +1,7 @@
 import "../app/theme/portal.css";
 import Link from "next/link";
 import SaveCardButton from "./SaveCardButton";
+import PortalMenu from "./PortalMenu";
 import SiteNav from "./SiteNav";
 import SiteFooter from "./SiteFooter";
 import Reveal from "./Reveal";
@@ -489,6 +490,11 @@ const MENU_SECTIONS = [
 ];
 const MENU_UNIT = { job: "per project", each: "each" };
 const MENU_NO_UNIT = ["halfday", "fullday"]; // "Half day $450" needs no "per day" after it
+// Paid every month, not once (Brandon 2026-11-30: ads are "225 per project,
+// and that's what you'll pay per month").
+const MENU_MONTHLY = ["ads"];
+// Things you either want or don't (no "how many"): one tap on, one tap off.
+const MENU_SINGLE_UNITS = ["job", "site"];
 // Good to know, without anything about tiers.
 const MENU_NOTES = [
   "Your quote is built from this list. The price is in writing before we shoot.",
@@ -496,61 +502,41 @@ const MENU_NOTES = [
   "Unused reels don't carry over to the next month.",
   "Replying to comments and messages isn't included.",
   "Ads are optional.",
-  "If you add ads, you pay Facebook for the ad budget directly, on your own card.",
+  "If you add ads, you pay Facebook for the ad budget directly, on your own card. That is on top of my fee.",
 ];
-const menuMoney = (n) => "$" + (Number.isInteger(n) ? n.toLocaleString("en-US") : n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+// The rows are worked out here on the server; components/PortalMenu.js makes
+// them tappable and keeps the client's list and running total.
 function MenuSection({ menu }) {
   const rate = Number(menu?.rate) || 0;
   const blocks = Array.isArray(menu?.blocks) ? menu.blocks : [];
   const priceOf = (b) => ((Number(b.shoot) || 0) + (Number(b.edit) || 0)) / 60 * rate + (Number(b.flat) || 0);
-  // "Set your price" is Brandon's own reminder in the quote builder, never shown to a client.
-  const row = (b) => ({ key: b.id, name: b.name, note: /set your price/i.test(b.note || "") ? "" : b.note || "", price: priceOf(b), unit: MENU_NO_UNIT.includes(b.id) ? "" : MENU_UNIT[b.unit] || `per ${b.unit}` });
+  const row = (b) => {
+    // "Set your price" is Brandon's own reminder in the quote builder, never shown to a client.
+    const note = /set your price/i.test(b.note || "") ? "" : b.note || "";
+    const monthly = MENU_MONTHLY.includes(b.id);
+    const add = monthly ? null : /\$(\d+)\s+a month/i.exec(note); // "Then $50 a month" on the website
+    return {
+      key: b.id,
+      name: b.name,
+      note,
+      price: priceOf(b),
+      unit: monthly ? "a month" : MENU_NO_UNIT.includes(b.id) ? "" : MENU_UNIT[b.unit] || `per ${b.unit}`,
+      single: MENU_SINGLE_UNITS.includes(b.unit),
+      monthly,
+      monthlyAdd: add ? Number(add[1]) : 0,
+    };
+  };
   const used = new Set();
   const sections = MENU_SECTIONS.map((sec) => {
     const rows = sec.ids.map((id) => blocks.find((b) => b.id === id)).filter(Boolean).map((b) => { used.add(b.id); return row(b); });
     return { title: sec.title, rows, foot: sec.foot || "" };
   });
   const more = blocks.filter((b) => !used.has(b.id)).map(row);
-  if (more.length) sections.push({ title: "More", rows: more });
+  if (more.length) sections.push({ title: "More", rows: more, foot: "" });
   return (
     <section id="menu" className="cx-wrap pt-menu" aria-labelledby="pt-menu-h">
       <span id="plans" aria-hidden="true" />
-      <div className="pt-menu-head">
-        <h2 id="pt-menu-h" className="cx-kick">Services &amp; prices</h2>
-        <p className="pt-menu-lede">Everything I offer, with the price of each. Your quote is built from this list.</p>
-      </div>
-      <div className="pt-menu-grid">
-        {sections.filter((sec) => sec.rows.length).map((sec) => (
-          <article key={sec.title} className="pt-menu-sec">
-            <h3 className="pt-menu-title">{sec.title}</h3>
-            <ul className="pt-menu-rows">
-              {sec.rows.map((r) => (
-                <li key={r.key}>
-                  <span className="pt-menu-name">{r.name}</span>
-                  <span className="pt-menu-dots" aria-hidden="true" />
-                  <span className="pt-menu-price">{r.price > 0 ? <><strong>{menuMoney(r.price)}</strong> <small>{r.unit}</small></> : <small>Priced in your quote</small>}</span>
-                  {r.note && <span className="pt-menu-note">{r.note}</span>}
-                </li>
-              ))}
-            </ul>
-            {sec.foot && <p className="pt-menu-foot">{sec.foot}</p>}
-          </article>
-        ))}
-      </div>
-      <div className="pt-plans-more">
-        <div>
-          <h3 className="pt-plans-h3">Good to know</h3>
-          <ul className="pt-plans-rules">{MENU_NOTES.map((r) => <li key={r}>{r}</li>)}</ul>
-        </div>
-        <div>
-          <h3 className="pt-plans-h3">Want a quote?</h3>
-          <p className="pt-note">Tell me which ones you&apos;re thinking about and I&apos;ll put your quote together.</p>
-          <div className="pt-menu-act">
-            <Link className="cx-btn cx-btn--light cx-btn--sm" href={`/portal/chat?say=${encodeURIComponent("I'd like a quote for: ")}`}>Ask for a quote</Link>
-            <Link className="cx-btn cx-btn--ghost cx-btn--sm" href="/portal/call">Book a call</Link>
-          </div>
-        </div>
-      </div>
+      <PortalMenu sections={sections.filter((sec) => sec.rows.length)} notes={MENU_NOTES} />
     </section>
   );
 }

@@ -298,7 +298,7 @@ export default function CinemaHome() {
           </p>
         </div>
         <div className="cin-footer-row">
-          <Link href="/" className="cin-brand" aria-label="Roth Media — home"><BrandLogo /></Link>
+          <Link href="/" className="cin-brand" aria-label="Roth Media — home"><BrandLogo show="word" /></Link>
           {SOCIAL.map((s) => <a key={s.id} href={s.url} target="_blank" rel="noopener noreferrer">{s.label}</a>)}
           <Link href="/portal">Client login</Link>
           <Link href="/privacy">Privacy</Link>
