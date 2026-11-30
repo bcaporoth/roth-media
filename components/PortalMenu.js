@@ -74,7 +74,7 @@ export default function PortalMenu({ sections, notes }) {
   const count = picked.reduce((n, r) => n + r.qty, 0);
   const once = picked.reduce((n, r) => n + (r.monthly ? 0 : r.price * r.qty), 0);
   const monthly = picked.reduce((n, r) => n + (r.monthly ? r.price * r.qty : 0) + (r.monthlyAdd || 0) * r.qty, 0);
-  const unpriced = picked.filter((r) => !(r.price > 0)).length;
+  const unpriced = picked.filter((r) => !(r.price > 0) && !r.free).length;
   const say = "I'd like a quote for: " + picked.map((r) => (r.single ? r.name : `${r.qty} × ${r.name}`)).join(", ");
   const toList = () => listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
 
@@ -103,7 +103,7 @@ export default function PortalMenu({ sections, notes }) {
                       aria-label={r.single ? (q ? `Take ${r.name} off your list` : `Add ${r.name} to your list`) : `Add one ${r.name} to your list`}
                     >
                       <span className="pt-menu-name">{r.name}</span>
-                      <span className="pt-menu-price">{r.price > 0 ? <><strong>{money(r.price)}</strong> <small>{r.unit}</small></> : <small>Priced in your quote</small>}</span>
+                      <span className="pt-menu-price">{r.price > 0 ? <><strong>{money(r.price)}</strong> <small>{r.unit}</small></> : <small>{r.free || "Priced in your quote"}</small>}</span>
                       {r.note && <span className="pt-menu-note">{r.note}</span>}
                       {!stepper && <span className="pt-pick-add" aria-hidden="true">{q ? "✓ Added" : "+ Add"}</span>}
                     </button>
@@ -146,7 +146,7 @@ export default function PortalMenu({ sections, notes }) {
                       <button type="button" onClick={() => step(r.key, 1)} aria-label={`One more ${r.name}`}>+</button>
                     </span>
                   )}
-                  <span className="pt-list-amt">{r.price > 0 ? <>{money(r.price * r.qty)}{r.monthly && <small> a month</small>}</> : <small>Priced in your quote</small>}</span>
+                  <span className="pt-list-amt">{r.price > 0 ? <>{money(r.price * r.qty)}{r.monthly && <small> a month</small>}</> : <small>{r.free ? "Free" : "Priced in your quote"}</small>}</span>
                   <button type="button" className="pt-list-x" onClick={() => set(r.key, 0)} aria-label={`Take ${r.name} off your list`}>×</button>
                 </li>
               ))}
