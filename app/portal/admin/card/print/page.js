@@ -1,5 +1,5 @@
 import QRCode from "qrcode";
-import BrandMark from "../../../../../components/BrandMark";
+import BrandLogo from "../../../../../components/BrandLogo";
 import { requireAdminPage } from "../../../../../lib/admin-guard";
 import { CARD_QR_URL, EMAIL, OWNER_NAME, PHONE } from "../../../../../lib/site";
 
@@ -27,8 +27,7 @@ export default async function CardPrintPage() {
 
       <section className="bprint-card bprint-front">
         <div className="bprint-brand">
-          <span className="bprint-mark"><BrandMark /></span>
-          <span>Roth <em>Media</em></span>
+          <BrandLogo height="0.24in" />
         </div>
         <div className="bprint-who">
           <strong>{OWNER_NAME}</strong>

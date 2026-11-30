@@ -7688,3 +7688,18 @@ a.terms-how:hover { color: var(--fg, #f4f4f2); }
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
   object-fit: contain;
 }
+
+/* ── The Roth Media logo (2026-11-30): the brushed R + the bracketed ROTH MEDIA words (components/BrandLogo.js), or the R alone (BrandMark.js) ── */
+.brand-logo { --h: var(--logo-h, 30px); display: inline-flex; align-items: center; gap: calc(var(--h) * 0.3); flex: none; line-height: 0; }
+@media (min-width: 800px) { .brand-logo { --h: var(--logo-h, 36px); } }
+.brand-logo img, .brand-word img { display: block; width: auto; max-width: none; }
+.brand-logo .brand-logo-r { height: var(--h); }
+.brand-logo .brand-logo-w { height: calc(var(--h) * 0.86); }
+.brand-word { display: inline-flex; align-items: center; flex: none; line-height: 0; }
+.brand-word img { height: var(--word-h, 22px); }
+.brand-logo .brand-logo-light, .brand-word .brand-logo-light { display: none; }
+.brand-logo--light .brand-logo-dark, .skin-light .brand-logo--auto .brand-logo-dark { display: none; }
+.brand-logo--light .brand-logo-light, .skin-light .brand-logo--auto .brand-logo-light { display: block; }
+.brand-r { display: inline-block; height: 1.5em; width: auto; flex: none; }
+.brand-chip .brand-r { height: 26px; }
+.portal-appbar .brand-chip .brand-r { height: 28px; }

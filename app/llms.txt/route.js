@@ -53,7 +53,7 @@ export function GET() {
     `- Home: ${SITE}/`,
     `- Weddings (films, FAQ): ${SITE}/weddings`,
     `- Real estate inquiry: ${SITE}/quote?for=realestate`,
-    `- Business — Content Days and events: ${SITE}/business`,
+    `- Business — monthly content, ads, events and projects: ${SITE}/#business`,
     `- Send an inquiry: ${SITE}/quote`,
     ...CITIES.map((c) => `- ${c.name}, ${c.state}: ${SITE}/${c.slug}`),
     `- Sitemap: ${SITE}/sitemap.xml`,

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import BrandMark from "./BrandMark";
+import BrandLogo from "./BrandLogo";
 import { EMAIL, SOCIAL, CALENDLY, PHONE, OWNER_NAME, REVIEW_URL } from "../lib/site";
 import { REVIEWS } from "../lib/reviews";
 import { CITIES } from "../lib/cities";
@@ -37,7 +37,7 @@ export default function SiteFooter({ slim = false, kicker = "Next: yours", headl
           <ul className="cx-enddoors">
             <li><Link href="/quote?for=business"><span>Monthly content <small>filmed &amp; posted for you</small></span><b>Get started <Arrow /></b></Link></li>
             <li><a href={CALENDLY} target="_blank" rel="noopener noreferrer"><span>Not sure yet? <small>15 minutes</small></span><b>Book a call <Arrow /></b></a></li>
-            <li><Link href="/personal"><span>Personal <small>weddings &amp; portraits</small></span><b>See personal <Arrow /></b></Link></li>
+            <li><Link href="/#personal"><span>Personal <small>weddings &amp; portraits</small></span><b>See personal <Arrow /></b></Link></li>
           </ul>
           <dl className="cx-roll">
             <div><dt>Filmed &amp; photographed by</dt><dd>{OWNER_NAME}</dd></div>
@@ -48,9 +48,9 @@ export default function SiteFooter({ slim = false, kicker = "Next: yours", headl
         </div>
       )}
       <div className="cx-footer-row">
-        <Link href="/" className="cx-brand"><BrandMark /><span>Roth Media</span></Link>
-        <Link href="/business">Business</Link>
-        <Link href="/personal">Personal</Link>
+        <Link href="/" className="cx-brand" aria-label="Roth Media — home"><BrandLogo /></Link>
+        <Link href="/#business">Business</Link>
+        <Link href="/#personal">Personal</Link>
         <Link href="/quote?for=business">Get a quote</Link>
         {slim && <a href={PHONE_HREF}>{PHONE}</a>}
         {slim && <a href={`mailto:${EMAIL}`}>{EMAIL}</a>}

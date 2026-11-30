@@ -134,7 +134,7 @@ export default async function CityPage({ params }) {
             </div>
             <p className="cx-lede cx-reveal">Tell me what you need in three quick questions, and I&apos;ll send a quote with three options to pick from.</p>
             <p className="cx-cta-row cx-reveal"><Link href="/quote?for=business" className="cx-btn cx-btn--light cx-btn--lg">Get my business quote</Link></p>
-            <p className="cx-fine wd-after cx-reveal"><Link href="/business" className="wd-inline">See the full business page →</Link></p>
+            <p className="cx-fine wd-after cx-reveal"><Link href="/#business" className="wd-inline">See how business content works →</Link></p>
           </div>
         </section>
 

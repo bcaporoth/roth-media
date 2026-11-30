@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import Link from "next/link";
-import BrandMark from "./BrandMark";
+import BrandLogo from "./BrandLogo";
 import { PHONE } from "../lib/site";
 
 // The Cinema site header — the same plate the homepage wears, for every other page.
@@ -54,12 +54,11 @@ export default function SiteNav({ active = "", overHero = false, cta = { href: "
   return (
     <header ref={ref} className={"cx-nav" + (overHero ? " cx-nav--over" : "")}>
       <Link href="/" className="cx-brand" aria-label="Roth Media — home">
-        <BrandMark />
-        <span>Roth Media</span>
+        <BrandLogo />
       </Link>
       <nav className="cx-nav-links" aria-label="Main navigation">
-        <Link href="/business" aria-current={cur("business")}>Business</Link>
-        <Link href="/personal" aria-current={personal}>Personal</Link>
+        <Link href="/#business" aria-current={cur("business")}>Business</Link>
+        <Link href="/#personal" aria-current={personal}>Personal</Link>
         <a href={PHONE_HREF} className="cx-nav-phone">{PHONE}</a>
         <Link href="/portal" className="cx-nav-login" aria-current={cur("portal")}>Client login</Link>
       </nav>
@@ -67,10 +66,10 @@ export default function SiteNav({ active = "", overHero = false, cta = { href: "
       <details className="cx-menu">
         <summary aria-label="Menu"><span aria-hidden="true" /><span aria-hidden="true" /></summary>
         <nav className="cx-menu-panel" aria-label="Menu">
-          <Link href="/business" aria-current={cur("business")}>Business <em>custom quote</em></Link>
+          <Link href="/#business" aria-current={cur("business")}>Business <em>custom quote</em></Link>
           <Link href="/quote?for=business" aria-current={cur("quote")}>Get a quote <em>3 quick questions</em></Link>
           <Link href="/quote?for=realestate">Real estate <em>agents &amp; listings</em></Link>
-          <Link href="/personal" aria-current={personal}>Personal <em>weddings &amp; portraits</em></Link>
+          <Link href="/#personal" aria-current={personal}>Personal <em>weddings &amp; portraits</em></Link>
           <a href={SMS_HREF}>Text Brandon <em>{PHONE}</em></a>
           <a href={PHONE_HREF}>Call <em>{PHONE}</em></a>
           <Link href="/portal" className="cx-menu-login" aria-current={cur("portal")}>Client login</Link>

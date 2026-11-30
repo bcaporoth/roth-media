@@ -1,7 +1,7 @@
 import Link from "next/link";
 import "../theme/misc.css";
 import Reveal from "../../components/Reveal";
-import BrandMark from "../../components/BrandMark";
+import BrandLogo from "../../components/BrandLogo";
 import CardLeadForm from "../../components/CardLeadForm";
 import CardLink from "../../components/CardLink";
 import SaveCardButton from "../../components/SaveCardButton";
@@ -54,7 +54,7 @@ export default function CardPage() {
             <img src="/about-brandon.png" alt={OWNER_NAME} width="1024" height="682" />
           </figure>
           <div className="mx-card-shade" />
-          <span className="mx-card-brand"><BrandMark />Roth Media</span>
+          <span className="mx-card-brand"><BrandLogo height={26} /></span>
           <h1 className="cx-display">{OWNER_NAME}</h1>
           <p className="cx-kick">Videography &amp; photography · Twin Tiers NY/PA</p>
 

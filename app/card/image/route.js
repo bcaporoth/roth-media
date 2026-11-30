@@ -1,5 +1,7 @@
 import { ImageResponse } from "next/og";
 import QRCode from "qrcode";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { CARD_QR_URL, OWNER_NAME, PHONE } from "../../../lib/site";
 
 export const runtime = "nodejs";
@@ -17,6 +19,9 @@ export async function GET() {
     errorCorrectionLevel: "M",
     color: { dark: "#141416", light: "#ffffff" },
   });
+  // The logo (2026-11-30): the brushed R from the brand pack, read off disk.
+  const png = (f) => readFile(path.join(process.cwd(), "public/brand", f)).then((b) => `data:image/png;base64,${b.toString("base64")}`, () => null);
+  const [logo, word] = await Promise.all([png("r-on-dark.png"), png("wordmark-on-dark.png")]);
   const ink = "#f4f4f2";
   const soft = "#a9a9ad";
 
@@ -24,10 +29,10 @@ export async function GET() {
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", background: "linear-gradient(180deg, #1d1d20 0%, #121214 100%)", color: ink, padding: "96px 80px 88px", fontFamily: "sans-serif" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 22 }}>
-          <svg width="54" height="70" viewBox="0 0 100 130">
-            <path fillRule="evenodd" fill={ink} d="M16 122 V8 H56 a38 40 0 0 1 16.5 76 L97 122 H68 L47.5 84 H38 V122 Z M38 26 L74 50 L38 74 Z" />
-          </svg>
-          <div style={{ display: "flex", fontSize: 46, letterSpacing: 1 }}>Roth Media</div>
+          {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
+          {logo && <img src={logo} width={106} height={80} />}
+          {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
+          {word ? <img src={word} width={287} height={64} /> : <div style={{ display: "flex", fontSize: 46, letterSpacing: 1 }}>Roth Media</div>}
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>

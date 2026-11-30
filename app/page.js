@@ -3,11 +3,14 @@
 // monthly social media management, ads run for the owner, single projects
 // and events. No tiers and no prices on the page since 2026-11-29 (Brandon:
 // "Let it be a simple inquiry"): every button goes to one short inquiry, and
-// the plans live inside the client's portal (Monthly plans tab). Weddings and
+// the plans live inside the client's portal (Monthly plans tab). One page
+// since 2026-11-29: the nav's Business and Personal scroll to their sections
+// here (/business and /personal redirect to /#business and /#personal);
+// /weddings is the one deeper page. Weddings and
 // portraits live under /personal. The previous homepage lives at /classic.
 import Link from "next/link";
 import "./home.css";
-import BrandMark from "../components/BrandMark";
+import BrandLogo from "../components/BrandLogo";
 import CinemaMotion from "../components/home/CinemaMotion";
 import Player from "../components/home/Player";
 import HomeLead from "../components/home/HomeLead";
@@ -53,11 +56,30 @@ const RE_AGENT = [
   { who: "Every month", what: "Want content on a schedule? Ask about monthly content" },
 ];
 
+// What I do, as plain rows (2026-11-30, Brandon: no numbers, and one general
+// button instead of a button on every row). A row jumps to its chapter; the
+// one button under them opens the inquiry, where they pick what it's for.
 const DOORS = [
-  { n: "01", id: "business", name: "Monthly content", sub: "I film, edit and post for you, every month", label: "Every month", cta: "Get started", href: BIZ_QUOTE, primary: true, jump: "How it works" },
-  { n: "02", id: "ads", name: "Ads", sub: "Facebook & Instagram, run for you, aimed at people nearby", label: "Add-on", cta: "Ask about ads", href: BIZ_QUOTE, jump: "How ads work" },
-  { n: "03", id: "events", name: "Projects", sub: "Events and one-off videos, quoted to fit", label: "Custom quote", cta: "Get a quote", href: BIZ_QUOTE, jump: "Events & projects" },
-  { n: "04", id: "realestate", name: "Real estate", sub: "Listing photos and video for agents", label: "Agents & brokers", cta: "Ask about a listing", href: RE_QUOTE, jump: "For agents" },
+  { id: "business", name: "Monthly content", sub: "I film, edit and post for you, every month", label: "Every month" },
+  { id: "ads", name: "Ads", sub: "Facebook & Instagram, run for you, aimed at people nearby", label: "Add-on" },
+  { id: "events", name: "Projects", sub: "Events and one-off videos, quoted to fit", label: "Custom quote" },
+  { id: "realestate", name: "Real estate", sub: "Listing photos and video for agents", label: "Agents & brokers" },
+];
+
+// Personal on the one page (2026-11-29). Same words as the old /personal page.
+const PERSONAL = [
+  {
+    id: "weddings", name: "Weddings",
+    say: "A wedding film or full-day photography. The engagement session is free with your wedding.",
+    img: "/photos/24-wedding-a-world-of-their-own.jpg", alt: "A bride and groom standing together in an open field", pos: "50% 62%",
+    cta: "Send my inquiry", href: "/quote?for=wedding", more: { text: "See weddings", href: "/weddings" },
+  },
+  {
+    id: "portraits", name: "Portraits",
+    say: "Families, seniors, couples and engagements. One hour, 30+ edited photos.",
+    img: "/photos/04-senior-portrait-golden-hour.jpg", alt: "A senior portrait in golden-hour light", pos: "50% 30%",
+    cta: "Ask about portraits", href: "/quote?for=portraits", more: null,
+  },
 ];
 
 // One review where it sells, not a chapter of them.
@@ -70,6 +92,7 @@ const CHAPTERS = [
   { id: "events", label: "Projects" },
   { id: "realestate", label: "Real estate" },
   { id: "quote", label: "Get started" },
+  { id: "personal", label: "Personal" },
   { id: "about", label: "Brandon" },
 ];
 
@@ -152,16 +175,15 @@ export default function CinemaHome() {
       {/* ── One nav, always on a dark plate, quote button always there ── */}
       <header className="cin-nav">
         <Link href="/" className="cin-brand" aria-label="Roth Media — home">
-          <BrandMark />
-          <span>Roth Media</span>
+          <BrandLogo />
         </Link>
         {/* Timecode lives on the nav plate so it can never sit on top of content */}
         <p className="cin-hud" aria-hidden="true">
           <span className="cin-rec" /> <span className="cin-tc">00:00:00:00</span> <span className="cin-ch-name">Opening</span>
         </p>
         <nav className="cin-nav-links" aria-label="Main navigation">
-          <Link href="/business">Business</Link>
-          <Link href="/personal">Personal</Link>
+          <a href="#business">Business</a>
+          <a href="#personal">Personal</a>
           <a href={PHONE_HREF} className="cin-nav-phone">{PHONE}</a>
           <Link href="/portal" className="cin-nav-login">Client login</Link>
         </nav>
@@ -170,11 +192,11 @@ export default function CinemaHome() {
           <summary aria-label="Menu"><span aria-hidden="true" /><span aria-hidden="true" /></summary>
           <nav className="cin-menu-panel" aria-label="Menu">
             <Link href={BIZ_QUOTE}>Get started <em>3 quick questions</em></Link>
-            <Link href="/business">Business <em>more about the work</em></Link>
+            <a href="#business">Business <em>how it works</em></a>
             <Link href={BIZ_QUOTE}>One project <em>custom quote</em></Link>
             <a href="#ads">Ads <em>run for you</em></a>
             <Link href={RE_QUOTE}>Real estate <em>agents &amp; listings</em></Link>
-            <Link href="/personal">Personal <em>weddings &amp; portraits</em></Link>
+            <a href="#personal">Personal <em>weddings &amp; portraits</em></a>
             <a href={SMS_HREF}>Text Brandon <em>{PHONE}</em></a>
             <a href={PHONE_HREF}>Call <em>{PHONE}</em></a>
             <Link href="/portal" className="cin-menu-login">Client login</Link>
@@ -247,22 +269,24 @@ export default function CinemaHome() {
           </div>
           </div>
 
-          <ul className="cin-doors" aria-label="What do you need?">
-            {DOORS.map((d) => (
-              <li key={d.id} className={d.primary ? "cin-door is-primary" : "cin-door"}>
-                <a href={`#${d.id}`} className="cin-door-main" >
-                  <span className="cin-door-n" aria-hidden="true">{d.n}</span>
-                  <span className="cin-door-what">
+          <div className="cin-doors">
+            <ul className="cin-doors-list" aria-label="What I do">
+              {DOORS.map((d) => (
+                <li key={d.id}>
+                  <a href={`#${d.id}`} className="cin-door">
                     <strong>{d.name}</strong>
-                    <span>{d.sub}</span>
-                  </span>
-                  <span className="cin-door-price"><small>{d.label}</small></span>
-                  <span className="cin-door-jump">{d.jump} <ArrowDown /></span>
-                </a>
-                {d.href.startsWith("#") ? <a href={d.href} className="cin-door-cta">{d.cta} <Arrow /></a> : <Link href={d.href} className="cin-door-cta">{d.cta} <Arrow /></Link>}
-              </li>
-            ))}
-          </ul>
+                    <span className="cin-door-sub">{d.sub}</span>
+                    <span className="cin-door-tag">{d.label}</span>
+                    <ArrowDown />
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <div className="cin-doors-go">
+              <p>One short form covers all four. No obligation.</p>
+              <Link href="/quote" className="cin-btn cin-btn--light cin-btn--lg">Tell me what you need <Arrow /></Link>
+            </div>
+          </div>
         </section>
 
         {/* ── Chapter 01 · Content ── */}
@@ -495,14 +519,42 @@ export default function CinemaHome() {
           </div>
         </section>
 
-        {/* ── Chapter 05 · Brandon ── */}
+        {/* ── Chapter 06 · Personal ── weddings + portraits on the one page (2026-11-29).
+            /personal lands here; /weddings is the one deeper page. */}
+        <section className="cin-chapter cin-pers" id="personal" data-ch="Personal">
+          <div className="cin-card">
+            <Slate n="06" name="Personal" note="Weddings & portraits" />
+            <h2 className="cin-card-title">
+              <span className="cin-mask"><span>Weddings &amp; portraits.</span></span>
+            </h2>
+            <p className="cin-lede cin-rise">Wedding films and photography, engagements, families and seniors, across the Twin Tiers.</p>
+          </div>
+          <div className="cin-pers-grid">
+            {PERSONAL.map((d) => (
+              <article key={d.id} id={d.id} className="cin-pers-card cin-rise">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={d.img} alt={d.alt} loading="lazy" style={{ objectPosition: d.pos }} />
+                <div className="cin-pers-body">
+                  <h3>{d.name}</h3>
+                  <p>{d.say}</p>
+                  <div className="cin-pers-act">
+                    <Link href={d.href} className="cin-btn cin-btn--light">{d.cta} <Arrow /></Link>
+                    {d.more && <Link href={d.more.href} className="cin-link">{d.more.text} <Arrow /></Link>}
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* ── Chapter 07 · Brandon ── */}
         <section className="cin-chapter cin-about" id="about" data-ch="Brandon">
           <div className="cin-about-photo">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/about-brandon.png" alt="Brandon Roth" loading="lazy" />
           </div>
           <div className="cin-about-text">
-            <Slate n="06" name="Behind the camera" />
+            <Slate n="07" name="Behind the camera" />
             <h2 className="cin-h2 cin-card-title"><span className="cin-mask"><span>Hi, I’m Brandon.</span></span></h2>
             <p className="cin-about-lead cin-rise">
               I’m all about candid work that feels real. The good moments
@@ -528,7 +580,7 @@ export default function CinemaHome() {
           <ul className="cin-enddoors">
             <li><Link href={BIZ_QUOTE}><span>Monthly content <small>filmed &amp; posted for you</small></span><b>Get started <Arrow /></b></Link></li>
             <li><a href={CALENDLY} target="_blank" rel="noopener noreferrer"><span>Not sure yet? <small>15 minutes</small></span><b>Book a call <Arrow /></b></a></li>
-            <li><Link href="/personal"><span>Personal <small>weddings &amp; portraits</small></span><b>See personal <Arrow /></b></Link></li>
+            <li><a href="#personal"><span>Personal <small>weddings &amp; portraits</small></span><b>See personal <Arrow /></b></a></li>
           </ul>
           <dl className="cin-roll">
             <div><dt>Filmed &amp; photographed by</dt><dd>{OWNER_NAME}</dd></div>
@@ -538,9 +590,9 @@ export default function CinemaHome() {
           </dl>
         </div>
         <div className="cin-footer-row">
-          <Link href="/" className="cin-brand"><BrandMark /><span>Roth Media</span></Link>
-          <Link href="/business">Business</Link>
-          <Link href="/personal">Personal</Link>
+          <Link href="/" className="cin-brand" aria-label="Roth Media — home"><BrandLogo /></Link>
+          <a href="#business">Business</a>
+          <a href="#personal">Personal</a>
           <Link href={BIZ_QUOTE}>Get a quote</Link>
           {SOCIAL.map((s) => <a key={s.id} href={s.url} target="_blank" rel="noopener noreferrer">{s.label}</a>)}
           <Link href="/portal">Client login</Link>

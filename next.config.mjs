@@ -1,4 +1,6 @@
 const nextConfig = {
+  // /card/image reads the logo PNGs off disk (2026-11-30); make sure they ship with that function.
+  outputFileTracingIncludes: { "/card/image": ["./public/brand/*.png"] },
   async redirects() {
     return [
       // Inquiry-only site (2026-11-28): real estate shortcuts, and the price-led pages parked.
@@ -7,6 +9,9 @@ const nextConfig = {
       { source: "/weddings/open-dates", destination: "/quote?for=wedding", permanent: false },
       { source: "/classic", destination: "/", permanent: false },
       { source: "/v2", destination: "/", permanent: false },
+      // One page (2026-11-29): Business and Personal are sections of the homepage now.
+      { source: "/business", destination: "/#business", permanent: false },
+      { source: "/personal", destination: "/#personal", permanent: false },
       // Old price-led sales page, parked with the prices (2026-11-29).
       { source: "/lab/:path*", destination: "/", permanent: false },
       // The Flash Film Facebook post → the free promo day, yes already picked.
