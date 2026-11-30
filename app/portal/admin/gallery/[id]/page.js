@@ -3,6 +3,7 @@ import PortalNav from "../../../../../components/PortalNav";
 import StudioShell from "../../../../../components/StudioShell";
 import StudioFooter from "../../../../../components/StudioFooter";
 import GalleryPage from "../../../../../components/GalleryPage";
+import { claimCode, claimLink } from "../../../../../lib/gallery-claim";
 import { requireAdminPage } from "../../../../../lib/admin-guard";
 import { supabaseAdmin } from "../../../../../lib/supabase-admin";
 import { r2Configured, signedUrl, photoKey } from "../../../../../lib/r2";
@@ -50,6 +51,8 @@ export default async function AdminGalleryPage({ params, searchParams }) {
     clientId: g.client_id,
     clientName: g.clients?.name || "",
     clientEmail: g.clients?.email || "",
+    // Only for a client with no email yet: the link that lets them add their own (lib/gallery-claim.js).
+    claimLink: claimLink(g.share_token, claimCode(g.id, g.clients?.email)),
     reviewRequestedAt: extra?.review_requested_at || null,
     readySentAt: extra?.ready_sent_at || null,
     readyScheduledAt: extra?.ready_scheduled_at || null,

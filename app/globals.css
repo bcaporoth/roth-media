@@ -7671,6 +7671,33 @@ a.terms-how:hover { color: var(--fg, #f4f4f2); }
   text-align: center;
 }
 .gal-note .cx-kick { margin: 0 0 0.9rem; }
+/* "Make this gallery yours" — the claim box, only from a claim link (components/ClaimGallery.js) */
+.gal-claim {
+  box-sizing: border-box;
+  width: min(640px, calc(100% - 2rem)); /* a gutter on phones, so the border never touches the screen edge */
+  max-width: 640px;
+  margin: clamp(2rem, 6vw, 3.5rem) auto clamp(1rem, 3vw, 2rem);
+  padding: clamp(1.3rem, 4vw, 2rem);
+  border: 1.5px solid #f57920;
+  border-radius: 18px;
+  text-align: center;
+  display: grid;
+  gap: 0.7rem;
+  justify-items: center;
+}
+.gal-claim .cx-kick { margin: 0; }
+.gal-claim-title { margin: 0; font-family: var(--font-display), sans-serif; font-size: clamp(1.4rem, 3.6vw, 1.9rem); line-height: 1.2; overflow-wrap: anywhere; }
+.gal-claim-text { margin: 0; max-width: 34rem; line-height: 1.5; opacity: 0.8; }
+.gal-claim-form { width: 100%; max-width: 30rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.6rem; margin-top: 0.4rem; text-align: left; }
+.gal-claim-label { grid-column: 1 / -1; font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700; opacity: 0.7; }
+.gal-claim-input { min-width: 0; min-height: 52px; padding: 0 1rem; border-radius: 12px; border: 1.5px solid currentColor; background: transparent; color: inherit; font: inherit; font-size: 1rem; }
+.gal-claim-input::placeholder { color: inherit; opacity: 0.45; }
+.gal-claim-input:focus-visible { outline: 2px solid #f57920; outline-offset: 2px; }
+.gal-claim-form .cx-btn { min-height: 52px; white-space: nowrap; }
+.gal-claim-err { margin: 0; color: #ff8a80; font-size: 0.92rem; }
+@media (max-width: 520px) { .gal-claim-form { grid-template-columns: minmax(0, 1fr); } }
+.gpage-claimhint { margin: 0.6rem 0 0; max-width: 40rem; font-size: 0.86rem; line-height: 1.45; opacity: 0.75; }
+
 .gal-note-text {
   margin: 0;
   white-space: pre-line;

@@ -9,6 +9,7 @@ import PremiereGate from "./PremiereGate";
 import GuestInvite from "./GuestInvite";
 import GuestUpload from "./GuestUpload";
 import HeroFilm from "./HeroFilm";
+import ClaimGallery from "./ClaimGallery";
 import { titleSize, mediaCounts, madeBy } from "../lib/gallery-title";
 
 // Everything a couple shares with other people, in the Cinema design:
@@ -110,6 +111,7 @@ export function SharedAlbum({
   brandLogo = null,
   layout = "masonry",
   note = null,
+  claim = null,
   children = null,
 }) {
   const hasHero = Boolean(coverUrl || heroFilm);
@@ -159,6 +161,7 @@ export function SharedAlbum({
           </header>
 
           <div className="sh-body">
+            {claim && <ClaimGallery token={token} code={claim.code} name={claim.name} />}
             {note && (
               <section className="gal-note cx-wrap" aria-label="A note from Brandon">
                 <p className="cx-kick sh-accent">A note from Brandon</p>

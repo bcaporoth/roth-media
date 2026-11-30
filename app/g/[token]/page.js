@@ -11,6 +11,8 @@ import { guestLinkForGallery } from "../../../lib/guest";
 import { galleryBrand } from "../../../lib/brand-server";
 import { onlineUntilText } from "../../../lib/gallery-access";
 import { readAlbumParam, sectionMatches, splitAlbum } from "../../../lib/albums";
+import { isNoEmail } from "../../../lib/no-email";
+import { claimMatches } from "../../../lib/gallery-claim";
 
 export const dynamic = "force-dynamic";
 
@@ -89,6 +91,15 @@ export default async function SharedGalleryPage({ params, searchParams }) {
   // Look tab → Phone preview: Brandon's unsaved look, shown only to him.
   const lookQ = String((await searchParams)?.look || "");
   if (lookQ && (await isAdminRequest())) gallery.design = withPreviewLook(gallery.design, lookQ);
+
+  // Claim link (lib/gallery-claim.js): the box only shows when the link
+  // carries the right code AND the gallery's client still has no email.
+  let claim = null;
+  const claimQ = String((await searchParams)?.claim || "");
+  if (claimQ && gallery.client_id) {
+    const { data: owner } = await db.from("clients").select("name, email").eq("id", gallery.client_id).maybeSingle();
+    if (owner && isNoEmail(owner.email) && claimMatches(claimQ, gallery.id, owner.email)) claim = { code: claimQ, name: String(owner.name || "").trim() };
+  }
 
   const skin = designSkin(gallery.design);
   const premiereActive = Boolean(gallery.premiere_enabled);
@@ -203,6 +214,7 @@ export default async function SharedGalleryPage({ params, searchParams }) {
       brandLogo={brandLogo}
       layout={skin.design.layout}
       note={skin.design.note}
+      claim={claim}
     >
       <GalleryBeacon galleryId={gallery.id} via="share" />
     </SharedAlbum>

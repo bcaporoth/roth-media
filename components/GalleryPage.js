@@ -24,6 +24,7 @@ export default function GalleryPage({ gallery, tab = "photos" }) {  // old tab k
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [copied, setCopied] = useState(false);
+  const [claimCopied, setClaimCopied] = useState(false);
 
   async function saveTitle(e) {
     e?.preventDefault?.();
@@ -50,6 +51,16 @@ export default function GalleryPage({ gallery, tab = "photos" }) {  // old tab k
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch { setMsg("Couldn't copy — long-press the Open link instead."); }
+  }
+
+  // No email on this client yet: this link lets them add their own and take
+  // the gallery (lib/gallery-claim.js). Send it only to the client.
+  async function copyClaim() {
+    try {
+      await navigator.clipboard.writeText(g.claimLink);
+      setClaimCopied(true);
+      setTimeout(() => setClaimCopied(false), 1800);
+    } catch { window.prompt("Copy the claim link:", g.claimLink); }
   }
 
   const who = g.clientName || (isNoEmail(g.clientEmail) ? "no email yet" : g.clientEmail);
@@ -100,7 +111,9 @@ export default function GalleryPage({ gallery, tab = "photos" }) {  // old tab k
           <div className="gcard-actions">
             <Link className="achip" href={`/portal/gallery/${g.id}`}>See it as the client</Link>
             <button type="button" className={"achip" + (copied ? " is-done" : "")} onClick={copyLink}>{copied ? "Copied ✓" : "Copy link"}</button>
+            {g.claimLink && <button type="button" className={"achip" + (claimCopied ? " is-done" : "")} onClick={copyClaim} title="A link that lets this client add their own email and take the gallery">{claimCopied ? "Copied ✓" : "Copy claim link"}</button>}
           </div>
+          {g.claimLink && <p className="gpage-claimhint">No email on this client yet. <strong>Copy claim link</strong> gives you a link to text them: they add their own email and the gallery becomes theirs. Send it only to the client. It works one time.</p>}
           {msg && <p className="cform-error" role="status">{msg}</p>}
         </div>
       </header>
