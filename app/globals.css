@@ -5640,7 +5640,10 @@ button.tcs-x:hover, button.tcs-x:focus-visible { color: #ff8a80; }
 .tcs-mark { width: 2.75rem; height: 2.75rem; border: 1px solid var(--line); border-radius: 10px; background: none; color: var(--ink); font: inherit; font-size: 1.05rem; cursor: pointer; }
 .tcs-mark:hover, .tcs-mark:focus-visible { border-color: var(--clay); color: var(--clay); }
 .tcs-mark b { font-weight: 800; }
-.tcs-prompt { min-height: 2.75rem; padding: 0 1rem; }
+.tcs-mark.is-red { color: #ff4d4d; font-weight: 700; }
+/* Red words, wherever a script is read (components/Emph.js). In the teleprompter red beats bold's orange. */
+.em-red, .em-red strong, strong .em-red { color: #ff4d4d; }
+.tcs-prompt { min-height: 2.75rem; padding: 0 1rem; white-space: nowrap; }
 /* Emphasis where the words are read: the teleprompter, the client's card, Film mode. */
 /* Bold has to jump out at a glance from across the room. The prompter text is already heavy, so bold is also the logo orange. */
 .tp-say strong { font-weight: 900; color: #f57920; -webkit-text-stroke: 0.022em currentColor; }
@@ -5655,7 +5658,8 @@ button.tcs-x:hover, button.tcs-x:focus-visible { color: #ff8a80; }
   .tcs-tag { min-width: 5.4rem; padding: 0 0.6rem; }
   .tcs-add { margin-left: 3.2rem; }
   .tcs-edge { margin: 0 2.4rem 0 3.2rem; }
-  .tcs-bar { margin: 0 0 0 3.2rem; }
+  .tcs-bar { margin: 0; gap: 0.4rem; } /* three mark buttons + the teleprompter need the full width on a phone */
+  .tcs-prompt { padding: 0 0.8rem; }
   .tcs-rich:empty::before { color: inherit; opacity: 0.45; }
 }
 .sday.is-bare .sday-kick { margin: 0 0 0.5rem; }

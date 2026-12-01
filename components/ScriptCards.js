@@ -18,7 +18,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SEE_TAGS, SEE_LABEL, STYLES, NEEDS_LABEL, blankLine, blankScene, blankQuestion, sceneLines, tchartSecs, saysSame } from "../lib/scripts";
 import { confirmTap } from "../lib/confirm-tap";
-import { emphParts, partsToMarks } from "../lib/emphasis";
+import { emphParts, partsToMarks, EMPH_RED } from "../lib/emphasis";
 
 function Grow({ value, onChange, rows = 2, placeholder = "", className = "", ariaLabel = "", onKeyDown = undefined }) {
   const ref = useRef(null);
@@ -38,21 +38,26 @@ function Grow({ value, onChange, rows = 2, placeholder = "", className = "", ari
 // rewritten when the words change from outside (a drag, a reload), so the
 // cursor never jumps while typing.
 const escHtml = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const marksToHtml = (text) => emphParts(text).map((p) => { let h = escHtml(p.t); if (p.u) h = `<u>${h}</u>`; if (p.b) h = `<b>${h}</b>`; return h; }).join("");
+const marksToHtml = (text) => emphParts(text).map((p) => { let h = escHtml(p.t); if (p.u) h = `<u>${h}</u>`; if (p.r) h = `<font color="${EMPH_RED}">${h}</font>`; if (p.b) h = `<b>${h}</b>`; return h; }).join("");
+// Red is read back from the colour the browser actually shows, so it does not
+// matter which tag the browser used to make it (font, span…).
+const RED_RGB = "rgb(255,77,77)";
+const sameColor = (c) => String(c || "").replace(/\s/g, "").toLowerCase();
 function domToMarks(root) {
   const parts = [];
-  const visit = (node, b, u) => {
+  const visit = (node, b, u, r) => {
     node.childNodes.forEach((c) => {
-      if (c.nodeType === 3) { const t = c.nodeValue.replace(/\u00a0/g, " ").replace(/\n/g, " "); if (t) parts.push({ t, b, u }); return; }
+      if (c.nodeType === 3) { const t = c.nodeValue.replace(/\u00a0/g, " ").replace(/\n/g, " "); if (t) parts.push({ t, b, u, r }); return; }
       if (c.nodeType !== 1 || c.tagName === "BR") return;
       const w = c.style?.fontWeight || "";
       const d = `${c.style?.textDecoration || ""} ${c.style?.textDecorationLine || ""}`;
       const nb = /^(B|STRONG)$/.test(c.tagName) || w === "bold" || Number(w) >= 600 ? true : w === "normal" || (Number(w) > 0 && Number(w) < 600) ? false : b;
       const nu = c.tagName === "U" || /underline/.test(d) ? true : u;
-      visit(c, nb, nu);
+      const nr = c.isConnected ? sameColor(window.getComputedStyle(c).color) === RED_RGB : r;
+      visit(c, nb, nu, nr);
     });
   };
-  visit(root, false, false);
+  visit(root, false, false, false);
   return partsToMarks(parts);
 }
 function RichLine({ value, onChange, placeholder = "", ariaLabel = "", onKeyDown = undefined }) {
@@ -204,7 +209,12 @@ export function TChartEditor({ body, setBody, onPrompt, extra = null, simple = f
       const node = sel?.anchorNode;
       const host = (node && (node.nodeType === 1 ? node : node.parentElement))?.closest?.(".tcs-rich");
       if (!host || !listRef.current?.contains(host)) return;
-      document.execCommand(cmd);
+      if (cmd === "red") {
+        // Red on, or back to the box's own colour if the selection is red already.
+        const isRed = sameColor(document.queryCommandValue("foreColor")) === RED_RGB;
+        document.execCommand("styleWithCSS", false, false);
+        document.execCommand("foreColor", false, isRed ? window.getComputedStyle(host).color : EMPH_RED);
+      } else document.execCommand(cmd);
       host.dispatchEvent(new Event("input", { bubbles: true }));
     };
     const keep = (e) => e.preventDefault(); // tapping B / U must not drop the selection
@@ -222,6 +232,7 @@ export function TChartEditor({ body, setBody, onPrompt, extra = null, simple = f
           <span className="tcs-marks" role="group" aria-label="Emphasis for the selected words">
             <button type="button" className="tcs-mark" onMouseDown={keep} onClick={() => mark("bold")} aria-label="Bold" title="Bold: say it with weight"><b>B</b></button>
             <button type="button" className="tcs-mark" onMouseDown={keep} onClick={() => mark("underline")} aria-label="Underline" title="Underline: lean on it"><u>U</u></button>
+            <button type="button" className="tcs-mark is-red" onMouseDown={keep} onClick={() => mark("red")} aria-label="Red" title="Red">A</button>
           </span>
           {onPrompt && <button type="button" className="achip tcs-prompt" onClick={onPrompt} disabled={!hasWords}>▶ Teleprompter</button>}
         </div>
