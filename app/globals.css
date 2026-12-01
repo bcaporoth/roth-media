@@ -5586,6 +5586,8 @@ a.svc-cta:hover {
 .sday.is-bare .sday-basics, .sday.is-bare .sday-stats, .sday.is-bare .sday-notes, .sday.is-bare .sday-todo,
 .sday.is-bare .sday-tools:not(.sday-foot), .sday.is-bare .sday-rowactions, .sday.is-bare .sday-at,
 .sday.is-bare .sday-main > :not(strong), .sday.is-bare .sday-status { display: none; }
+/* The "Tell Claude what you want" box inside a script card (2026-11-30, Brandon: "Remove the Claude section from this for right now"). Still there under Show all tools. */
+.sday.is-bare .scr-ai { display: none; }
 .sday.is-bare .sday-kick { margin: 0 0 0.5rem; }
 .sday.is-bare .sday-rowbtn { grid-template-columns: auto minmax(0, 1fr); padding-right: 0.9rem; }
 .sday.is-bare .sday-main strong { font-size: 1.02rem; }
