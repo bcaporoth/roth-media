@@ -26,7 +26,7 @@ export default async function AdminShootDayPage({ params }) {
   return (
     <>
       <PortalNav email={user.email} isAdmin active="admin" />
-      <StudioShell active="clients" newCount={newCount} kick={`Command Center · Clients · ${day?.client?.name || ""}`} title="Shoot day" wide>
+      <StudioShell active="clients" newCount={newCount} kick={`Command Center · Clients · ${day?.client?.name || ""}`} title="Project" wide>
         {err
           ? <p className="sm-sqlhint">{/shoot_days|scripts/.test(err) ? <>Shoot days aren&apos;t set up yet — run <code>supabase/shoot-days.sql</code> once in the Supabase SQL editor.</> : err}</p>
           : <ShootDay initial={day} role="brandon" aiReady={aiConfigured} emailReady={resendConfigured} backHref={`/portal/admin/clients/${id}`} backLabel={day.client?.name || "Client"} printHref={`/portal/admin/clients/${id}/days/${dayId}/print`} />}

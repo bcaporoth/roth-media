@@ -5555,6 +5555,38 @@ a.svc-cta:hover {
 .proj-size[aria-pressed="true"] { border-color: #f57920; background: rgba(255, 255, 255, 0.09); }
 .proj-new-times span { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
 .proj-new-in { margin: 0; font-size: 0.95rem; }
+.proj-new-name { grid-column: span 2; }
+@media (max-width: 720px) { .proj-new-name { grid-column: auto; } }
+/* Bare-bones project list (ShootsBoard.js ClientShoots): date · name · Business or Personal · go. */
+.proj-list { list-style: none; margin: 0.25rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+.proj-row { width: 100%; display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) auto auto; align-items: center; gap: 1rem; padding: 1rem 1.15rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; transition: border-color 0.18s; }
+.proj-row:hover, .proj-row:focus-visible { border-color: var(--clay); }
+.proj-row:disabled { opacity: 0.6; cursor: progress; }
+.proj-when { color: var(--ink-soft); font-size: 0.95rem; }
+.proj-name { font-size: 1.05rem; font-weight: 500; overflow-wrap: anywhere; }
+.proj-tag { display: inline-block; padding: 0.2rem 0.7rem; border: 1px solid var(--line); border-radius: 999px; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); white-space: nowrap; }
+.proj-tag.is-business { border-color: var(--clay); color: var(--clay); }
+.proj-go { font-size: 1.4rem; line-height: 1; color: var(--ink-soft); }
+.proj-row:hover .proj-go { color: var(--clay); }
+@media (max-width: 560px) {
+  .proj-row { grid-template-columns: minmax(0, 1fr) auto; gap: 0.3rem 0.8rem; }
+  .proj-when { grid-column: 1; grid-row: 1; }
+  .proj-name { grid-column: 1; grid-row: 2; }
+  .proj-tag { grid-column: 2; grid-row: 1; justify-self: end; }
+  .proj-go { grid-column: 2; grid-row: 2; justify-self: end; }
+}
+/* Bare-bones project page (ShootDay.js `bare`): a name, a date, one list. Hidden, not deleted:
+   "Show all tools" at the bottom brings the rest back. */
+.sday.is-bare .sday-basics, .sday.is-bare .sday-stats, .sday.is-bare .sday-notes, .sday.is-bare .sday-todo,
+.sday.is-bare .sday-tools:not(.sday-foot), .sday.is-bare .sday-rowactions, .sday.is-bare .sday-at,
+.sday.is-bare .sday-main > :not(strong), .sday.is-bare .sday-status { display: none; }
+.sday.is-bare .sday-kick { margin: 0 0 0.5rem; }
+.sday.is-bare .sday-rowbtn { grid-template-columns: auto minmax(0, 1fr); padding-right: 0.9rem; }
+.sday.is-bare .sday-main strong { font-size: 1.02rem; }
+.sday-foot { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.shoot-panel.is-bare .shoot-facts, .shoot-panel.is-bare .shoot-detail > .gcard-actions, .shoot-panel.is-bare .shoot-more,
+.shoot-panel.is-bare .shoot-prep-head > .kick-sm, .shoot-panel.is-bare .prep-tools, .shoot-panel.is-bare .shoot-notes-sec,
+.shoot-panel.is-bare .shoot-delivery { display: none; }
 .proj-new-what { margin: -0.3rem 0 0; font-size: 0.92rem; color: var(--ink-soft); }
 .proj-new-what strong { color: var(--ink); font-weight: 600; }
 @media (max-width: 720px) { .cprof-shoots .shoot-new.proj-new { grid-template-columns: minmax(0, 1fr); } .proj-new fieldset .ifilter { min-height: 2.75rem; } }

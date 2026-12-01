@@ -30,7 +30,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { timing, fmt12 } from "../lib/sun";
 import { mapsUrl, HOME } from "../lib/geo";
-import { GROUPS, GROUP_LABEL, groupOf, usesSun, showsGroup, groupsFor, needsScripts, ROLL_GATE, WRAP_DEFAULT } from "../lib/shoot-guides";
+import { GROUPS, GROUP_LABEL, groupOf, usesSun, showsGroup, groupsFor, needsScripts, FLOW_ONLY_KINDS, ROLL_GATE, WRAP_DEFAULT } from "../lib/shoot-guides";
 import { isNoEmail } from "../lib/no-email";
 import { briefToShoot } from "../lib/intake";
 import { deliveryState, owedList, promiseFor, todayEastern, addDays, easternDateOf } from "../lib/delivery";
@@ -387,119 +387,87 @@ function DeliveryButtons({ s, d, clock }) {
 // client's shoot days (the scripts, shared with the owner) live here too —
 // a dated day IS a shoot on the calendar, so each row carries its scripts
 // button instead of the day being listed a second time further down.
-// One way in (2026-11-30, Brandon: "having 2 buttons here... i dont like being
-// able to create different things. lets let there be an organizational
-// hierarchy.. projects > user chooses what kind of a project: big project or
-// small project... content day, engagement photo shoot, interview day, event...
-// Inside of each of these categories, we begin to house out the scripts.")
+// Bare-bones projects (2026-11-30, Brandon: "we just have to bare-bones start,
+// somewhat fresh from the project perspective, and start building it out,
+// because right now it just feels like it's blown out." He approved a picture
+// first: one list, one button, and a project is Business (scripts) or Personal
+// (flow and poses). Everything else is hidden, not deleted: the full rows,
+// folders, pickers and delivery clocks still live on Command Center → Shoots.
 //
-//   + New project → what kind → how big
-//     · One day   = one shoot with its scripts page (a `shoots` row + a
-//                   `shoot_days` row tied to it, made together).
-//     · Many days = a big project (a `projects` row). Its days are added
-//                   inside it with "+ Add a day", each one a one-day project.
-// `kind` is the shoot kind, which picks the prep lists from the playbook.
-const PROJECT_KINDS = [
-  { id: "content", label: "Content Day", kind: "business" },
-  { id: "interview", label: "Interview day", kind: "other" },
-  { id: "event", label: "Event", kind: "event" },
-  { id: "engagement", label: "Engagement shoot", kind: "engagement" },
-  { id: "wedding", label: "Wedding", kind: "wedding" },
-  { id: "family", label: "Family / portraits", kind: "family" },
-  { id: "other", label: "Something else", kind: "other" },
-];
-const FIRST_KIND = { business: "content", wedding: "wedding", engagement: "engagement", family: "family" };
+// Under the hood nothing changed: a project is a `shoots` row (its kind picks
+// scripts or flow and poses, lib/shoot-guides.js needsScripts) with a
+// `shoot_days` page tied to it. Older days with no shoot, and big `projects`
+// rows, show as rows in the same list.
+const scopeOf = (kind) => (needsScripts(kind) ? "Business" : "Personal");
+const PERSONAL_NAME = { wedding: "Wedding", engagement: "Engagement", family: "Portraits" };
 export function ClientShoots({ client, type = "wedding", brief = null, days = [], onFail }) {
   const pulled = useMemo(() => briefToShoot(brief), [brief]);
   const sh = useShoots();
-  const { data, error, openId, setOpenId, busy, flash, refresh, clock } = sh;
-  // The one "+ New project" form: null = closed, { inside } = open (inside a
-  // big project when `inside` is that project's id).
-  const [adding, setAdding] = useState(null);
+  const { data, error, flash, refresh } = sh;
+  const [adding, setAdding] = useState(false);
+  const [opening, setOpening] = useState("");
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { refresh(); }, []);
   const email = (client.email || "").toLowerCase();
   const mine = (data?.shoots || []).filter((s) => (s.client_email || "").toLowerCase() === email);
-  const sorted = [...mine].sort((a, b) => (a.status === "done" || a.status === "cancelled") - (b.status === "done" || b.status === "cancelled"));
   const dayHref = (dd) => `/portal/admin/clients/${client.id}/days/${dd.id}`;
   const dayList = days || [];
-  const dayByShoot = Object.fromEntries(dayList.filter((dd) => dd.shoot_id).map((dd) => [dd.shoot_id, { ...dd, href: dayHref(dd) }]));
-  // Days with no calendar entry yet (undated, or made before days and shoots were linked).
+  const dayByShoot = Object.fromEntries(dayList.filter((dd) => dd.shoot_id).map((dd) => [dd.shoot_id, dd]));
+  // Days with no calendar entry (made before days and shoots were linked).
   const loose = dayList.filter((dd) => !dd.shoot_id || !mine.some((s) => s.id === dd.shoot_id));
-  // Projects (2026-11-16, Brandon: "a year-long project — all of the individual
-  // shoot days should belong to that project"). A project here is a `projects`
-  // row tied to this client; a shoot is filed under it with shoots.project_id
-  // (the Project picker on each row). The list groups by project.
   const myProjects = (data?.projects || []).filter((p) => p.client_id === client.id || (email && (p.client_email || "").toLowerCase() === email));
-  const myIds = new Set(myProjects.map((p) => p.id));
-  const inProject = (p) => sorted.filter((s) => s.project_id === p.id);
-  const unfiled = sorted.filter((s) => !myIds.has(s.project_id));
-  const span = (list) => { const ds = list.map((s) => s.date).filter(Boolean).sort(); return !ds.length ? "no dates yet" : ds[0] === ds[ds.length - 1] ? fmtDate(ds[0]) : `${fmtDate(ds[0])} to ${fmtDate(ds[ds.length - 1])}`; };
-  const form = (inside = null) => (
-    <NewProject client={client} type={type} projects={myProjects} inside={inside} pulled={pulled} onFail={onFail}
-      onMadeBig={async (title) => { setAdding(null); await refresh(); sh.say(`“${title}” made. Tap + Add a day inside it.`); }} />
-  );
-  const row = (s) => <ShootRow key={s.id} s={s} day={dayByShoot[s.id]} open={openId === s.id} onToggle={() => setOpenId(openId === s.id ? null : s.id)} onUpdate={sh.update} onRemove={sh.remove} onRelocate={sh.relocate} onPatched={sh.patch} onSay={sh.say} clock={clock} busy={busy} galleries={data.galleries} guides={data.guides} playbook={data.playbook} projects={myProjects} />;
+  const fail = (err) => (onFail ? onFail(err) : alert(err.message));
+  // A shoot with no page yet: make its page, then go in.
+  async function openShoot(sx) {
+    if (opening) return;
+    setOpening(sx.id);
+    try {
+      const res = await fetch("/api/days", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "day-for-shoot", shootId: sx.id }) });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j.error || "Couldn't open it");
+      window.location.href = `/portal/admin/clients/${j.clientId}/days/${j.id}`;
+    } catch (err) { setOpening(""); fail(err); }
+  }
+  // One list: no date yet first, then newest first.
+  const rows = [
+    ...mine.map((sx) => ({ key: "s" + sx.id, date: sx.date || "", name: sx.title, scope: scopeOf(sx.kind), href: dayByShoot[sx.id] ? dayHref(dayByShoot[sx.id]) : "", shoot: sx })),
+    ...loose.map((dd) => ({ key: "d" + dd.id, date: dd.date || "", name: dd.title, scope: "Business", href: dayHref(dd) })),
+    ...myProjects.map((pr) => ({ key: "p" + pr.id, date: "", when: "Many days", name: pr.title, scope: scopeOf(pr.kind), href: `/portal/admin/projects/${pr.id}` })),
+  ].sort((a, b) => (a.date === b.date ? 0 : !a.date ? -1 : !b.date ? 1 : a.date < b.date ? 1 : -1));
 
   return (
     <section className="cprof-card cprof-shoots">
-      <div className="cprof-cardhead"><h2>Projects{mine.length + loose.length > 0 && <em className="cprof-count">{mine.length + loose.length}</em>}</h2>
+      <div className="cprof-cardhead"><h2>Projects{data && rows.length > 0 && <em className="cprof-count">{rows.length}</em>}</h2>
         <span className="gcard-actions">
-          <button type="button" className="abtn" aria-expanded={Boolean(adding)} onClick={() => setAdding((v) => (v ? null : { inside: null }))} disabled={!data}>{adding ? "Close" : "+ New project"}</button>
+          <button type="button" className="abtn" aria-expanded={adding} onClick={() => setAdding((v) => !v)} disabled={!data}>{adding ? "Close" : "+ New project"}</button>
         </span>
       </div>
       {flash && <p className="clients-flash">{flash}</p>}
       {error && <p className="cform-error">{error}</p>}
       {days === null && <p className="sm-sqlhint">Shoot days (the scripts) aren&apos;t set up yet — run <code>supabase/shoot-days.sql</code> once in the Supabase SQL editor.</p>}
       {!data && !error && <p className="gcard-meta">Loading…</p>}
-      {data && adding && !adding.inside && form()}
-      {data && mine.length === 0 && loose.length === 0 && myProjects.length === 0 && !adding && (
-        <p className="gcard-meta">Nothing here yet. Tap + New project, pick what kind it is, and its scripts page opens.</p>
-      )}
-      {data && myProjects.map((p) => {
-        const list = inProject(p);
-        return (
-          <div key={p.id} className="shoot-proj">
-            <div className="shoot-projhead">
-              <span className="shoot-projname"><strong>📁 {p.title}</strong><em>{list.length} day{list.length === 1 ? "" : "s"} · {span(list)}</em></span>
-              <span className="shoot-projtools">
-                <ProjectColorDots value={p.color || ""} name={p.title} onPick={async (color) => {
-                  try {
-                    const res = await fetch("/api/admin/shoots", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "project-color", id: p.id, color }) });
-                    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Couldn't save the color");
-                    await refresh(); sh.say(color ? "Color saved. This project's shoots wear it on your calendar." : "Color taken off.");
-                  } catch (e) { sh.say(e.message); }
-                }} />
-                <button type="button" className="achip" aria-expanded={adding?.inside === p.id} onClick={() => setAdding((v) => (v?.inside === p.id ? null : { inside: p.id }))}>{adding?.inside === p.id ? "Close" : "+ Add a day"}</button>
-                <a className="achip" href={`/portal/admin/projects/${p.id}`}>Open project ↗</a>
-              </span>
-            </div>
-            {adding?.inside === p.id && form(p.id)}
-            {list.length ? <ul className="shoot-list">{list.map(row)}</ul> : adding?.inside === p.id ? null : <p className="gcard-meta shoot-projempty">No days in here yet. Tap + Add a day.</p>}
-          </div>
-        );
-      })}
-      {data && unfiled.length > 0 && (
-        <>
-          {myProjects.length > 0 && <span className="kick-sm shoot-unfiled">Not in a project</span>}
-          <ul className="shoot-list">{unfiled.map(row)}</ul>
-        </>
-      )}
-      {loose.length > 0 && (
-        <div className="shoot-loose">
-          <span className="kick-sm">Scripts not on the calendar yet</span>
-          <ul className="shoot-list">
-            {loose.map((dd) => (
-              <li key={dd.id} className="shoot shoot-dayonly">
-                <a className="shoot-row shoot-row-link" href={dayHref(dd)}>
-                  <span className="shoot-when"><strong>{dd.date ? fmtDate(dd.date) : "No date"}</strong><em>{dd.date ? (dd.start_time ? fmt12(dd.start_time) : "") : "set one on the day page"}</em></span>
-                  <span className="shoot-main"><strong>{dd.title}</strong><em>{dd.scripts} script{dd.scripts === 1 ? "" : "s"}{dd.scripts ? ` · ${dd.ready} ready` : ""} · {dd.status}</em>{dd.created_at && <em className="shoot-made">{fmtMade(dd.created_at)}</em>}</span>
-                  <span className="abtn shoot-daybtn">Open scripts →</span>
-                </a>
+      {data && adding && <NewProject client={client} type={type} pulled={pulled} onFail={onFail} />}
+      {data && rows.length === 0 && !adding && <p className="gcard-meta">Nothing here yet. Tap + New project.</p>}
+      {data && rows.length > 0 && (
+        <ul className="proj-list">
+          {rows.map((r) => {
+            const inner = (
+              <>
+                <span className="proj-when">{r.when || (r.date ? fmtDate(r.date) : "No date yet")}</span>
+                <strong className="proj-name">{r.name}</strong>
+                <span className={"proj-tag" + (r.scope === "Business" ? " is-business" : "")}>{r.scope}</span>
+                <span className="proj-go" aria-hidden="true">›</span>
+              </>
+            );
+            return (
+              <li key={r.key}>
+                {r.href
+                  ? <a className="proj-row" href={r.href}>{inner}</a>
+                  : <button type="button" className="proj-row" onClick={() => openShoot(r.shoot)} disabled={opening === r.shoot.id}>{inner}</button>}
               </li>
-            ))}
-          </ul>
-        </div>
+            );
+          })}
+        </ul>
       )}
     </section>
   );
@@ -507,36 +475,34 @@ export function ClientShoots({ client, type = "wedding", brief = null, days = []
 
 // The shoot's prep, times, notes and delivery, on its own — what the day page
 // shows under "Prep & details". Same rows, same saves, as the Shoots list.
-export function ShootPanel({ shootId }) {
+export function ShootPanel({ shootId, bare = false }) {
   const sh = useShoots();
   const { data, error, busy, flash, refresh, clock } = sh;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { refresh(); }, []);
   const s = (data?.shoots || []).find((x) => x.id === shootId);
   return (
-    <div className="shoot-panel">
+    <div className={"shoot-panel" + (bare ? " is-bare" : "")}>
       {flash && <p className="clients-flash">{flash}</p>}
       {error && <p className="cform-error">{error}</p>}
       {!data && !error && <p className="gcard-meta">Loading prep…</p>}
       {data && !s && <p className="gcard-meta">This day isn&rsquo;t on the Shoots calendar any more, so there are no prep lists for it.</p>}
-      {s && <ul className="shoot-list"><ShootRow embedded s={s} open onToggle={() => {}} onUpdate={sh.update} onRemove={sh.remove} onRelocate={sh.relocate} onPatched={sh.patch} onSay={sh.say} clock={clock} busy={busy} galleries={data.galleries} guides={data.guides} playbook={data.playbook} /></ul>}
+      {s && <ul className="shoot-list"><ShootRow embedded bare={bare} s={s} open onToggle={() => {}} onUpdate={sh.update} onRemove={sh.remove} onRelocate={sh.relocate} onPatched={sh.patch} onSay={sh.say} clock={clock} busy={busy} galleries={data.galleries} guides={data.guides} playbook={data.playbook} /></ul>}
     </div>
   );
 }
 
-// The one "+ New project" form (see PROJECT_KINDS). One day → makes the shoot
-// (with the prep lists for its kind, and the client's brief pulled in) and its
-// scripts page together, then opens the scripts. Many days → makes the big
-// project, and its days get added inside it.
-function NewProject({ client: c, type, projects = [], inside = null, pulled = null, onMadeBig, onFail }) {
-  const [kindId, setKindId] = useState(FIRST_KIND[type] || "content");
-  const [size, setSize] = useState("one");
+// The "+ New project" form: Business or Personal, a name, a date. It makes
+// the shoot (with the client's brief pulled in) and its page together, then
+// opens the page. Personal uses the client's own type (wedding, engagement,
+// family) to pick which starter flow and poses come from the playbook.
+function NewProject({ client: c, type, pulled = null, onFail }) {
+  const personalKind = FLOW_ONLY_KINDS.includes(type) ? type : "family";
+  const [scope, setScope] = useState(type === "business" ? "business" : "personal");
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
-  const k = PROJECT_KINDS.find((x) => x.id === kindId) || PROJECT_KINDS[0];
-  const parent = inside ? projects.find((p) => p.id === inside) : null;
-  const one = Boolean(inside) || size === "one";
-  const scripted = needsScripts(k.kind); // weddings and portraits are a flow and poses, no scripts
+  const kind = scope === "business" ? "business" : personalKind;
+  const fallback = scope === "business" ? "Content Day" : PERSONAL_NAME[personalKind];
   const post = async (url, body) => {
     const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const j = await res.json().catch(() => ({}));
@@ -546,52 +512,26 @@ function NewProject({ client: c, type, projects = [], inside = null, pulled = nu
   async function submit(e) {
     e.preventDefault();
     if (busy) return;
-    const f = Object.fromEntries(new FormData(e.currentTarget).entries());
-    const name = title.trim() || k.label;
+    const date = String(new FormData(e.currentTarget).get("date") || "");
+    const name = title.trim() || fallback;
+    const where = pulled?.address || "";
     setBusy(true);
     try {
-      if (!one) {
-        await post("/api/admin/projects", { action: "project-create", title: name, kind: k.kind, client_id: c.id, client_name: c.name || "", client_email: c.email || "" });
-        setBusy(false);
-        await onMadeBig?.(name);
-        return;
-      }
-      const projectId = inside || f.project_id || null;
-      const { shoot } = await post("/api/admin/shoots", { action: "create", title: name, kind: k.kind, client_name: c.name || "", client_email: c.email || "", client_phone: c.phone || "", date: f.date || "", start_time: f.start_time || "", address: f.location || "", notes: pulled?.notes || "", brief_shots: pulled?.shots || [], ...(projectId ? { project_id: projectId } : {}) });
-      const day = await post("/api/days", { action: "day-create", clientId: c.id, title: name, date: f.date || "", start_time: f.start_time || "", end_time: f.end_time || "", location: f.location || "", shootId: shoot.id });
-      window.location.href = `/portal/admin/clients/${c.id}/days/${day.id}${scripted ? "" : "#prep"}`;
+      const { shoot } = await post("/api/admin/shoots", { action: "create", title: name, kind, client_name: c.name || "", client_email: c.email || "", client_phone: c.phone || "", date, address: where, notes: pulled?.notes || "", brief_shots: pulled?.shots || [] });
+      const day = await post("/api/days", { action: "day-create", clientId: c.id, title: name, date, location: where, shootId: shoot.id });
+      window.location.href = `/portal/admin/clients/${c.id}/days/${day.id}`;
     } catch (err) { setBusy(false); if (onFail) onFail(err); else alert(err.message); }
   }
   return (
     <form className="shoot-new proj-new" onSubmit={submit}>
-      {parent && <p className="proj-new-in wide">A new day inside <strong>📁 {parent.title}</strong></p>}
       <fieldset>
-        <legend>{parent ? "What kind of day?" : "What kind of project?"}</legend>
-        {PROJECT_KINDS.map((x) => <button key={x.id} type="button" aria-pressed={kindId === x.id} className={"ifilter" + (kindId === x.id ? " is-on" : "")} onClick={() => setKindId(x.id)}>{x.label}</button>)}
+        <legend>What is it?</legend>
+        <button type="button" aria-pressed={scope === "business"} className="proj-size" onClick={() => setScope("business")}><strong>Business</strong><em>Gets scripts</em></button>
+        <button type="button" aria-pressed={scope === "personal"} className="proj-size" onClick={() => setScope("personal")}><strong>Personal</strong><em>Gets flow and poses</em></button>
       </fieldset>
-      <p className="proj-new-what wide">{scripted ? <><strong>Gets scripts.</strong> You write what gets filmed.</> : <><strong>No scripts.</strong> Just the flow of the day and the poses.</>}</p>
-      {!inside && (
-        <fieldset>
-          <legend>How big?</legend>
-          <button type="button" aria-pressed={size === "one"} className="proj-size" onClick={() => setSize("one")}><strong>Small: one day</strong><em>{scripted ? "One shoot, with its scripts." : "One shoot, with its flow and poses."}</em></button>
-          <button type="button" aria-pressed={size === "many"} className="proj-size" onClick={() => setSize("many")}><strong>Big: many days</strong><em>You add each shoot day inside it.</em></button>
-        </fieldset>
-      )}
-      <label className={one ? "" : "wide"}>Name<input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={k.label} maxLength={120} /></label>
-      {one && (
-        <>
-          <label>Date<input type="date" name="date" /></label>
-          <label className="proj-new-times">Start and end<span><input type="time" name="start_time" defaultValue="09:00" aria-label="Start" /><input type="time" name="end_time" defaultValue="15:00" aria-label="End" /></span></label>
-          <label className="wide">Where<AddressInput name="location" defaultValue={pulled?.address || ""} placeholder="Type the place: their shop, the church…" /></label>
-          {!inside && projects.length > 0 && (
-            <label className="wide">Goes inside a big project?
-              <select name="project_id" defaultValue=""><option value="">No, it stands alone</option>{projects.map((p) => <option key={p.id} value={p.id}>📁 {p.title}</option>)}</select>
-            </label>
-          )}
-        </>
-      )}
-      <p className="gcard-meta wide">{one ? "No date yet is fine. With a date it goes on your calendar." : "Makes the big project. Then tap + Add a day inside it for each shoot day."}</p>
-      <button type="submit" className="abtn" disabled={busy}>{busy ? "Making…" : !one ? "Make big project" : scripted ? "Create and open scripts →" : "Create and open flow & poses →"}</button>
+      <label className="proj-new-name">Name<input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={fallback} maxLength={120} /></label>
+      <label>Date<input type="date" name="date" /></label>
+      <button type="submit" className="abtn" disabled={busy}>{busy ? "Making…" : "Create"}</button>
     </form>
   );
 }
@@ -742,7 +682,7 @@ function NewShoot({ leads, guides, busy, onCreate, prefill = null, compact = fal
 
 const NO_CLOCK = { ready: false, deliver: () => {} };
 const SAVE_LABEL = { saving: "Saving…", saved: "Saved ✓", retrying: "No signal — still trying. Your ticks are safe.", failed: "Couldn't save." };
-export function ShootRow({ s, day = null, clientId = null, open, onToggle, onUpdate, onRemove, onRelocate, onPatched, onSay, clock = NO_CLOCK, busy, galleries, guides, playbook = [], projects = null, embedded = false }) {
+export function ShootRow({ s, day = null, clientId = null, open, onToggle, onUpdate, onRemove, onRelocate, onPatched, onSay, clock = NO_CLOCK, busy, galleries, guides, playbook = [], projects = null, embedded = false, bare = false }) {
   const t = useMemo(() => timing(s), [s]);
   const n = daysOut(s.date);
   const d = deliveryState(s);
@@ -976,12 +916,13 @@ export function ShootRow({ s, day = null, clientId = null, open, onToggle, onUpd
               </span>
             </div>
             <div className="shoot-cols shoot-accordion">
-              {groups.map((g) => (
-                <PrepList key={g} title={GROUP_LABEL[g]} group={g} kind={s.kind} items={items.filter((c) => c.group === g)} lists={playbook.filter((l) => l.section === g)} collapsed={openList !== g} onOpen={() => setOpenList(openList === g ? "" : g)} onToggle={toggleItem} onAdd={addItem} onRemove={removeItem} onRename={renameItem} onLoad={loadList} onClear={clearGroup} onSave={saveToPlaybook} onTime={setTime} />
+              {/* Bare-bones (2026-11-30): just Flow of the day and Poses, both open. */}
+              {(bare ? groups.filter((g) => g === "flow" || g === "poses") : groups).map((g) => (
+                <PrepList key={g} title={GROUP_LABEL[g]} group={g} kind={s.kind} items={items.filter((c) => c.group === g)} lists={playbook.filter((l) => l.section === g)} collapsed={!bare && openList !== g} onOpen={bare ? undefined : () => setOpenList(openList === g ? "" : g)} onToggle={toggleItem} onAdd={addItem} onRemove={removeItem} onRename={renameItem} onLoad={loadList} onClear={clearGroup} onSave={saveToPlaybook} onTime={setTime} />
               ))}
             </div>
           </div>
-          <section>
+          <section className="shoot-notes-sec">
             <div className="shoot-sec-head"><span className="kick-sm">Notes</span>{notes !== s.notes && <em className="gcard-meta">saves when you tap away</em>}</div>
             <textarea className="shoot-notes" rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} onBlur={saveNotes} placeholder="Must-have shots, who's who, parking, the thing they said on the phone…" />
           </section>

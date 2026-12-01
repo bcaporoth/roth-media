@@ -183,11 +183,6 @@ export default function ClientProfile({ initial, emailReady }) {
       {tab === "shoots" && (
         <div className="cprof-tabbody">
           <ClientShoots client={c} type={type} brief={brief} days={d.days} onFail={fail} />
-          <div className="cprof-type">
-            <span className="kick-sm" id="cprof-type-label">Questions to use</span>
-            {TYPES.map((t) => <button key={t.id} type="button" aria-pressed={type === t.id} aria-describedby="cprof-type-hint" className={"ifilter" + (type === t.id ? " is-on" : "")} onClick={() => setType(t.id)}>{t.label}</button>)}
-            <p className="sm-typehint" id="cprof-type-hint" title="Not a saved setting — it starts on whatever their last intake, call sheet or shoot was.">For the intake link, new call sheets and new shoots.</p>
-          </div>
         </div>
       )}
 
@@ -323,6 +318,11 @@ export default function ClientProfile({ initial, emailReady }) {
       {tab === "settings" && (
         <div className="cprof-tabbody">
           <AddressBook list={d.addresses || []} copy={copy} clientId={c.id} onFail={fail} onChange={(addresses) => setD((x) => ({ ...x, addresses }))} />
+          <div className="cprof-type">
+            <span className="kick-sm" id="cprof-type-label">Questions to use</span>
+            {TYPES.map((t) => <button key={t.id} type="button" aria-pressed={type === t.id} aria-describedby="cprof-type-hint" className={"ifilter" + (type === t.id ? " is-on" : "")} onClick={() => setType(t.id)}>{t.label}</button>)}
+            <p className="sm-typehint" id="cprof-type-hint" title="Not a saved setting — it starts on whatever their last intake, call sheet or shoot was.">For the intake link, new call sheets and new shoots.</p>
+          </div>
         </div>
       )}
       {tab === "settings" && (

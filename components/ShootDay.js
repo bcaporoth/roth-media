@@ -67,6 +67,16 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
   // scripts written keeps them. Every other kind opens on Scripts.
   const flowOnly = role === "brandon" && Boolean(initial.shoot_id) && Boolean(initial.shoot_kind) && !needsScripts(initial.shoot_kind) && !(initial.scripts || []).length;
   const [pane, setPane] = useState(() => (flowOnly ? "prep" : "scripts"));
+  // Bare-bones (2026-11-30, Brandon: "we just have to bare-bones start… right
+  // now it just feels like it's blown out"). For Brandon a project page is a
+  // name, a date and one list: scripts, or flow and poses. "Show all tools"
+  // brings the whole page back (kept on this device); nothing was deleted.
+  const [full, setFull] = useState(false);
+  useEffect(() => { try { if (window.localStorage.getItem("rm_day_full_v1") === "1") setFull(true); } catch {} }, []);
+  const bare = role === "brandon" && !full;
+  const toggleFull = () => { const next = !full; setFull(next); try { window.localStorage.setItem("rm_day_full_v1", next ? "1" : "0"); } catch {} };
+  const view = bare ? (flowOnly ? "prep" : "scripts") : pane; // no tabs on the bare page
+  const projTag = initial.shoot_kind && !needsScripts(initial.shoot_kind) ? "Personal" : "Business";
   useEffect(() => { if (typeof window !== "undefined" && window.location.hash === "#prep") setPane("prep"); }, []);
   const [allKinds, setAllKinds] = useState(false);
   const [filming, setFilming] = useState(null); // index into the running order, or null
@@ -268,7 +278,7 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
   );
 
   return (
-    <div className="sday">
+    <div className={"sday" + (bare ? " is-bare" : "")}>
       <div className="sday-top">
         <a className="achip" href={backHref}>← {backLabel}</a>
         {writing && <span className="sday-flash sday-writing" role="status" aria-live="polite">⏳ {writing}</span>}
@@ -276,7 +286,7 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
         {error && <span className="cform-error" role="alert">{error}</span>}
       </div>
 
-      <DayHeader day={day} role={me} onSaved={(patch) => setDay((d) => ({ ...d, ...patch }))} onError={fail} total={total} ready={ready} count={scripts.length} lite={lite || flowOnly} />
+      <DayHeader day={day} role={me} onSaved={(patch) => setDay((d) => ({ ...d, ...patch }))} onError={fail} total={total} ready={ready} count={scripts.length} lite={lite || flowOnly} bare={bare} tag={projTag} />
       {/* The itinerary, for the client: Brandon's "Flow of the day" list, once the day is locked in. */}
       {me === "client" && (day.flow || []).length > 0 && (
         <section className="sday-flow" aria-label="Flow of the day">
@@ -286,17 +296,15 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
       )}
       {me === "client" && !lite && <QuickTips scripts={scripts} client={day.client} />}
 
-      {me === "brandon" && day.shoot_id && !flowOnly && (
+      {me === "brandon" && day.shoot_id && !flowOnly && !bare && (
         <div className="pbook-kinds cprof-tabs sday-panes" role="tablist" aria-label="This day">
           <button type="button" role="tab" aria-selected={pane === "scripts"} className={"ifilter" + (pane === "scripts" ? " is-on" : "")} onClick={() => setPane("scripts")}>Scripts{scripts.length ? <em className="ifilter-n"> {scripts.length}</em> : null}</button>
           <button type="button" role="tab" aria-selected={pane === "prep"} className={"ifilter" + (pane === "prep" ? " is-on" : "")} onClick={() => setPane("prep")}>Prep &amp; details</button>
         </div>
       )}
-      {me === "brandon" && day.shoot_id && pane === "prep" && <ShootPanel shootId={day.shoot_id} />}
-      {/* No Scripts tab on a flow-and-pose day, so its Delete lives here. */}
-      {flowOnly && <div className="sday-tools sday-more">{deleteDayTools}</div>}
+      {me === "brandon" && day.shoot_id && view === "prep" && <ShootPanel shootId={day.shoot_id} bare={bare} />}
 
-      <div className={"sday-scripts" + ((pane === "prep" && me === "brandon" && day.shoot_id) || lite ? " is-hidden" : "")}>
+      <div className={"sday-scripts" + ((view === "prep" && me === "brandon" && day.shoot_id) || lite ? " is-hidden" : "")}>
       <div className="sday-tools">
         {scripts.length > 0 && <button type="button" className="abtn" onClick={() => setFilming(0)}>{me === "brandon" ? "▶ Film mode" : "▶ Read them one by one"}</button>}
         {me === "brandon" && <button type="button" className={"achip" + (tool === "send" ? " is-on" : "")} onClick={() => setTool(tool === "send" ? "" : "send")} disabled={!scripts.length}>✉ Send to {day.client?.name?.split(" ")[0] || "client"}</button>}
@@ -318,9 +326,9 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
           <p className="gcard-meta">Claude is writing. Each card takes about half a minute. Keep this page open.</p>
         </div>
       )}
-      {tool === "plan" && <PlanDayBox aiReady={aiReady} busy={busy} onGo={planDay} onCancel={() => setTool("")} existing={scripts.length} />}
-      {tool === "import" && <ImportBox dayId={day.id} busy={busy} onGo={importPlan} onCancel={() => setTool("")} onError={fail} />}
-      {tool === "send" && <SendBox day={day} emailReady={emailReady} busy={busy} onGo={sendDay} onCancel={() => setTool("")} />}
+      {!bare && tool === "plan" && <PlanDayBox aiReady={aiReady} busy={busy} onGo={planDay} onCancel={() => setTool("")} existing={scripts.length} />}
+      {!bare && tool === "import" && <ImportBox dayId={day.id} busy={busy} onGo={importPlan} onCancel={() => setTool("")} onError={fail} />}
+      {!bare && tool === "send" && <SendBox day={day} emailReady={emailReady} busy={busy} onGo={sendDay} onCancel={() => setTool("")} />}
       {filming !== null && order[filming] && (
         <FilmMode
           order={order}
@@ -356,12 +364,12 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
 
       <section className="sday-order">
         <div className="sday-sechead">
-          <h2>Running order</h2>
+          <h2>{bare ? "Scripts" : "Running order"}</h2>
           {scripts.length === 0 && <span className="gcard-meta">Nothing yet</span>}
         </div>
         {scripts.length === 0 && (
           <p className="sday-empty">
-            {me === "brandon" ? "Nothing here yet. Tell Claude what to film (above) and it makes one card for each reel. Or add a T-chart yourself below." : "Nothing here yet. Brandon adds the cards, and you will see them here."}
+            {bare ? "No scripts yet. Add the first one below." : me === "brandon" ? "Nothing here yet. Tell Claude what to film (above) and it makes one card for each reel. Or add a T-chart yourself below." : "Nothing here yet. Brandon adds the cards, and you will see them here."}
           </p>
         )}
         <ol className="sday-list">
@@ -393,16 +401,23 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
 
         {/* Only T-charts from here on (2026-11-08); the style is picked inside it. */}
         {me === "brandon" && <div className="sday-add">
-          <button type="button" className="abtn" onClick={() => addScript("tchart")}>+ Add a T-chart</button>
-          {<button type="button" className={"abtn" + (tool === "template" ? " is-on" : "")} aria-expanded={tool === "template"} onClick={() => setTool(tool === "template" ? "" : "template")}>+ Use a shot list</button>}
+          <button type="button" className="abtn" onClick={() => addScript("tchart")}>{bare ? "+ Add a script" : "+ Add a T-chart"}</button>
+          {!bare && <button type="button" className={"abtn" + (tool === "template" ? " is-on" : "")} aria-expanded={tool === "template"} onClick={() => setTool(tool === "template" ? "" : "template")}>+ Use a shot list</button>}
           {addError && <p className="cform-error" role="alert" style={{ width: "100%", margin: 0 }}>{addError}</p>}
         </div>}
         {tool === "template" && <ShotTemplatePicker busy={busy} onPick={addTemplate} onCancel={() => setTool("")} />}
 
         {/* The whole day as one tickable list, grouped by what the camera is on. */}
-        {me === "brandon" && <ShotList scripts={order} onTick={tickShot} onOpenCard={jumpToShot} />}
+        {me === "brandon" && !bare && <ShotList scripts={order} onTick={tickShot} onOpenCard={jumpToShot} />}
       </section>
       </div>
+      {/* The way back to everything, and Delete where the bare page has no More menu. */}
+      {me === "brandon" && (
+        <div className="sday-tools sday-more sday-foot">
+          <button type="button" className="achip" onClick={toggleFull}>{full ? "Back to the simple page" : "Show all tools"}</button>
+          {(bare || flowOnly) && deleteDayTools}
+        </div>
+      )}
     </div>
   );
 }
@@ -448,7 +463,7 @@ function QuickTips({ scripts, client, compact = false }) {
   );
 }
 
-function DayHeader({ day, role, onSaved, onError, total, ready, count, lite = false }) {
+function DayHeader({ day, role, onSaved, onError, total, ready, count, lite = false, bare = false, tag = "" }) {
   const [edit, setEdit] = useState(false);
   const [notes, setNotes] = useState(day.notes || "");
   const [busy, setBusy] = useState(false);
@@ -486,15 +501,17 @@ function DayHeader({ day, role, onSaved, onError, total, ready, count, lite = fa
         <>
           <div className="sday-headtop">
             <div>
-              <p className="cx-kick sday-kick">{day.client?.name || "Shoot day"} · <span className={`itag is-${day.status}`}>{DAY_STATUS_LABEL[day.status]}</span></p>
+              {bare
+                ? <p className="sday-kick"><span className={"proj-tag" + (tag === "Business" ? " is-business" : "")}>{tag}</span></p>
+                : <p className="cx-kick sday-kick">{day.client?.name || "Shoot day"} · <span className={`itag is-${day.status}`}>{DAY_STATUS_LABEL[day.status]}</span></p>}
               <h1 className="sday-title">{day.title}</h1>
               <p className="sday-when">
                 {day.date ? dateLong(day.date) : <em>Date to be set</em>}
-                {day.start_time && ` · ${fmt12(day.start_time)}${day.end_time ? ` – ${fmt12(day.end_time)}` : ""}`}
-                {day.location && ` · ${day.location}`}
+                {!bare && day.start_time && ` · ${fmt12(day.start_time)}${day.end_time ? ` – ${fmt12(day.end_time)}` : ""}`}
+                {!bare && day.location && ` · ${day.location}`}
               </p>
             </div>
-            {role === "brandon" && <button type="button" className="achip" onClick={() => setEdit(true)}>Edit day</button>}
+            {role === "brandon" && <button type="button" className="achip" onClick={() => setEdit(true)}>{bare ? "Edit" : "Edit day"}</button>}
           </div>
           {role === "brandon" && (day.location || day.client?.phone) && (
             <div className="sday-basics">
