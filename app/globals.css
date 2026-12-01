@@ -6064,7 +6064,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .cprof-toggle, .shoot-row { position: relative; cursor: pointer; }
 .cprof-toggle { display: flex; align-items: center; gap: 0.7rem; width: 100%; text-align: left; background: var(--bone, rgba(0,0,0,0.04)); border: 1px solid var(--line); border-radius: 12px; padding: 0.65rem 0.8rem 0.65rem 0.7rem; font: inherit; font-weight: 600; color: inherit; transition: background 0.15s, border-color 0.15s, transform 0.15s; }
 .cprof-toggle-text { flex: 1 1 auto; min-width: 0; }
-.cprof-toggle::before, .shoot-row::before { content: "▸"; flex: none; width: 1.6rem; height: 1.6rem; display: inline-grid; place-items: center; border-radius: 50%; background-color: var(--ink); color: var(--bone, #f4efe6); font-size: 0.8rem; line-height: 1; transition: transform 0.15s; }
+.cprof-toggle::before, .shoot-row::before { content: ""; flex: none; width: 1.6rem; height: 1.6rem; display: inline-grid; place-items: center; border-radius: 50%; background-color: var(--ink); color: var(--bone, #f4efe6); font-size: 0.8rem; line-height: 1; transition: transform 0.15s; }
 .cprof-toggle::after, .shoot-row::after { content: "Open"; flex: none; margin-left: auto; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
 .cprof-toggle[aria-expanded="true"]::before, .shoot-row[aria-expanded="true"]::before { transform: rotate(90deg); background-color: var(--clay); }
 .cprof-toggle[aria-expanded="true"]::after, .shoot-row[aria-expanded="true"]::after { content: "Close"; }
@@ -6079,9 +6079,10 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
    not symmetrical"). A "\25B8" letter never sits dead centre in its circle. This
    triangle's centre of weight is the circle's centre, so it stays put when it
    turns to point down. Light arrow on a dark or orange circle, dark on a light one. */
-.cprof-toggle::before { content: ""; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 8.5 16 12l-6 3.5z' fill='%23fff' stroke='%23fff' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: center; background-size: 100% 100%; }
-.is-dark .cprof-toggle::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 8.5 16 12l-6 3.5z' fill='%230f0f10' stroke='%230f0f10' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E"); }
-.is-dark .cprof-toggle[aria-expanded="true"]::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 8.5 16 12l-6 3.5z' fill='%23fff' stroke='%23fff' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.cprof-toggle::before, .shoot-row::before { content: ""; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 8.5 16 12l-6 3.5z' fill='%23fff' stroke='%23fff' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: center; background-size: 100% 100%; }
+.is-dark .cprof-toggle::before, .is-dark .shoot-row::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 8.5 16 12l-6 3.5z' fill='%230f0f10' stroke='%230f0f10' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.is-dark .cprof-toggle[aria-expanded="true"]::before, .is-dark .shoot-row[aria-expanded="true"]::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 8.5 16 12l-6 3.5z' fill='%23fff' stroke='%23fff' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+/* A link row has no arrow button (.shoot-row-link, further down, sets content: none). */
 .is-dark .shoot-row:hover { background: rgba(255,255,255,0.05); }
 .cprof-answers + .cprof-answers, .callsheet + .callsheet { margin-top: 0.4rem; }
 
@@ -6817,7 +6818,10 @@ body:not(:has(.admin-shell, .sprint-page, .bprint)) { font-weight: 400; }
 .sday-row { position: relative; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 .sday-row.is-open { border-color: var(--clay); }
 .sday-rowbtn { width: 100%; display: grid; grid-template-columns: auto 5.2rem 1fr auto; gap: 0.7rem; align-items: center; padding: 0.75rem 0.9rem; padding-right: 6.2rem; background: none; border: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; border-radius: 14px; }
-.sday-rowbtn::before { content: "▸"; width: 1.5rem; height: 1.5rem; display: inline-grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--bone, #f4efe6); font-size: 0.75rem; transition: transform 0.15s; }
+/* The arrow is cut out of the circle (2026-12-01, same fix as .cprof-toggle: a typed
+   "\25B8" never sat centred). This row shows in every theme, so the cut-out shows the
+   row behind it and there is no arrow colour to get wrong. */
+.sday-rowbtn::before { content: ""; width: 1.5rem; height: 1.5rem; display: inline-grid; place-items: center; border-radius: 50%; background: var(--ink); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M0 0h24v24H0z M9.2 15.5V8.5A.8.8 0 0 1 10.403 7.809L16.403 11.309A.8.8 0 0 1 16.403 12.691L10.403 16.191A.8.8 0 0 1 9.2 15.5z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M0 0h24v24H0z M9.2 15.5V8.5A.8.8 0 0 1 10.403 7.809L16.403 11.309A.8.8 0 0 1 16.403 12.691L10.403 16.191A.8.8 0 0 1 9.2 15.5z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; transition: transform 0.15s; }
 .sday-rowbtn[aria-expanded="true"]::before { transform: rotate(90deg); background: var(--clay); }
 .sday-rowbtn:hover { background: var(--surface-2); }
 .sday-at { font-family: var(--font-display), "Syne", sans-serif; font-weight: 600; font-size: 0.95rem; white-space: nowrap; }
@@ -7645,8 +7649,8 @@ a.terms-how:hover { color: var(--fg, #f4f4f2); }
 /* One page per day (2026-11-16): Scripts | Prep & details on the day page. */
 .shoot-row-go { text-decoration: none; }
 .shoot-row-go::after, .cprof .shoot-row-go::after { content: "Open day →"; white-space: nowrap; }
-.shoot-row-go::before { background: var(--clay); color: #fff; }
-.is-dark .shoot-row-go::before { background: var(--clay); color: #fff; }
+/* background-color, not background: the shorthand would wipe the drawn arrow. */
+.shoot-row-go::before, .is-dark .shoot-row-go::before { background-color: var(--clay); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 8.5 16 12l-6 3.5z' fill='%23fff' stroke='%23fff' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E"); color: #fff; }
 
 /* ── Command Center colours = the logo (2026-11-30, Brandon: "Make sure that all
    my colors match the colors that I now use with my new logo"). The accent is
@@ -7674,7 +7678,7 @@ body:has(.admin-shell) .portal-appbar .brand-chip { background: transparent; pad
 .cprof-shoots .shoot-main strong { font-size: 1.05rem; }
 .cprof-shoots .shoot-row .itag { justify-self: start; }
 /* The arrow: logo orange with a charcoal mark, on every row (old days too). */
-.cprof-shoots .shoot-row::before, .cprof-shoots .shoot-row-link::before { content: "▸"; background: var(--clay); color: #0f0f10; }
+.cprof-shoots .shoot-row::before, .cprof-shoots .shoot-row-link::before { content: ""; background: var(--clay) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 8.5 16 12l-6 3.5z' fill='%230f0f10' stroke='%230f0f10' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; color: #0f0f10; }
 /* "Open day →" and "Open scripts →" are the same quiet pill; the row lights it up. */
 .cprof-shoots .shoot-daybtn { padding: 0.45rem 0.95rem; border: 1.5px solid var(--ink); border-radius: 999px; background: transparent; color: var(--ink); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; box-shadow: none; transition: background 0.18s, border-color 0.18s, color 0.18s; }
 .cprof-shoots .shoot-row::after { transition: background 0.18s, border-color 0.18s, color 0.18s; }
