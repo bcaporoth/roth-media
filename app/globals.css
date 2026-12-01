@@ -6064,17 +6064,24 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .cprof-toggle, .shoot-row { position: relative; cursor: pointer; }
 .cprof-toggle { display: flex; align-items: center; gap: 0.7rem; width: 100%; text-align: left; background: var(--bone, rgba(0,0,0,0.04)); border: 1px solid var(--line); border-radius: 12px; padding: 0.65rem 0.8rem 0.65rem 0.7rem; font: inherit; font-weight: 600; color: inherit; transition: background 0.15s, border-color 0.15s, transform 0.15s; }
 .cprof-toggle-text { flex: 1 1 auto; min-width: 0; }
-.cprof-toggle::before, .shoot-row::before { content: "▸"; flex: none; width: 1.6rem; height: 1.6rem; display: inline-grid; place-items: center; border-radius: 50%; background: var(--ink); color: var(--bone, #f4efe6); font-size: 0.8rem; line-height: 1; transition: transform 0.15s; }
+.cprof-toggle::before, .shoot-row::before { content: "▸"; flex: none; width: 1.6rem; height: 1.6rem; display: inline-grid; place-items: center; border-radius: 50%; background-color: var(--ink); color: var(--bone, #f4efe6); font-size: 0.8rem; line-height: 1; transition: transform 0.15s; }
 .cprof-toggle::after, .shoot-row::after { content: "Open"; flex: none; margin-left: auto; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
-.cprof-toggle[aria-expanded="true"]::before, .shoot-row[aria-expanded="true"]::before { transform: rotate(90deg); background: var(--clay); }
+.cprof-toggle[aria-expanded="true"]::before, .shoot-row[aria-expanded="true"]::before { transform: rotate(90deg); background-color: var(--clay); }
 .cprof-toggle[aria-expanded="true"]::after, .shoot-row[aria-expanded="true"]::after { content: "Close"; }
 .cprof-toggle[aria-expanded="true"] { border-color: var(--clay); background: transparent; }
 .cprof-toggle:hover, .shoot-row:hover { border-color: var(--clay); transform: translateY(-1px); }
 .shoot-row:hover { background: var(--bone, rgba(0,0,0,0.04)); }
 .cprof-toggle:focus-visible, .shoot-row:focus-visible { outline: 2px solid var(--clay); outline-offset: 2px; }
 .is-dark .cprof-toggle { background: rgba(255,255,255,0.05); }
-.is-dark .cprof-toggle[aria-expanded="true"]::before, .is-dark .shoot-row[aria-expanded="true"]::before { background: var(--clay); color: #fff; }
+.is-dark .cprof-toggle[aria-expanded="true"]::before, .is-dark .shoot-row[aria-expanded="true"]::before { background-color: var(--clay); color: #fff; }
 .is-dark .cprof-toggle[aria-expanded="true"] { background: transparent; }
+/* The arrow in the round button is drawn, not typed (2026-12-01, Brandon: "it's
+   not symmetrical"). A "\25B8" letter never sits dead centre in its circle. This
+   triangle's centre of weight is the circle's centre, so it stays put when it
+   turns to point down. Light arrow on a dark or orange circle, dark on a light one. */
+.cprof-toggle::before { content: ""; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 8.5 16 12l-6 3.5z' fill='%23fff' stroke='%23fff' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: center; background-size: 100% 100%; }
+.is-dark .cprof-toggle::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 8.5 16 12l-6 3.5z' fill='%230f0f10' stroke='%230f0f10' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.is-dark .cprof-toggle[aria-expanded="true"]::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 8.5 16 12l-6 3.5z' fill='%23fff' stroke='%23fff' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 .is-dark .shoot-row:hover { background: rgba(255,255,255,0.05); }
 .cprof-answers + .cprof-answers, .callsheet + .callsheet { margin-top: 0.4rem; }
 
