@@ -5624,7 +5624,7 @@ button.tcs-x:hover, button.tcs-x:focus-visible { color: #ff8a80; }
 .tcs-edge { display: grid; gap: 0.3rem; margin: 0 2.7rem 0 3.7rem; }
 .tcs-edge > span { font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-soft); }
 /* The Said box: real bold and underline while typing (ScriptCards.js RichLine). Same look as the other boxes. */
-.tcs-rich { min-height: 2.9rem; padding: 0.6rem 0.75rem; border: 1.5px solid var(--sday-fieldline, rgba(128, 118, 100, 0.55)); border-radius: 10px; background: var(--sday-fieldbg, rgba(255, 255, 255, 0.07)); color: var(--sday-fieldink, var(--ink)); font-size: 1rem; font-weight: 400; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
+.tcs-rich { min-height: 2.9rem; padding: 0.6rem 0.75rem; border: 1.5px solid var(--sday-fieldline, rgba(128, 118, 100, 0.55)); border-radius: 10px; background: var(--sday-fieldbg, rgba(255, 255, 255, 0.07)); color: var(--sday-fieldink, var(--ink)); font-size: 1rem; font-weight: 500; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; } /* 500 = the same weight as the box beside it; bold is 800 */
 .tcs-rich:focus { outline: none; border-color: var(--clay); box-shadow: 0 0 0 3px color-mix(in srgb, var(--clay) 25%, transparent); }
 .tcs-rich b, .tcs-rich strong { font-weight: 800; }
 .tcs-rich u { text-decoration-thickness: 2px; text-underline-offset: 3px; }
@@ -7589,6 +7589,12 @@ a.terms-how:hover { color: var(--fg, #f4f4f2); }
    still wins (StudioShell sets it inline). */
 .admin-shell { --clay: #f57920; --clay-soft: #ff9d57; --tint: rgba(245, 121, 32, 0.08); --tint-line: rgba(245, 121, 32, 0.4); }
 .admin-shell.is-dark { --tint: rgba(255, 255, 255, 0.06); } /* an orange wash on charcoal reads brown */
+/* The Command Center's top bar sits OUTSIDE .admin-shell, so it missed the change above (2026-11-30,
+   Brandon: "somethings off i think its my logo and the text"). Two things were off up there: the R sat
+   in a dark brown box (#221f1a), and the active word was the old salmon clay. Now the R sits straight
+   on the bar, and the accent is the logo orange. */
+body:has(.admin-shell) .portal-appbar { --clay: #f57920; --clay-soft: #f57920; background: rgba(12, 12, 13, 0.82); } /* same neutral charcoal on a phone as on a desktop (it was brown #221f1a under 800px) */
+body:has(.admin-shell) .portal-appbar .brand-chip { background: transparent; padding: 0; border-radius: 0; }
 
 /* ── Client page panels (2026-11-30, Brandon: "Make these panels look cooler").
    Charcoal cards with a soft top light; each project is one clean row:
