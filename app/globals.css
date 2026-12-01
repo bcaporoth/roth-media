@@ -5624,9 +5624,14 @@ button.tcs-x:hover, button.tcs-x:focus-visible { color: #ff8a80; }
 .tcs-edge { display: grid; gap: 0.3rem; margin: 0 2.7rem 0 3.7rem; }
 .tcs-edge > span { font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-soft); }
 /* The Said box: real bold and underline while typing (ScriptCards.js RichLine). Same look as the other boxes. */
-.tcs-rich { min-height: 2.9rem; padding: 0.6rem 0.75rem; border: 1.5px solid var(--sday-fieldline, rgba(128, 118, 100, 0.55)); border-radius: 10px; background: var(--sday-fieldbg, rgba(255, 255, 255, 0.07)); color: var(--sday-fieldink, var(--ink)); font-size: 1rem; font-weight: 500; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; } /* 500 = the same weight as the box beside it; bold is 800 */
+.tcs-rich { min-height: 2.9rem; padding: 0.6rem 0.75rem; border: 1.5px solid var(--sday-fieldline, rgba(128, 118, 100, 0.55)); border-radius: 10px; background: var(--sday-fieldbg, rgba(255, 255, 255, 0.07)); color: var(--sday-fieldink, var(--ink)); font-size: 1rem; font-weight: 400; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
 .tcs-rich:focus { outline: none; border-color: var(--clay); box-shadow: 0 0 0 3px color-mix(in srgb, var(--clay) 25%, transparent); }
-.tcs-rich b, .tcs-rich strong { font-weight: 800; }
+.tcs-rich b, .tcs-rich strong { font-weight: 800; -webkit-text-stroke: 0.55px currentColor; letter-spacing: 0.012em; }
+/* Bolder bold (2026-11-30, Brandon: "can we make the bold bolder lol"). The font's heaviest cut is 800, so
+   three things widen the gap: plain words are lighter (400, both boxes, so they still match), bold gets a
+   hairline outline in its own colour that thickens every stroke, and a touch more letter room so it stays
+   readable. */
+.admin-shell .tc-simple .tcs-seen textarea { font-weight: 400; }
 .tcs-rich u { text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .tcs-rich:empty::before { content: attr(data-ph); color: transparent; }
 /* Above the rows: B and U for the selected words, and the teleprompter. */
@@ -5638,9 +5643,9 @@ button.tcs-x:hover, button.tcs-x:focus-visible { color: #ff8a80; }
 .tcs-prompt { min-height: 2.75rem; padding: 0 1rem; }
 /* Emphasis where the words are read: the teleprompter, the client's card, Film mode. */
 /* Bold has to jump out at a glance from across the room. The prompter text is already heavy, so bold is also the logo orange. */
-.tp-say strong { font-weight: 900; color: #f57920; }
+.tp-say strong { font-weight: 900; color: #f57920; -webkit-text-stroke: 0.022em currentColor; }
 .tp-say u, .scrv-say u, .film-say u { text-decoration-thickness: 0.08em; text-underline-offset: 0.14em; }
-.scrv-say strong, .film-say strong { font-weight: 800; }
+.scrv-say strong, .film-say strong { font-weight: 800; -webkit-text-stroke: 0.03em currentColor; }
 .scrv-prompt { margin: 0 0 0.6rem; }
 @media (max-width: 560px) {
   /* Phone: what's going on drops under what's said, so both keep their width. */
