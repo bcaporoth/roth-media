@@ -5467,6 +5467,12 @@ a.svc-cta:hover {
 .client-main { flex: 1; min-width: 0; display: grid; gap: 0.1rem; text-align: left; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
 .client-main strong { font-family: var(--font-display), "Syne", sans-serif; font-size: 1rem; }
 .client-quick { display: flex; gap: 0.4rem; flex: none; }
+/* A client row is one big link into their profile (2026-11-30): an arrow, and an orange edge on hover. */
+.client-main { position: relative; padding-right: 1.8rem; text-decoration: none; }
+.client-main::after { content: "›"; position: absolute; right: 0.25rem; top: 50%; transform: translateY(-50%); font-size: 1.5rem; line-height: 1; color: var(--ink-soft); }
+.client { transition: border-color 0.18s; }
+.client:hover, .client:focus-within { border-color: var(--clay); }
+.client:hover .client-main::after { color: var(--clay); }
 .client-detail { border-top: 1px solid var(--line); padding: 0.9rem; display: grid; gap: 0.7rem; }
 .client-fields { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 0.6rem; }
 .client-fields label, .client-notes { display: grid; gap: 0.25rem; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.8; }

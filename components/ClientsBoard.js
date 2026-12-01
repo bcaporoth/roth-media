@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { isNoEmail } from "../lib/no-email";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { STAGES, STAGE_LABEL, TYPES, TYPE_LABEL } from "../lib/intake";
+import { STAGE_LABEL, TYPE_LABEL } from "../lib/intake";
 import { confirmTap } from "../lib/confirm-tap";
 
 async function api(payload) {
@@ -33,8 +33,11 @@ export default function ClientsBoard({ initial, emailReady }) {
   const [sending, setSending] = useState(false);
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState({ name: "", email: "", phone: "" });
-  const [stage, setStage] = useState("");   // "" = everyone
-  const [type, setType] = useState("");
+  // Two filters and two orders, nothing else (2026-11-30, Brandon: "make this
+  // purely just everyone, and then new, and then alphabetical order, or by
+  // email"). The stage and type chips are gone; search still finds them.
+  const [stage, setStage] = useState("");   // "" = everyone, "new" = new only
+  const [order, setOrder] = useState("name"); // name | email
 
   const refresh = async () => {
     const res = await fetch("/api/admin/clients");
@@ -48,11 +51,15 @@ export default function ClientsBoard({ initial, emailReady }) {
     const q = query.trim().toLowerCase();
     return clients.filter((c) => {
       if (stage && c.stage !== stage) return false;
-      if (type && c.type !== type) return false;
       if (!q) return true;
       return [c.name, c.email, c.phone, STAGE_LABEL[c.stage], TYPE_LABEL[c.type], c.walkin ? "walk-in walkin" : "", c.gifted ? "gifted gift" : "", ...(c.galleries || []).map((g) => g.title)].join(" ").toLowerCase().includes(q);
+    }).sort((a, b) => {
+      // By email: people with no email yet go last. By name: a missing name falls back to the email.
+      const mail = (c) => (isNoEmail(c.email) ? "\uffff" : String(c.email || "").toLowerCase());
+      const name = (c) => String(c.name || "").trim().toLowerCase() || mail(c);
+      return order === "email" ? mail(a).localeCompare(mail(b)) || name(a).localeCompare(name(b)) : name(a).localeCompare(name(b)) || mail(a).localeCompare(mail(b));
     });
-  }, [clients, query, stage, type]);
+  }, [clients, query, stage, order]);
   const stageCounts = useMemo(() => { const n = {}; for (const c of clients) n[c.stage] = (n[c.stage] || 0) + 1; return n; }, [clients]);
   const checkedIds = Object.keys(checked).filter((k) => checked[k]);
   // Who a broadcast really reaches — the same rules the server applies: people
@@ -130,15 +137,12 @@ export default function ClientsBoard({ initial, emailReady }) {
           ✉ Email {checkedIds.length ? `${checkedIds.length} checked` : "everyone"} ({audience.send})
         </button>
       </div>
-      <div className="inbox-filters" role="tablist" aria-label="Filter by stage">
-        <button type="button" role="tab" aria-selected={!stage} className={"ifilter" + (!stage ? " is-on" : "")} onClick={() => setStage("")}>Everyone <span className="ifilter-n">{clients.length}</span></button>
-        {STAGES.filter((s) => stageCounts[s.key]).map((s) => (
-          <button key={s.key} type="button" role="tab" aria-selected={stage === s.key} className={"ifilter" + (stage === s.key ? " is-on" : "")} onClick={() => setStage(stage === s.key ? "" : s.key)}>{s.label} <span className="ifilter-n">{stageCounts[s.key]}</span></button>
-        ))}
+      <div className="inbox-filters" aria-label="Who to show, and in what order">
+        <button type="button" aria-pressed={!stage} className={"ifilter" + (!stage ? " is-on" : "")} onClick={() => setStage("")}>Everyone <span className="ifilter-n">{clients.length}</span></button>
+        <button type="button" aria-pressed={stage === "new"} className={"ifilter" + (stage === "new" ? " is-on" : "")} onClick={() => setStage(stage === "new" ? "" : "new")}>New <span className="ifilter-n">{stageCounts.new || 0}</span></button>
         <span className="ifilter-sep" aria-hidden="true" />
-        {TYPES.map((t) => (
-          <button key={t.id} type="button" className={"ifilter" + (type === t.id ? " is-on" : "")} aria-pressed={type === t.id} onClick={() => setType(type === t.id ? "" : t.id)}>{t.label}</button>
-        ))}
+        <button type="button" aria-pressed={order === "name"} className={"ifilter" + (order === "name" ? " is-on" : "")} onClick={() => setOrder("name")}>A to Z</button>
+        <button type="button" aria-pressed={order === "email"} className={"ifilter" + (order === "email" ? " is-on" : "")} onClick={() => setOrder("email")}>By email</button>
       </div>
       {!emailReady && <p className="inbox-hint">Email sending isn&apos;t switched on yet — add <code>RESEND_API_KEY</code> in Vercel → Settings → Environment Variables, redeploy, and the email buttons light up. Everything else here works now.</p>}
       {flash && <p className="clients-flash">{flash}</p>}
@@ -169,52 +173,36 @@ export default function ClientsBoard({ initial, emailReady }) {
 
       <ul className="clients-list">
         {shown.map((c) => {
-          const isOpen = open === c.id;
           const key = c.id || `lead-${c.email}`;
+          const body = (
+            <>
+            <strong>{c.name || (isNoEmail(c.email) ? "Unnamed" : c.email)} <span className={`itag stage-${c.stage}`}>{STAGE_LABEL[c.stage]}</span>{c.type && <span className="itag">{TYPE_LABEL[c.type]}</span>}{c.walkin && <span className="itag">Walk-in</span>}{c.gifted && <span className="itag">Gifted</span>}</strong>
+            <span className="gcard-meta">{isNoEmail(c.email) ? "no email yet" : c.email}{c.phone ? ` · ${c.phone}` : ""}</span>
+            <span className="gcard-meta">
+              {c.lead ? `Inquired ${fmt(c.created_at)} · not on the roster yet` : null}
+              {!c.lead && <>{c.galleries.length} {c.galleries.length === 1 ? "gallery" : "galleries"}</>}
+              {!c.lead && " · "}{!c.lead && (c.account ? (c.account.lastSignIn ? `logs in · last ${fmt(c.account.lastSignIn)}` : "has a login · never signed in") : "no login yet — share link only")}
+              {c.email_opt_out && <> · <em>unsubscribed</em></>}
+            </span>
+            </>
+          );
           return (
-            <li key={key} className={"client" + (isOpen ? " is-open" : "") + (c.lead ? " is-lead" : "")}>
+            <li key={key} className={"client" + (c.lead ? " is-lead" : "")}>
               <div className="client-row">
                 {c.lead ? <span className="client-leaddot" title="Inquired — not on the roster yet" /> : <input type="checkbox" checked={!!checked[c.id]} onChange={(e) => setChecked({ ...checked, [c.id]: e.target.checked })} aria-label={`Select ${isNoEmail(c.email) ? c.name || "client" : c.email}`} />}
-                <button type="button" className="client-main" onClick={() => c.lead ? openLead(c) : setOpen(isOpen ? null : c.id)}>
-                  <strong>{c.name || (isNoEmail(c.email) ? "Unnamed" : c.email)} <span className={`itag stage-${c.stage}`}>{STAGE_LABEL[c.stage]}</span>{c.type && <span className="itag">{TYPE_LABEL[c.type]}</span>}{c.walkin && <span className="itag">Walk-in</span>}{c.gifted && <span className="itag">Gifted</span>}</strong>
-                  <span className="gcard-meta">{isNoEmail(c.email) ? "no email yet" : c.email}{c.phone ? ` · ${c.phone}` : ""}</span>
-                  <span className="gcard-meta">
-                    {c.lead ? `Inquired ${fmt(c.created_at)} · not on the roster yet` : null}
-                    {!c.lead && <>{c.galleries.length} {c.galleries.length === 1 ? "gallery" : "galleries"}</>}
-                    {!c.lead && " · "}{!c.lead && (c.account ? (c.account.lastSignIn ? `logs in · last ${fmt(c.account.lastSignIn)}` : "has a login · never signed in") : "no login yet — share link only")}
-                    {c.email_opt_out && <> · <em>unsubscribed</em></>}
-                  </span>
-                </button>
-                <div className="client-quick">
-                  {c.lead ? <button type="button" className="achip achip-primary" onClick={() => openLead(c)}>Profile</button> : <Link className="achip achip-primary" href={`/portal/admin/clients/${c.id}`}>Profile</Link>}
-                  {!isNoEmail(c.email) && <a className="achip" href={`mailto:${c.email}`}>Email</a>}
-                  {c.phone && <a className="achip" href={`sms:${c.phone.replace(/[^\d+]/g, "")}`}>Text</a>}
-                </div>
+                {/* The whole row goes to the profile (2026-11-30, Brandon: "I just want to be
+                    able to click the button and have me get sent to that client's profile").
+                    No quick Email / Text / Profile buttons, and nothing unfolds here. */}
+                {c.lead
+                  ? <button type="button" className="client-main" onClick={() => openLead(c)}>
+                    {body}
+                  </button>
+                  : <Link className="client-main" href={`/portal/admin/clients/${c.id}`}>
+                    {body}
+                  </Link>}
+                {c.email_opt_out && !c.lead && <button type="button" className="achip" onClick={() => resubscribe(c)}>Re-subscribe</button>}
               </div>
 
-              {isOpen && !c.lead && (
-                <div className="client-detail" key={`${c.id}-${c.name}-${c.email}-${c.phone}`}>
-                  <div className="gcard-actions client-detail-top">
-                    <Link className="achip achip-primary" href={`/portal/admin/clients/${c.id}`}>Open full profile →</Link>
-                  </div>
-                  <form className="client-edit" onSubmit={(e) => saveForm(c, e)}>
-                    <div className="client-fields">
-                      <label>Name<input name="name" defaultValue={c.name} /></label>
-                      <label>Email<input name="email" type="email" placeholder="Add when you have it" defaultValue={isNoEmail(c.email) ? "" : c.email} /></label>
-                      <label>Phone<input name="phone" defaultValue={c.phone} /></label>
-                    </div>
-                    <label className="client-notes">Notes<textarea name="notes" rows={3} defaultValue={c.notes} placeholder="Anniversary, kids' names, what they loved…" /></label>
-                    <div className="gcard-actions"><button type="submit" className="abtn">Save</button></div>
-                  </form>
-
-                  {/* Galleries, the people on them, and login & password live on the full profile only. 2026-11-18, Brandon. */}
-                  <div className="gcard-actions">
-                    <button type="button" className="achip" onClick={() => copy("https://rothmediaco.com/portal", "Portal link")}>Copy portal link</button>
-                    {c.email_opt_out && <button type="button" className="achip" onClick={() => resubscribe(c)}>Re-subscribe</button>}
-                    <button type="button" className="achip achip-danger" onClick={() => remove(c)}>Remove</button>
-                  </div>
-                </div>
-              )}
             </li>
           );
         })}
