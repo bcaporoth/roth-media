@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "../../../lib/supabase-admin";
 import { whoAmI, canOpen, loadDay, dayForClient, draftScript, outlineDay, draftDay, planItemsFor, sendDayEmail, aiConfigured } from "../../../lib/scripts-server";
-import { cleanScriptPatch, cleanDayPatch, cleanDayBrief, cleanBody, cleanStep, cleanLine, isUuid, KIND_LABEL, STATUS_LABEL, STYLE_LABEL, toTchart, scriptFromTemplate, versionOp, versionOf, historyOf, withoutHistory } from "../../../lib/scripts";
+import { cleanScriptPatch, cleanDayPatch, cleanDayBrief, cleanShootPlan, planMissing, cleanBody, cleanStep, cleanLine, isUuid, KIND_LABEL, STATUS_LABEL, STYLE_LABEL, toTchart, scriptFromTemplate, versionOp, versionOf, historyOf, withoutHistory } from "../../../lib/scripts";
 import { seedChecklist, checklistFromPlaybook } from "../../../lib/shoot-guides";
 import { standInEmail } from "../../../lib/no-email";
 import { loadPlaybook } from "../../../lib/playbook";
@@ -145,6 +145,18 @@ export async function POST(request) {
       const { error } = await db.from("shoot_days").update({ brief, updated_at: now() }).eq("id", day.id);
       if (error) throw new Error(/brief/.test(error.message) ? "Run supabase/day-brief.sql once in the Supabase SQL editor first." : error.message);
       return NextResponse.json({ ok: true, brief });
+    }
+
+    // Plan Your Shoot: the client's answers (lib/scripts.js SHOOT_PLAN). They
+    // stay on this project and nowhere else. Sending again replaces them and
+    // keeps the first sent date.
+    if (body.action === "day-plan") {
+      const answers = cleanShootPlan(body.answers || {});
+      if (planMissing(answers).length) return bad("A few questions still need an answer.");
+      const plan = { answers, sent_at: day.plan?.sent_at || now(), updated_at: now(), by: me.role };
+      const { error } = await db.from("shoot_days").update({ plan, updated_at: now() }).eq("id", day.id);
+      if (error) throw new Error(/plan/.test(error.message) ? "Run supabase/shoot-plan.sql once in the Supabase SQL editor first." : error.message);
+      return NextResponse.json({ ok: true, plan });
     }
 
     if (body.action === "day-update") {

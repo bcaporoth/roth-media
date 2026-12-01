@@ -491,3 +491,6 @@ alter table public.galleries add column if not exists rebook_nudged_at timestamp
 
 -- 18. The day questions on a project page (supabase/day-brief.sql)
 alter table public.shoot_days add column if not exists brief jsonb not null default '{}'::jsonb;
+
+-- 19. Plan Your Shoot: the client's answers on a project (supabase/shoot-plan.sql)
+alter table public.shoot_days add column if not exists plan jsonb not null default '{}'::jsonb;

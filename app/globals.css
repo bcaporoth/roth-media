@@ -5699,6 +5699,46 @@ button.tcs-x:hover, button.tcs-x:focus-visible { color: #ff8a80; }
 .sday.is-bare .sday-edit .gcard-actions { grid-column: 1 / -1; margin-top: 0.2rem; }
 .sday.is-bare .sday-brief-qs { max-width: 54rem; }
 @media (max-width: 720px) { .sday.is-bare .sday-head { padding: 1.1rem 1.1rem 1.2rem; } .sday.is-bare .sday-edit { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+/* Plan Your Shoot (components/PlanShoot.js, 2026-12-01): the client's questions
+   at the top of their project page, and their answers in Brandon's name card.
+   Same numbered, line-style look as "The day" above. Boxes are 16px or more so
+   an iPhone does not zoom in when one is tapped. */
+.splan { margin: 1.2rem 0 1.6rem; padding: 1.4rem 1.5rem 1.5rem; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); scroll-margin-top: 5.5rem; }
+.splan h2 { margin: 0; font-family: var(--font-display), "Syne", sans-serif; font-size: clamp(1.45rem, 3.4vw, 1.9rem); font-weight: 600; letter-spacing: -0.01em; line-height: 1.1; }
+.splan-intro { margin: 0.55rem 0 0; max-width: 40rem; color: var(--ink-soft); font-size: 1rem; line-height: 1.5; }
+.splan-qs, .splan-read { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.45rem; max-width: 54rem; }
+.splan-qs { padding: 1.5rem 0 0.4rem; }
+.splan-qs > li, .splan-read > li { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); gap: 0.2rem 0.6rem; align-items: baseline; }
+.splan-qs > li > em, .splan-read > li > em { grid-row: 1 / span 2; font-family: var(--font-display), sans-serif; font-style: normal; font-size: 1.05rem; font-weight: 600; color: var(--clay); }
+.splan-qs label, .splan-read > li > span { font-size: 1.12rem; font-weight: 500; line-height: 1.35; }
+.splan-qs label small { margin-left: 0.35rem; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-soft); white-space: nowrap; }
+.splan-qs textarea, .splan-qs input { grid-column: 2; width: 100%; min-height: 2.75rem; padding: 0.55rem 0 0.5rem; border: 0; border-bottom: 1.5px solid var(--sday-fieldline, rgba(128, 118, 100, 0.55)); border-radius: 0; background: transparent; box-shadow: none; color: var(--sday-fieldink, var(--ink)); font: inherit; font-size: 1.06rem; line-height: 1.5; resize: none; }
+.splan-qs textarea:focus, .splan-qs input:focus { outline: none; border-bottom-color: var(--clay); box-shadow: 0 1.5px 0 var(--clay); }
+.splan-qs textarea::placeholder, .splan-qs input::placeholder { color: var(--ink-soft); opacity: 0.7; }
+.splan-three { grid-column: 2; display: grid; gap: 0.25rem; }
+.splan-qs > li.is-missing textarea, .splan-qs > li.is-missing .splan-three input:first-child { border-bottom-color: var(--err); }
+.splan-qs > li.is-missing label::after { content: "Needs an answer"; display: block; margin-top: 0.15rem; font-size: 0.82rem; font-weight: 500; color: var(--err); }
+.splan form > .cform-error { margin: 1rem 0 0; }
+.splan-actions { display: flex; flex-wrap: wrap; gap: 0.7rem; align-items: center; margin-top: 1.3rem; }
+.splan-actions .abtn { min-height: 3rem; padding-inline: 1.5rem; font-size: 1rem; }
+.splan-done { display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; align-items: baseline; margin: 0.75rem 0 0; }
+.splan-done strong { font-size: 1.12rem; font-weight: 600; }
+.splan-done span { color: var(--ink-soft); font-size: 0.92rem; }
+.splan-mine { margin-top: 1rem; }
+.splan-mine > summary { display: inline-block; min-height: 2.2rem; cursor: pointer; color: var(--clay); font-size: 0.92rem; font-weight: 600; }
+.splan-mine[open] > summary { margin-bottom: 1rem; }
+.splan-mine .achip { margin-top: 1.3rem; }
+.splan-read p, .splan-read ul { grid-column: 2; margin: 0; padding: 0; list-style: none; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 1.03rem; line-height: 1.55; color: var(--ink-soft); }
+.splan-read > li > span { font-size: 0.98rem; }
+.splan-read p, .splan-read ul { color: var(--sday-fieldink, var(--ink)); }
+.splan-read ul { display: grid; gap: 0.15rem; }
+.splan-read > li.is-blank p, .splan-read > li.is-blank ul { color: var(--ink-soft); opacity: 0.75; }
+.sday-head .splan-in .splan-read { padding: 1.1rem 0 0.5rem; }
+.sday-brief > summary::after { white-space: nowrap; }
+@media (max-width: 720px) { .splan-in > summary { flex-wrap: wrap; row-gap: 0.15rem; } .splan-in > summary .gcard-meta { flex-basis: 100%; margin-left: 0; text-align: left; } }
+.splan-wait { display: flex; flex-wrap: wrap; gap: 0.5rem 0.8rem; align-items: center; margin: 0.9rem 0 0.3rem; color: var(--ink-soft); font-size: 0.98rem; line-height: 1.45; }
+@media (pointer: coarse) { .admin-shell .splan-qs textarea, .splan-qs textarea { min-height: 2.75rem; } }
+@media (max-width: 720px) { .splan { padding: 1.15rem 1rem 1.25rem; } .splan-qs > li, .splan-read > li { grid-template-columns: 2rem minmax(0, 1fr); } .splan-actions .abtn { flex: 1 1 100%; } }
 .shoot-panel.is-bare .shoot-facts, .shoot-panel.is-bare .shoot-detail > .gcard-actions, .shoot-panel.is-bare .shoot-more,
 .shoot-panel.is-bare .shoot-prep-head > .kick-sm, .shoot-panel.is-bare .prep-tools, .shoot-panel.is-bare .shoot-notes-sec,
 .shoot-panel.is-bare .shoot-delivery { display: none; }

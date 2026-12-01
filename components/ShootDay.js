@@ -28,6 +28,7 @@ const ShootPanel = dynamic(() => import("./ShootsBoard").then((m) => m.ShootPane
 import { confirmTap } from "../lib/confirm-tap";
 import { needsScripts } from "../lib/shoot-guides";
 import Emph from "./Emph";
+import { PlanShootForm, PlanShootAnswers } from "./PlanShoot";
 
 async function api(payload) {
   const res = await fetch("/api/days", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
@@ -287,7 +288,9 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
         {error && <span className="cform-error" role="alert">{error}</span>}
       </div>
 
-      <DayHeader day={day} role={me} onSaved={(patch) => setDay((d) => ({ ...d, ...patch }))} onError={fail} total={total} ready={ready} count={scripts.length} lite={lite || flowOnly} bare={bare} tag={projTag} brief={me === "brandon" ? <DayBrief day={day} onError={fail} /> : null} />
+      <DayHeader day={day} role={me} onSaved={(patch) => setDay((d) => ({ ...d, ...patch }))} onError={fail} total={total} ready={ready} count={scripts.length} lite={lite || flowOnly} bare={bare} tag={projTag} brief={me === "brandon" ? <>{projTag === "Business" && <PlanShootAnswers day={day} />}<DayBrief day={day} onError={fail} /></> : null} />
+      {/* Plan Your Shoot: the client's first step on a business project (components/PlanShoot.js). */}
+      {me === "client" && projTag === "Business" && <PlanShootForm day={day} onSend={async (answers) => { const r = await api({ action: "day-plan", dayId: day.id, answers }); setDay((d) => ({ ...d, plan: r.plan })); return r.plan; }} />}
       {/* The itinerary, for the client: Brandon's "Flow of the day" list, once the day is locked in. */}
       {me === "client" && (day.flow || []).length > 0 && (
         <section className="sday-flow" aria-label="Flow of the day">

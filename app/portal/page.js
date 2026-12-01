@@ -307,6 +307,10 @@ export default async function PortalPage({ searchParams }) {
     // The brand page is in the menu; the home no longer nags about it (2026-11-24).
     const todayStr = new Date().toISOString().slice(0, 10);
     const upcoming = (days || []).filter((d) => d.date && d.date >= todayStr).sort((a, c) => a.date.localeCompare(c.date))[0];
+    // Plan Your Shoot (lib/scripts.js SHOOT_PLAN): the first thing on a new
+    // business project. Sits right under anything waiting to be signed or paid.
+    const toPlan = (days || []).filter((d) => d.needs_plan && (!d.date || d.date >= todayStr)).sort((a, c) => (a.date || "9999").localeCompare(c.date || "9999"))[0];
+    if (toPlan) todo.splice(toSign ? 1 : 0, 0, { who: "you", text: `Plan your shoot: a few questions about ${toPlan.title}`, href: `/portal/days/${toPlan.id}#plan` });
     if (upcoming) todo.push({ who: "soon", text: `${upcoming.title} — ${new Date(upcoming.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}${upcoming.scripts ? ` · ${upcoming.scripts} script${upcoming.scripts === 1 ? "" : "s"} to read` : ""}`, href: `/portal/days/${upcoming.id}` });
     return (
       <PortalBusinessHome
