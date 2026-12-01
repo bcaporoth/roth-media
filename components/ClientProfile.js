@@ -5,7 +5,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { isNoEmail } from "../lib/no-email";
-import Link from "next/link";
 import { ClientShoots } from "./ShootsBoard";
 import { directionsUrl } from "../lib/client-addresses";
 import BalanceList from "./BalanceList";
@@ -16,7 +15,7 @@ import { openContact } from "./ContactLinks";
 import { dueFor, STEPS, rebookText } from "../lib/after-delivery";
 import { referralText } from "../lib/referral-rules";
 import { usd } from "../lib/money-view";
-import { CALL, TYPES, TYPE_LABEL, STAGE_LABEL, STAGES, intakeUrl, typeOf, latestBrief, INTAKE } from "../lib/intake";
+import { CALL, TYPES, TYPE_LABEL, STAGE_LABEL, intakeUrl, typeOf, latestBrief, INTAKE } from "../lib/intake";
 import { confirmTap } from "../lib/confirm-tap";
 import { callOf, callLabel, callLink } from "../lib/call";
 import CopyButton from "./CopyButton";
@@ -33,7 +32,7 @@ const fmt = (d) => (d ? new Date(d).toLocaleDateString("en-US", { month: "short"
 const money = (c) => (c / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
 const today = () => new Date().toISOString().slice(0, 10);
 
-export default function ClientProfile({ initial, emailReady, children = null }) {
+export default function ClientProfile({ initial, emailReady }) {
   const [d, setD] = useState(initial);
   const [flash, setFlash] = useState("");
   const [error, setError] = useState("");
@@ -48,10 +47,10 @@ export default function ClientProfile({ initial, emailReady, children = null }) 
     try { await api("/api/admin/clients", { action: "remove", id: d.client.id }); window.location.href = "/portal/admin/clients"; } catch (err) { setDeleting(false); fail(err); }
   }
   // One drawer open at a time: Shoot days · Paperwork · Notes · Galleries · Money.
-  const [tab, setTab] = useState("days"); // the calendar lives on this tab, so everyone lands on it
+  const [tab, setTab] = useState("shoots"); // Projects first. The Calendar tab was removed 2026-11-30 (Brandon: "Start by removing the calendar")
   useEffect(() => {
     const h = typeof window !== "undefined" ? window.location.hash.slice(1) : "";
-    if (h === "notes") setTab("notes"); else if (h === "galleries") setTab("gals"); else if (h === "login" || h === "settings") { setTab("settings"); setTimeout(() => document.getElementById("settings")?.scrollIntoView(), 300); } else if (h === "money" || h === "payments") setTab("money"); else if (h === "shoots" || h === "days") setTab("shoots"); else if (h === "calendar") setTab("days");
+    if (h === "notes") setTab("notes"); else if (h === "galleries") setTab("gals"); else if (h === "login" || h === "settings") { setTab("settings"); setTimeout(() => document.getElementById("settings")?.scrollIntoView(), 300); } else if (h === "money" || h === "payments") setTab("money"); else if (h === "shoots" || h === "days" || h === "calendar") setTab("shoots");
   }, []);
   const [paste, setPaste] = useState({ text: "", date: "" });
   const c = d.client;
@@ -136,7 +135,12 @@ export default function ClientProfile({ initial, emailReady, children = null }) 
       <div className="cprof-head cprof-head2">
         <div className="cprof-who">
           <p className="cprof-wholine"><span className={`itag stage-${d.stage}`}>{STAGE_LABEL[d.stage]}</span> <span className="gcard-meta">client since {fmt(c.created_at)}</span></p>
-          <p className="cprof-contactline">{isNoEmail(c.email) ? <em>no email yet</em> : c.email}{c.phone ? ` · ${c.phone}` : ""}</p>
+          {/* Tap the email to write, the number to call (2026-11-30, Brandon:
+              "so many different buttons, so we got to tidy things up"). */}
+          <p className="cprof-contactline">
+            {isNoEmail(c.email) ? <em>no email yet</em> : <a href={`mailto:${c.email}`}>{c.email}</a>}
+            {c.phone && <> · <a href={`tel:${c.phone.replace(/[^\d+]/g, "")}`}>{c.phone}</a> · <a href={`sms:${c.phone.replace(/[^\d+]/g, "")}`}>Text</a></>}
+          </p>
           {c.notes && <p className="cprof-desc">{c.notes}</p>}
           {/* The call step (lib/call.js): did they pick a time yet? */}
           {bookedCall ? (
@@ -146,14 +150,9 @@ export default function ClientProfile({ initial, emailReady, children = null }) 
           ) : null}
         </div>
         <div className="gcard-actions cprof-headacts">
-          {c.phone && <a className="achip" href={`sms:${c.phone.replace(/[^\d+]/g, "")}`}>Text</a>}
-          {c.phone && <a className="achip" href={`tel:${c.phone.replace(/[^\d+]/g, "")}`}>Call</a>}
-          {!isNoEmail(c.email) && <a className="achip" href={`mailto:${c.email}`}>Email</a>}
           {!isNoEmail(c.email) && <a className="achip achip-primary" href={`/portal/admin/clients/${c.id}/intake`}>{d.discovery || d.intakes.length ? "Intake" : "Fill in intake"}</a>}
           <a className="achip" href={quoteHref}>Build a quote</a>
           {!isNoEmail(c.email) && <CalendlyBook name={c.name} email={c.email} phone={c.phone} address={(d.addresses || [])[0]?.address || ((d.discovery?.fields || []).find(([k]) => k === "Where are you?") || [])[1] || ""} sid={(d.discovery || inquiry || {}).id || ""} className="achip" onBooked={() => setTimeout(() => window.location.reload(), 2500)} />}
-          <button type="button" className="achip" onClick={() => { setTab("settings"); setTimeout(() => document.getElementById("settings")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); }}>Edit</button>
-          <Link className="achip" href="/portal/admin/clients">← All clients</Link>
         </div>
       </div>
       {needsDay && planFrom && (
@@ -165,47 +164,22 @@ export default function ClientProfile({ initial, emailReady, children = null }) 
       {flash && <p className="clients-flash">{flash}</p>}
       {error && <p className="cform-error">{error}</p>}
 
-      {/* Where they are: one progress bar (2026-11-17, Brandon: the stage
-          bubbles made the page look cluttered). The fill runs red → yellow →
-          green across the whole track and shows only up to their stage. */}
-      {(() => {
-        const list = STAGES.filter((s) => s.key !== "ongoing" || d.stage === "ongoing");
-        const at = Math.max(0, list.findIndex((x) => x.key === d.stage));
-        return (
-          <div className="cprof-prog" role="group" aria-label={`Where they are: step ${at + 1} of ${list.length}, ${list[at].label}`} style={{ "--prog": `${((at + 1) / list.length) * 100}%` }}>
-            <ol className="cprof-prog-steps">
-              {list.map((s, i) => <li key={s.key} className={i < at ? "is-past" : i === at ? "is-now" : ""} aria-current={i === at ? "step" : undefined}><span>{s.label}</span></li>)}
-            </ol>
-            <p className="cprof-prog-now">Step {at + 1} of {list.length} · <strong>{list[at].label}</strong>{list[at + 1] ? ` · next: ${list[at + 1].label}` : ""}</p>
-          </div>
-        );
-      })()}
+      {/* The progress bar was removed 2026-11-30 (Brandon: "this is also
+          redundant and takes up space"). The stage tag by their name says it. */}
 
-      {d.referral?.ready && (
-        <p className="gcard-meta cprof-referral">
-          <strong>Give $100, get $100:</strong> their friend code {d.referral.code ? <code>{d.referral.code}</code> : <em>arrives when they book</em>}
-          {d.referral.sent.length ? ` · referred ${d.referral.sent.length} ${d.referral.sent.length === 1 ? "person" : "people"}` : ""}
-          {d.referral.sent.filter((r) => r.reward === "credit" && !r.used_at).length ? ` · unused credit ${d.referral.sent.filter((r) => r.reward === "credit" && !r.used_at).map((r) => r.reward_code).join(", ")}` : ""}
-          {d.referral.got ? ` · referred by ${d.referral.got.referrer_name || d.referral.got.referrer_email}` : ""}
-        </p>
-      )}
 
 
       {/* Tabs are the page's header row (2026-11-15, Brandon: "toward the top,
-          like the header, instead of randomly in the mid page"). Shoot days =
-          the calendar (passed in by the page), then the planned days, then
-          their addresses. */}
+          like the header, instead of randomly in the mid page"). */}
       <div className="pbook-kinds cprof-tabs" role="tablist" aria-label="This client">
-        {[["days", "Calendar", null], ["shoots", "Projects", (d.days || []).length || null], ["paper", "Paperwork", d.messages.length + d.intakes.length + d.calls.length + (d.discovery ? 1 : 0) || null], ["notes", "Notes", null], ["gals", "Galleries", d.galleries.length || null], ["money", "Money", bookings.length + d.payments.length || null], ["settings", "Settings", null]].map(([k, label, n]) => (
+        {[["shoots", "Projects", (d.days || []).length || null], ["paper", "Paperwork", d.messages.length + d.intakes.length + d.calls.length + (d.discovery ? 1 : 0) || null], ["notes", "Notes", null], ["gals", "Galleries", d.galleries.length || null], ["money", "Money", bookings.length + d.payments.length || null], ["settings", "Settings", null]].map(([k, label, n]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} className={"ifilter" + (tab === k ? " is-on" : "")} onClick={() => setTab(k)}>{label}{n ? <em className="ifilter-n"> {n}</em> : null}</button>
         ))}
       </div>
 
-      {tab === "days" && children}
-
-      {/* Calendar tab (2026-11-17, Brandon: "this page will be for calendar and
-          scheduling the shoot"): only the calendar. Their shoots have their own
-          tab, and their addresses sit in Settings with their other details. */}
+      {/* Projects: their shoots and projects. Their addresses sit in Settings
+          with their other details. The big calendar for every client is the
+          Command Center's own Calendar. */}
       {tab === "shoots" && (
         <div className="cprof-tabbody">
           <ClientShoots client={c} type={type} brief={brief} days={d.days} onFail={fail} />
@@ -328,6 +302,17 @@ export default function ClientProfile({ initial, emailReady, children = null }) 
               </>
             )}
           </section>
+          {d.referral?.ready && (
+            <section className="cprof-card cprof-deliv cprof-mtab" id="referral">
+              <div className="cprof-cardhead"><h2>Friend code</h2></div>
+              <p className="gcard-meta cprof-referral">
+                <strong>Give $100, get $100:</strong> their friend code {d.referral.code ? <code>{d.referral.code}</code> : <em>arrives when they book</em>}
+                {d.referral.sent.length ? ` · referred ${d.referral.sent.length} ${d.referral.sent.length === 1 ? "person" : "people"}` : ""}
+                {d.referral.sent.filter((r) => r.reward === "credit" && !r.used_at).length ? ` · unused credit ${d.referral.sent.filter((r) => r.reward === "credit" && !r.used_at).map((r) => r.reward_code).join(", ")}` : ""}
+                {d.referral.got ? ` · referred by ${d.referral.got.referrer_name || d.referral.got.referrer_email}` : ""}
+              </p>
+            </section>
+          )}
         </div>
       </div>
 

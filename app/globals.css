@@ -5543,6 +5543,19 @@ a.svc-cta:hover {
 .shoot-new label.wide, .shoot-new .wide { grid-column: 1 / -1; }
 .shoot-new input, .shoot-new select, .shoot-new textarea { font: inherit; padding: 0.5rem 0.65rem; border: 1px solid var(--field-line); border-radius: 8px; background: transparent; color: inherit; width: 100%; text-transform: none; letter-spacing: 0; }
 .shoot-new .abtn { justify-self: start; }
+/* The one "+ New project" form on a client's page (components/ShootsBoard.js NewProject):
+   what kind → how big → the few facts. */
+.cprof-shoots .shoot-new.proj-new { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem 0.8rem; }
+.proj-new fieldset { grid-column: 1 / -1; min-width: 0; margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.proj-new legend { padding: 0; margin: 0 0 0.5rem; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+.proj-size { flex: 1 1 14rem; display: grid; gap: 0.15rem; text-align: left; padding: 0.8rem 1rem; border: 1.5px solid var(--line); border-radius: 14px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.proj-size strong { font-size: 1rem; font-weight: 600; }
+.proj-size em { font-style: normal; font-size: 0.86rem; color: var(--ink-soft); }
+.proj-size:hover { border-color: #f57920; }
+.proj-size[aria-pressed="true"] { border-color: #f57920; background: rgba(255, 255, 255, 0.09); }
+.proj-new-times span { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
+.proj-new-in { margin: 0; font-size: 0.95rem; }
+@media (max-width: 720px) { .cprof-shoots .shoot-new.proj-new { grid-template-columns: minmax(0, 1fr); } .proj-new fieldset .ifilter { min-height: 2.75rem; } }
 .shoot-list { list-style: none; padding: 0; margin: 0.5rem 0 0; display: grid; gap: 0.5rem; }
 .shoot-list.is-past { opacity: 0.7; margin-top: 0.75rem; }
 .shoot { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
@@ -5871,7 +5884,6 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .shoot-row:hover { background: var(--bone, rgba(0,0,0,0.04)); }
 .cprof-toggle:focus-visible, .shoot-row:focus-visible { outline: 2px solid var(--clay); outline-offset: 2px; }
 .is-dark .cprof-toggle { background: rgba(255,255,255,0.05); }
-.is-dark .cprof-toggle::before, .is-dark .shoot-row::before { background: var(--bone, #f4efe6); color: var(--ink, #1a1612); }
 .is-dark .cprof-toggle[aria-expanded="true"]::before, .is-dark .shoot-row[aria-expanded="true"]::before { background: var(--clay); color: #fff; }
 .is-dark .cprof-toggle[aria-expanded="true"] { background: transparent; }
 .is-dark .shoot-row:hover { background: rgba(255,255,255,0.05); }
@@ -6353,7 +6365,6 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .cprof .cprof-toggle::before, .cprof .shoot-row::before { width: 2.2rem; height: 2.2rem; font-size: 1.1rem; }
 .cprof .cprof-toggle::after, .cprof .shoot-row::after { font-size: 0.78rem; padding: 0.45rem 0.95rem; border: 1.5px solid var(--ink); border-radius: 999px; color: var(--ink); }
 .cprof .cprof-toggle[aria-expanded="true"]::after, .cprof .shoot-row[aria-expanded="true"]::after { border-color: var(--clay); color: var(--clay); }
-.is-dark .cprof .cprof-toggle::after, .is-dark .cprof .shoot-row::after { border-color: var(--bone, #f4efe6); color: var(--bone, #f4efe6); }
 .cprof-shoots .shoot-row { grid-template-columns: auto 1fr auto; gap: 0.3rem 0.7rem; }
 .cprof-shoots .shoot-row > span { grid-column: 2; }
 .cprof-shoots .shoot-row::before { grid-column: 1; grid-row: 1 / span 4; align-self: start; }
@@ -7255,6 +7266,9 @@ textarea.grow { overflow: hidden; }
 .cprof-who { display: grid; gap: 0.2rem; min-width: 0; }
 .cprof-wholine { margin: 0; }
 .cprof-contactline { margin: 0; font-size: 1rem; }
+/* The email and number are the links (tap to write, call or text): no row of contact buttons. */
+.cprof-contactline a { display: inline-block; padding: 0.5rem 0; color: inherit; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.35); text-underline-offset: 4px; }
+.cprof-contactline a:hover, .cprof-contactline a:focus-visible { color: #f57920; text-decoration-color: currentColor; }
 .cprof-desc { margin: 0.1rem 0 0; color: var(--ink-soft); font-size: 0.95rem; line-height: 1.4; max-width: 60ch; }
 .cprof-headacts .achip { min-height: 2.3rem; padding: 0.4rem 0.85rem; font-size: 0.9rem; }
 .cprof-tabs { margin: 0.9rem 0 1.2rem; padding-bottom: 0.9rem; border-bottom: 1px solid var(--line); }
@@ -7428,6 +7442,50 @@ a.terms-how:hover { color: var(--fg, #f4f4f2); }
 .shoot-row-go::after, .cprof .shoot-row-go::after { content: "Open day →"; white-space: nowrap; }
 .shoot-row-go::before { background: var(--clay); color: #fff; }
 .is-dark .shoot-row-go::before { background: var(--clay); color: #fff; }
+
+/* ── Command Center colours = the logo (2026-11-30, Brandon: "Make sure that all
+   my colors match the colors that I now use with my new logo"). The accent is
+   the logo orange #f57920, not the old clay. Picking another accent in ✦ Look
+   still wins (StudioShell sets it inline). */
+.admin-shell { --clay: #f57920; --clay-soft: #ff9d57; --tint: rgba(245, 121, 32, 0.08); --tint-line: rgba(245, 121, 32, 0.4); }
+.admin-shell.is-dark { --tint: rgba(255, 255, 255, 0.06); } /* an orange wash on charcoal reads brown */
+
+/* ── Client page panels (2026-11-30, Brandon: "Make these panels look cooler").
+   Charcoal cards with a soft top light; each project is one clean row:
+   orange arrow · date · what it is · how far · status · Open. */
+.admin-shell.is-dark .cprof-card { border-radius: 18px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.025)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 26px 50px -34px rgba(0, 0, 0, 0.95); }
+.cprof-shoots { padding: 1.25rem; }
+.cprof-shoots .shoot { position: relative; overflow: hidden; border-radius: 16px; transition: border-color 0.18s, background 0.18s; }
+.cprof-shoots .shoot::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--clay); opacity: 0; transition: opacity 0.18s; }
+.cprof-shoots .shoot:hover, .cprof-shoots .shoot:focus-within { border-color: var(--clay); }
+.cprof-shoots .shoot:hover::before, .cprof-shoots .shoot:focus-within::before { opacity: 1; }
+.cprof-shoots .shoot-when strong { font-family: var(--font-display), sans-serif; font-size: 1.12rem; font-weight: 600; letter-spacing: -0.01em; }
+.cprof-shoots .shoot-main strong { font-size: 1.05rem; }
+.cprof-shoots .shoot-row .itag { justify-self: start; }
+/* The arrow: logo orange with a charcoal mark, on every row (old days too). */
+.cprof-shoots .shoot-row::before, .cprof-shoots .shoot-row-link::before { content: "▸"; background: var(--clay); color: #0f0f10; }
+/* "Open day →" and "Open scripts →" are the same quiet pill; the row lights it up. */
+.cprof-shoots .shoot-daybtn { padding: 0.45rem 0.95rem; border: 1.5px solid var(--ink); border-radius: 999px; background: transparent; color: var(--ink); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; box-shadow: none; transition: background 0.18s, border-color 0.18s, color 0.18s; }
+.cprof-shoots .shoot-row::after { transition: background 0.18s, border-color 0.18s, color 0.18s; }
+.cprof-shoots .shoot:hover .shoot-row-go::after, .cprof-shoots .shoot:focus-within .shoot-row-go::after,
+.cprof-shoots .shoot:hover .shoot-daybtn, .cprof-shoots .shoot:focus-within .shoot-daybtn { background: var(--clay); border-color: var(--clay); color: #0f0f10; }
+@media (min-width: 900px) {
+  .cprof-shoots .shoot-row { grid-template-columns: auto 170px minmax(0, 1fr) auto auto auto; gap: 1.1rem; align-items: center; padding: 1.1rem 1.25rem; }
+  .cprof-shoots .shoot-row > span { grid-column: auto; }
+  .cprof-shoots .shoot-row::before { grid-column: auto; grid-row: auto; align-self: center; }
+  .cprof-shoots .shoot-row::after { grid-column: auto; grid-row: auto; }
+  .cprof-shoots .shoot-far { text-align: right; }
+  .cprof-shoots .shoot-dayonly .shoot-row { grid-template-columns: auto 170px minmax(0, 1fr) auto; }
+  .cprof-shoots .shoot-dayonly .shoot-when { grid-column: auto; }
+}
+@media (max-width: 899px) {
+  .cprof-shoots .shoot-dayonly .shoot-row { grid-template-columns: auto minmax(0, 1fr); }
+  .cprof-shoots .shoot-dayonly .shoot-row > span, .cprof-shoots .shoot-dayonly .shoot-when { grid-column: 2; }
+  .cprof-shoots .shoot-dayonly .shoot-row::before { grid-column: 1; grid-row: 1 / span 3; align-self: start; }
+  .cprof-shoots .shoot-daybtn { justify-self: start; margin-top: 0.35rem; }
+  /* On a phone the Open pill sits under the facts, so the date never wraps around it. */
+  .cprof-shoots .shoot-row::after { grid-column: 2; grid-row: auto; justify-self: start; margin: 0.35rem 0 0; }
+}
 .sday-scripts.is-hidden { display: none; }
 .sday-panes { margin: 1rem 0 1.2rem; }
 .shoot-panel .shoot-list { margin: 0; }

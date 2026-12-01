@@ -175,11 +175,11 @@ function LookPanel({ look, onChange }) {
             <button
               key={key}
               type="button"
-              title={a.label}
-              aria-label={`Accent: ${a.label}`}
+              title={key === "clay" ? "Roth orange" : a.label}
+              aria-label={`Accent: ${key === "clay" ? "Roth orange" : a.label}`}
               aria-pressed={look.accent === key}
               className={"design-accent" + (look.accent === key ? " is-on" : "")}
-              style={{ background: a.main }}
+              style={{ background: key === "clay" ? "#f57920" : a.main }}
               onClick={() => onChange({ accent: key })}
             />
           ))}

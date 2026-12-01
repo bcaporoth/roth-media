@@ -3,7 +3,6 @@ import PortalNav from "../../../../../components/PortalNav";
 import StudioShell from "../../../../../components/StudioShell";
 import StudioFooter from "../../../../../components/StudioFooter";
 import ClientProfile from "../../../../../components/ClientProfile";
-import ClientCalendar from "../../../../../components/ClientCalendar";
 import { clientAddresses } from "../../../../../lib/client-addresses";
 import { requireAdminPage } from "../../../../../lib/admin-guard";
 import { supabaseAdmin } from "../../../../../lib/supabase-admin";
@@ -110,15 +109,7 @@ export default async function ClientPage({ params }) {
     <>
       <PortalNav email={user.email} isAdmin active="admin" />
       <StudioShell active="clients" newCount={newCount} kick="Command Center · Clients" title={client.name || client.email}>
-        {/* Calendar first (2026-11-08): their dates, shoot days (🎬 → scripts) and
-            "Start a shoot day" all live here, right under who they are. */}
-        <ClientProfile initial={data} emailReady={resendConfigured}>
-          <section className="psection cprof-cal" id="calendar">
-            <h2>Calendar</h2>
-            <p className="inbox-hint">Their dates, your shoot days 🎬 and what you add. Tap a day to open its scripts, start a shoot day, or follow up.</p>
-            <ClientCalendar mode="studio" clientId={client.id} clientName={client.name || client.email} clientPhone={client.phone || ""} days={data.days} defaultLocation={addresses[0]?.address || ""} />
-          </section>
-        </ClientProfile>
+        <ClientProfile initial={data} emailReady={resendConfigured} />
       </StudioShell>
       <StudioFooter />
     </>
