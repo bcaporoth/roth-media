@@ -15,6 +15,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SEE_LABEL, saysSame } from "../lib/scripts";
+import Emph from "./Emph";
 
 const KEY = "rm-prompter";
 const DEFAULTS = { size: 48, speed: 6, width: 90, mirror: false, cues: true, countdown: true };
@@ -30,7 +31,7 @@ export function promptItems(kind, b) {
   if (kind === "tchart") {
     const many = b.scenes.length > 1;
     const body = b.scenes.flatMap((sc, si) => {
-      const lines = sc.lines.filter((l) => l.say.trim()).map((l) => ({ say: l.say, cue: l.see ? `${SEE_LABEL[l.tag] || "Seen"}: ${l.see}` : "" }));
+      const lines = sc.lines.filter((l) => l.say.trim()).map((l) => ({ say: l.say, cue: l.see ? `${SEE_LABEL[l.tag] || "Seen"}: ${l.see}` : l.tag === "broll" ? "B-roll" : "" }));
       if (!lines.length) return [];
       return [...(many || sc.label ? [{ scene: sc.label || `Scene ${si + 1}` }] : []), ...lines];
     });
@@ -169,7 +170,7 @@ export default function Teleprompter({ title, items, onClose }) {
             ? <p key={i} className="tp-scene">{it.scene}</p>
             : (
               <div key={i} className="tp-line" data-line>
-                <p className="tp-say">{it.say}</p>
+                <p className="tp-say"><Emph text={it.say} /></p>
                 {prefs.cues && it.cue && <p className="tp-cue">{it.cue}</p>}
               </div>
             ))}

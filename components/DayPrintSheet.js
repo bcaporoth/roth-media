@@ -4,6 +4,7 @@
 // Pure markup; the print routes load the day and hand it over.
 
 import { TALENT_TIPS } from "./ShootDay";
+import Emph from "./Emph";
 import { KIND_LABEL, STYLE_LABEL, STATUS_LABEL, NEEDS_LABEL, SEE_LABEL, cleanBody, runningOrder, totalMinutes, fmt12, fmtMins } from "../lib/scripts";
 
 const dateLong = (d) => (d ? new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }) : "Date to be set");
@@ -57,13 +58,13 @@ export default function DayPrintSheet({ day, tips = false }) {
             {b.steps.length > 0 && (
               <table className="dprint-steps">
                 <thead><tr><th>Got</th><th>#</th><th>Say</th><th>Do</th><th>Camera shows</th><th>s</th></tr></thead>
-                <tbody>{b.steps.map((st, j) => <tr key={j} className={st.done ? "is-done" : ""}><td><span className="sprint-box" /></td><td>{j + 1}</td><td>{st.say}</td><td>{st.do}</td><td>{st.shot}</td><td>{st.secs || ""}</td></tr>)}</tbody>
+                <tbody>{b.steps.map((st, j) => <tr key={j} className={st.done ? "is-done" : ""}><td><span className="sprint-box" /></td><td>{j + 1}</td><td><Emph text={st.say} /></td><td>{st.do}</td><td>{st.shot}</td><td>{st.secs || ""}</td></tr>)}</tbody>
               </table>
             )}
             {b.scenes.map((sc, j) => (
               <table key={j} className="dprint-steps dprint-tchart">
                 <thead><tr><th colSpan={6} className="dprint-scene">{sc.label || `Scene ${j + 1}`}</th></tr><tr><th>Got</th><th>#</th><th>What&apos;s said</th><th>On camera</th><th>What&apos;s seen</th><th>s</th></tr></thead>
-                <tbody>{sc.lines.map((l, k) => <tr key={k} className={l.done ? "is-done" : ""}><td><span className="sprint-box" /></td><td>{k + 1}</td><td>{l.say}</td><td>{SEE_LABEL[l.tag]}</td><td>{l.see}</td><td>{l.secs || ""}</td></tr>)}</tbody>
+                <tbody>{sc.lines.map((l, k) => <tr key={k} className={l.done ? "is-done" : ""}><td><span className="sprint-box" /></td><td>{k + 1}</td><td><Emph text={l.say} /></td><td>{SEE_LABEL[l.tag]}</td><td>{l.see}</td><td>{l.secs || ""}</td></tr>)}</tbody>
               </table>
             ))}
             {b.questions.length > 0 && (

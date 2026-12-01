@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "../../../lib/supabase-admin";
-import { whoAmI, canOpen, loadDay, draftScript, outlineDay, draftDay, planItemsFor, sendDayEmail, aiConfigured } from "../../../lib/scripts-server";
-import { cleanScriptPatch, cleanDayPatch, cleanBody, cleanStep, cleanLine, isUuid, KIND_LABEL, STATUS_LABEL, STYLE_LABEL, toTchart, scriptFromTemplate, versionOp, versionOf, historyOf, withoutHistory } from "../../../lib/scripts";
+import { whoAmI, canOpen, loadDay, dayForClient, draftScript, outlineDay, draftDay, planItemsFor, sendDayEmail, aiConfigured } from "../../../lib/scripts-server";
+import { cleanScriptPatch, cleanDayPatch, cleanDayBrief, cleanBody, cleanStep, cleanLine, isUuid, KIND_LABEL, STATUS_LABEL, STYLE_LABEL, toTchart, scriptFromTemplate, versionOp, versionOf, historyOf, withoutHistory } from "../../../lib/scripts";
 import { seedChecklist, checklistFromPlaybook } from "../../../lib/shoot-guides";
 import { standInEmail } from "../../../lib/no-email";
 import { loadPlaybook } from "../../../lib/playbook";
@@ -134,7 +134,18 @@ export async function POST(request) {
     const day = await loadDay(db, body.dayId);
     if (!day || !canOpen(me, day)) return bad("Not found", 404);
 
-    if (body.action === "load") return NextResponse.json({ ok: true, day });
+    // A client gets the client's copy on a refresh too (no camera reminders, no
+    // unlocked flow, none of Brandon's day answers), the same as the page gives them.
+    if (body.action === "load") return NextResponse.json({ ok: true, day: me.role === "brandon" ? day : dayForClient(day) });
+
+    // Brandon's answers to the day's questions (lib/scripts.js DAY_BRIEF).
+    if (body.action === "day-brief") {
+      if (me.role !== "brandon") return bad("Not authorized", 403);
+      const brief = cleanDayBrief(body.brief || {});
+      const { error } = await db.from("shoot_days").update({ brief, updated_at: now() }).eq("id", day.id);
+      if (error) throw new Error(/brief/.test(error.message) ? "Run supabase/day-brief.sql once in the Supabase SQL editor first." : error.message);
+      return NextResponse.json({ ok: true, brief });
+    }
 
     if (body.action === "day-update") {
       const patch = cleanDayPatch(body.patch || {});

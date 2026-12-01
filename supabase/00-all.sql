@@ -488,3 +488,6 @@ alter table public.content_months enable row level security;
 -- 17. After delivery (supabase/after-delivery.sql) — friend code / rebook stamps on galleries
 alter table public.galleries add column if not exists referral_sent_at timestamptz;
 alter table public.galleries add column if not exists rebook_nudged_at timestamptz;
+
+-- 18. The day questions on a project page (supabase/day-brief.sql)
+alter table public.shoot_days add column if not exists brief jsonb not null default '{}'::jsonb;

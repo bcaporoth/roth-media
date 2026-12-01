@@ -10,6 +10,7 @@
 // A tick here is the same tick as the "Filmed" box on the card and in Film mode.
 import { useState } from "react";
 import { shotList } from "../lib/scripts";
+import { stripEmph } from "../lib/emphasis";
 
 export default function ShotList({ scripts, onTick, onOpenCard }) {
   const { groups, total, done } = shotList(scripts);
@@ -70,8 +71,8 @@ export default function ShotList({ scripts, onTick, onOpenCard }) {
                           <label>
                             <input type="checkbox" checked={x.done} onChange={(e) => onTick(x, e.target.checked)} />
                             <span className="shotlist-text">
-                              <span className="shotlist-see">{x.see || x.say}</span>
-                              {x.see && x.say && <span className="shotlist-say">Said: {x.say}</span>}
+                              <span className="shotlist-see">{x.see || stripEmph(x.say)}</span>
+                              {x.see && x.say && <span className="shotlist-say">Said: {stripEmph(x.say)}</span>}
                             </span>
                           </label>
                           <button type="button" className="shotlist-card" onClick={() => onOpenCard(x)}>{x.at.broll !== undefined ? "↪ Open this skit's card" : `↪ Go to this line${x.scene ? ` · ${x.scene}` : ""}`}</button>

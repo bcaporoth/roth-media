@@ -16,7 +16,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { KINDS, KIND_LABEL, STYLE_LABEL, toTchart, STATUSES, STATUS_LABEL, DAY_STATUSES, DAY_STATUS_LABEL, NEEDS_LABEL, SEE_LABEL, isCard, cleanBody, blankStep, runningOrder, totalMinutes, dayWindow, fmt12, fmtMins, stepSecs, progressOf, versionOf, vLabel, historyOf } from "../lib/scripts";
+import { DAY_BRIEF, cleanDayBrief, KINDS, KIND_LABEL, STYLE_LABEL, toTchart, STATUSES, STATUS_LABEL, DAY_STATUSES, DAY_STATUS_LABEL, NEEDS_LABEL, SEE_LABEL, isCard, cleanBody, blankStep, runningOrder, totalMinutes, dayWindow, fmt12, fmtMins, stepSecs, progressOf, versionOf, vLabel, historyOf } from "../lib/scripts";
 import { TChartEditor, QuestionsEditor } from "./ScriptCards";
 import Teleprompter, { promptItems } from "./Teleprompter";
 import ShotList from "./ShotList";
@@ -27,6 +27,7 @@ import AddressInput from "./AddressInput";
 const ShootPanel = dynamic(() => import("./ShootsBoard").then((m) => m.ShootPanel), { ssr: false, loading: () => <p className="gcard-meta">Loading prep…</p> });
 import { confirmTap } from "../lib/confirm-tap";
 import { needsScripts } from "../lib/shoot-guides";
+import Emph from "./Emph";
 
 async function api(payload) {
   const res = await fetch("/api/days", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
@@ -107,7 +108,7 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
       setAdding(false);
       setScripts((s) => [...s, r.script]);
       setOpen(r.script.id);
-      say(`${KIND_LABEL[kind]} added`);
+      say(bare ? "Script added" : `${KIND_LABEL[kind]} added`);
     } catch (e) { setAddError(e.message || String(e)); }
   }
   // Drop a Playbook shot list onto the day as its own card.
@@ -286,7 +287,7 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
         {error && <span className="cform-error" role="alert">{error}</span>}
       </div>
 
-      <DayHeader day={day} role={me} onSaved={(patch) => setDay((d) => ({ ...d, ...patch }))} onError={fail} total={total} ready={ready} count={scripts.length} lite={lite || flowOnly} bare={bare} tag={projTag} />
+      <DayHeader day={day} role={me} onSaved={(patch) => setDay((d) => ({ ...d, ...patch }))} onError={fail} total={total} ready={ready} count={scripts.length} lite={lite || flowOnly} bare={bare} tag={projTag} brief={me === "brandon" ? <DayBrief day={day} onError={fail} /> : null} />
       {/* The itinerary, for the client: Brandon's "Flow of the day" list, once the day is locked in. */}
       {me === "client" && (day.flow || []).length > 0 && (
         <section className="sday-flow" aria-label="Flow of the day">
@@ -378,7 +379,7 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
               <button type="button" className="sday-rowbtn" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>
                 <span className="sday-at">{s.at ? fmt12(s.at) : `#${i + 1}`}</span>
                 <span className="sday-main">
-                  <strong>{s.title || <em>Untitled {KIND_LABEL[s.kind]}</em>}</strong>
+                  <strong>{s.title || <em>Untitled {bare ? "script" : KIND_LABEL[s.kind]}</em>}</strong>
                   <em>{KIND_LABEL[s.kind]}{s.body?.style ? ` · ${STYLE_LABEL[s.body.style]}` : ""}{s.body?.length ? ` · plays ${s.body.length}` : ""}{(() => { const p = progressOf(s.kind, s.body); return p.total ? ` · ${p.done ? `${p.done}/` : ""}${p.total} ${p.noun}${p.total === 1 ? "" : "s"}${p.done ? " done" : ""}` : ""; })()} · about {fmtMins(s.minutes || 0)} on set · {vLabel(versionOf(s.body))}</em>
                   <SyncLine s={s} me={me} who={who} last={lastNote(s)} notes={threadOf(s).length} />
                 </span>
@@ -393,7 +394,7 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
                 <ScriptClient key={s.id} script={s} day={day} who={who} onChange={replace} onClose={() => setOpen(null)} onError={fail} onSay={say} />
               )}
               {open === s.id && me === "brandon" && (
-                <ScriptEditor key={s.id + ":" + (bump[s.id] || 0)} script={s} day={day} role={me} who={who} aiReady={aiReady} onChange={replace} onRemove={() => remove(s)} removeArmed={armed === s.id} onDuplicate={() => duplicate(s)} onClose={() => { setOpen(null); setTimeout(() => document.getElementById("scr-" + s.id)?.scrollIntoView({ behavior: "smooth", block: "center" }), 30); }} onError={fail} onSay={say} />
+                <ScriptEditor key={s.id + ":" + (bump[s.id] || 0)} bare={bare} script={s} day={day} role={me} who={who} aiReady={aiReady} onChange={replace} onRemove={() => remove(s)} removeArmed={armed === s.id} onDuplicate={() => duplicate(s)} onClose={() => { setOpen(null); setTimeout(() => document.getElementById("scr-" + s.id)?.scrollIntoView({ behavior: "smooth", block: "center" }), 30); }} onError={fail} onSay={say} />
               )}
             </li>
           ))}
@@ -420,6 +421,58 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
       )}
     </div>
   );
+}
+
+// The day's questions (lib/scripts.js DAY_BRIEF), above the scripts or the
+// flow: what the day is for, written before anything else. Open on a new
+// project, folded once something is written. Saves itself a moment after the
+// last key, and at once when the cursor leaves a box. Brandon only.
+function DayBrief({ day, onError }) {
+  const [a, setA] = useState(() => cleanDayBrief(day.brief || {}));
+  const [state, setState] = useState("saved"); // saved | dirty | saving
+  const [open, setOpen] = useState(() => !DAY_BRIEF.some(({ id }) => String(day.brief?.[id] || "").trim()));
+  const latest = useRef(a);
+  const timer = useRef(null);
+  const dirty = useRef(false);
+  const filled = DAY_BRIEF.filter(({ id }) => (a[id] || "").trim()).length;
+  const save = async () => {
+    clearTimeout(timer.current);
+    if (!dirty.current) return;
+    dirty.current = false;
+    setState("saving");
+    try { await api({ action: "day-brief", dayId: day.id, brief: latest.current }); if (!dirty.current) setState("saved"); }
+    catch (e) { dirty.current = true; setState("dirty"); onError(e); }
+  };
+  const change = (id, v) => {
+    const next = { ...latest.current, [id]: v };
+    latest.current = next; dirty.current = true;
+    setA(next); setState("dirty");
+    clearTimeout(timer.current);
+    timer.current = setTimeout(save, 900);
+  };
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return (
+    <details className="sday-brief" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>
+        <h2>The day</h2>
+        <span className="gcard-meta" role="status">{state === "saving" ? "Saving…" : state === "dirty" ? "" : filled ? `${filled} of ${DAY_BRIEF.length} answered · Saved ✓` : ""}</span>
+      </summary>
+      <div className="sday-brief-qs">
+        {DAY_BRIEF.map(({ id, q }, n) => (
+          <label key={id}>
+            <em aria-hidden="true">{String(n + 1).padStart(2, "0")}</em>
+            <span>{q}</span>
+            <BriefBox value={a[id]} onChange={(v) => change(id, v)} onBlur={save} />
+          </label>
+        ))}
+      </div>
+    </details>
+  );
+}
+function BriefBox({ value, onChange, onBlur }) {
+  const ref = useRef(null);
+  useEffect(() => { const el = ref.current; if (el) { el.style.height = "auto"; el.style.height = el.scrollHeight + 2 + "px"; } }, [value]);
+  return <textarea ref={ref} rows={2} value={value || ""} onChange={(e) => onChange(e.target.value)} onBlur={onBlur} maxLength={3000} />;
 }
 
 // Title / date / start / where / status / day notes. Owner edits notes only.
@@ -463,7 +516,7 @@ function QuickTips({ scripts, client, compact = false }) {
   );
 }
 
-function DayHeader({ day, role, onSaved, onError, total, ready, count, lite = false, bare = false, tag = "" }) {
+function DayHeader({ day, role, onSaved, onError, total, ready, count, lite = false, bare = false, tag = "", brief = null }) {
   const [edit, setEdit] = useState(false);
   const [notes, setNotes] = useState(day.notes || "");
   const [busy, setBusy] = useState(false);
@@ -532,6 +585,9 @@ function DayHeader({ day, role, onSaved, onError, total, ready, count, lite = fa
           </dl>}
         </>
       )}
+      {/* The day's questions sit in this same card, under the name and date
+          (2026-11-30, Brandon: "We just combine it with the card above it"). */}
+      {brief}
       <label className="sday-notes">
         <span>Talking points: you both see and edit this</span>
         <textarea rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={"What we're filming and why\nThe 2–3 things that must come across\nWho's on camera, parking, anything to sort before the day"} />
@@ -542,7 +598,7 @@ function DayHeader({ day, role, onSaved, onError, total, ready, count, lite = fa
 
 // The script itself. Autosaves 900ms after the last change, with the rev it
 // was loaded at; a 409 means the other person saved first.
-function ScriptEditor({ script, day, role, who, aiReady, onChange, onRemove, removeArmed = false, onDuplicate, onClose = null, onError, onSay }) {
+function ScriptEditor({ script, day, role, who, aiReady, onChange, onRemove, removeArmed = false, onDuplicate, onClose = null, onError, onSay, bare = false }) {
   const [title, setTitle] = useState(script.title || "");
   const [kind, setKind] = useState(script.kind);
   const [status, setStatus] = useState(script.status);
@@ -631,7 +687,7 @@ function ScriptEditor({ script, day, role, who, aiReady, onChange, onRemove, rem
         </p>
       )}
       <div className="scr-top">
-        <input className="scr-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={`Name this ${KIND_LABEL[kind].toLowerCase()}`} maxLength={140} />
+        <input className="scr-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={bare ? "Name this script" : `Name this ${KIND_LABEL[kind].toLowerCase()}`} maxLength={140} />
         <div className="scr-meta">
           {kind === "tchart"
             ? null
@@ -678,8 +734,8 @@ function ScriptEditor({ script, day, role, who, aiReady, onChange, onRemove, rem
         </div>
       )}
 
-      {kind === "tchart" && <TChartEditor body={body} setBody={setBody} onPrompt={() => setPrompting(true)} extra={<label className="scr-field scr-mins"><span>Minutes on set (setup and takes)</span><input type="number" min={0} max={720} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} /></label>} />}
-      {prompting && <Teleprompter title={title || "T-chart"} items={promptItems(kind, cleanBody(body))} onClose={() => setPrompting(false)} />}
+      {kind === "tchart" && <TChartEditor simple={bare} body={body} setBody={setBody} onPrompt={() => setPrompting(true)} extra={<label className="scr-field scr-mins"><span>Minutes on set (setup and takes)</span><input type="number" min={0} max={720} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} /></label>} />}
+      {prompting && <Teleprompter title={title || (bare ? "Script" : "T-chart")} items={promptItems(kind, cleanBody(body))} onClose={() => setPrompting(false)} />}
       {kind === "questions" && <QuestionsEditor body={body} setBody={setBody} />}
       {kind === "questions" && <div className="scr-grid"><Field label="Notes for the day" v={body.notes} on={(v) => set("notes", v)} rows={2} ph="Where this happens, who answers, anything to set up first" wide /></div>}
 
@@ -763,7 +819,7 @@ function ScriptEditor({ script, day, role, who, aiReady, onChange, onRemove, rem
       </details>
 
       <div className="gcard-actions scr-foot">
-        <button type="button" className="achip" onClick={onDuplicate}>Duplicate</button>
+        <button type="button" className="achip scr-dup" onClick={onDuplicate}>Duplicate</button>
         {(role === "brandon" || script.created_by === "client") && <button type="button" className={"achip achip-danger" + (removeArmed ? " is-armed" : "")} onClick={onRemove}>{removeArmed ? "Tap again to remove" : "Remove from this day"}</button>}
         {onClose && <button type="button" className="abtn scr-close" onClick={onClose}>Close ▲</button>}
       </div>
@@ -787,7 +843,7 @@ function ScriptBody({ body }) {
         <div key={si} className="scrv-scene">
           <h4>{sc.label || `Scene ${si + 1}`}</h4>
           <ol>{sc.lines.filter((l) => l.say || l.see).map((l, li) => (
-            <li key={li}>{l.say && <p className="scrv-say">{l.say}</p>}{l.see && <p className="scrv-see"><span>{SEE_LABEL[l.tag] || "Seen"}</span> {l.see}</p>}</li>
+            <li key={li}>{l.say && <p className="scrv-say"><Emph text={l.say} /></p>}{l.see && <p className="scrv-see"><span>{SEE_LABEL[l.tag] || "Seen"}</span> {l.see}</p>}</li>
           ))}</ol>
         </div>
       ))}
@@ -795,7 +851,7 @@ function ScriptBody({ body }) {
         <div className="scrv-scene">
           <h4>Scenes</h4>
           <ol>{b.steps.map((st, i) => (
-            <li key={i}>{st.say && <p className="scrv-say">{st.say}</p>}{st.do && <p className="scrv-see"><span>Do</span> {st.do}</p>}{st.shot && <p className="scrv-see"><span>Camera</span> {st.shot}</p>}</li>
+            <li key={i}>{st.say && <p className="scrv-say"><Emph text={st.say} /></p>}{st.do && <p className="scrv-see"><span>Do</span> {st.do}</p>}{st.shot && <p className="scrv-see"><span>Camera</span> {st.shot}</p>}</li>
           ))}</ol>
         </div>
       )}
@@ -822,6 +878,11 @@ function ScriptClient({ script, day, who, onChange, onClose, onError, onSay }) {
   const [busy, setBusy] = useState(false);
   const thread = Array.isArray(script.thread) ? script.thread : [];
   const cur = versionOf(script.body);
+  // The client reads it the way it is meant to be said (2026-11-30, Brandon: "the
+  // client on their end will be able to view this stuff, push that button, and be
+  // able to see what they need to say").
+  const [prompting, setPrompting] = useState(false);
+  const promptLines = promptItems(script.kind, cleanBody(script.body));
   async function send(e) {
     e.preventDefault();
     if (!note.trim()) return;
@@ -831,6 +892,8 @@ function ScriptClient({ script, day, who, onChange, onClose, onError, onSay }) {
   return (
     <div className="scr scr-readonly">
       <p className="scrv-top"><strong className="scrv-v">{vLabel(cur)}</strong> {STATUS_LABEL[script.status]} · Only Brandon changes the card. Tell him below what you would change.</p>
+      {promptLines.length > 0 && <p className="scrv-prompt"><button type="button" className="abtn" onClick={() => setPrompting(true)}>▶ Teleprompter</button></p>}
+      {prompting && <Teleprompter title={script.title || "Script"} items={promptLines} onClose={() => setPrompting(false)} />}
       <ScriptBody body={script.body} />
       <section className="scr-thread scr-revise" id={"notes-" + script.id}>
         <h3>What would you change?</h3>
@@ -980,7 +1043,7 @@ function FilmMode({ order, index, who, onJump, onClose, onTick, onStatus, remind
                 <li key={li} className={"film-step" + (l.done ? " is-done" : "")}>
                   <button type="button" className="film-tick" aria-pressed={Boolean(l.done)} disabled={readOnly} onClick={() => onTick(s, { scene: si, line: li }, !l.done)}>{l.done ? "✓" : li + 1}</button>
                   <div className="film-stepbody">
-                    {l.say && <p className="film-say">{l.say}</p>}
+                    {l.say && <p className="film-say"><Emph text={l.say} /></p>}
                     {l.see && <p className="film-shot"><span>{SEE_LABEL[l.tag] || "Seen"}</span>{l.see}{l.secs ? ` · ${l.secs}s` : ""}</p>}
                   </div>
                 </li>
@@ -1008,7 +1071,7 @@ function FilmMode({ order, index, who, onJump, onClose, onTick, onStatus, remind
             <li key={i} className={"film-step" + (st.done ? " is-done" : "")}>
               <button type="button" className="film-tick" aria-pressed={Boolean(st.done)} disabled={readOnly} onClick={() => onTick(s, i, !st.done)}>{st.done ? "✓" : i + 1}</button>
               <div className="film-stepbody">
-                {st.say && <p className="film-say">{st.say}</p>}
+                {st.say && <p className="film-say"><Emph text={st.say} /></p>}
                 {st.do && <p className="film-do"><span>Do</span>{st.do}</p>}
                 {st.shot && <p className="film-shot"><span>Camera</span>{st.shot}{st.secs ? ` · ${st.secs}s` : ""}</p>}
               </div>
