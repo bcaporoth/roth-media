@@ -46,11 +46,12 @@ export default function ClientProfile({ initial, emailReady }) {
     setDeleting(true);
     try { await api("/api/admin/clients", { action: "remove", id: d.client.id }); window.location.href = "/portal/admin/clients"; } catch (err) { setDeleting(false); fail(err); }
   }
-  // One drawer open at a time: Shoot days · Paperwork · Notes · Galleries · Money.
+  // One drawer open at a time: Projects · Forms (the "paper" tab in code) · Notes · Galleries · Quotes & payments
+  // (the "money" tab in code; renamed on screen 2026-12-01, Brandon: "I don't even know what it means").
   const [tab, setTab] = useState("shoots"); // Projects first. The Calendar tab was removed 2026-11-30 (Brandon: "Start by removing the calendar")
   useEffect(() => {
     const h = typeof window !== "undefined" ? window.location.hash.slice(1) : "";
-    if (h === "notes") setTab("notes"); else if (h === "galleries") setTab("gals"); else if (h === "login" || h === "settings") { setTab("settings"); setTimeout(() => document.getElementById("settings")?.scrollIntoView(), 300); } else if (h === "money" || h === "payments") setTab("money"); else if (h === "shoots" || h === "days" || h === "calendar") setTab("shoots");
+    if (h === "notes") setTab("notes"); else if (h === "forms" || h === "agreements" || h === "paperwork") setTab("paper"); else if (h === "galleries") setTab("gals"); else if (h === "login" || h === "settings") { setTab("settings"); setTimeout(() => document.getElementById("settings")?.scrollIntoView(), 300); } else if (h === "money" || h === "payments") setTab("money"); else if (h === "shoots" || h === "days" || h === "calendar") setTab("shoots");
   }, []);
   const [paste, setPaste] = useState({ text: "", date: "" });
   const c = d.client;
@@ -130,6 +131,10 @@ export default function ClientProfile({ initial, emailReady }) {
     } catch (err) { fail(err); setPlanning(false); }
   }
 
+  const earlyCall = Boolean(inquiry) && ["new", "intake_sent", "intake"].includes(d.stage);
+  const canBook = !isNoEmail(c.email);
+  const signs = d.agreements || [];
+
   return (
     <div className="cprof">
       <div className="cprof-head cprof-head2">
@@ -142,17 +147,19 @@ export default function ClientProfile({ initial, emailReady }) {
             {c.phone && <> · <a href={`tel:${c.phone.replace(/[^\d+]/g, "")}`}>{c.phone}</a> · <a href={`sms:${c.phone.replace(/[^\d+]/g, "")}`}>Text</a></>}
           </p>
           {c.notes && <p className="cprof-desc">{c.notes}</p>}
-          {/* The call step (lib/call.js): did they pick a time yet? */}
-          {bookedCall ? (
-            <p className="gcard-meta cprof-call"><strong>{callLabel(bookedCall)}</strong> · <a href="https://calendly.com/app/scheduled_events/user/me" target="_blank" rel="noreferrer">Open Calendly</a></p>
-          ) : inquiry && ["new", "intake_sent", "intake"].includes(d.stage) ? (
-            <p className="gcard-meta cprof-call">No call booked yet. <CopyButton className="achip" text={callLink(inquiry.id)} label="Copy their call link" /></p>
-          ) : null}
-        </div>
-        <div className="gcard-actions cprof-headacts">
-          {!isNoEmail(c.email) && <a className="achip achip-primary" href={`/portal/admin/clients/${c.id}/intake`}>{d.discovery || d.intakes.length ? "Intake" : "Fill in intake"}</a>}
-          <a className="achip" href={quoteHref}>Build a quote</a>
-          {!isNoEmail(c.email) && <CalendlyBook name={c.name} email={c.email} phone={c.phone} address={(d.addresses || [])[0]?.address || ((d.discovery?.fields || []).find(([k]) => k === "Where are you?") || [])[1] || ""} sid={(d.discovery || inquiry || {}).id || ""} className="achip" onBooked={() => setTimeout(() => window.location.reload(), 2500)} />}
+          {/* The call step (lib/call.js): did they pick a time yet? Book a
+              meeting lives on this line now. The old row of three buttons
+              under the name is gone (2026-12-01, Brandon: "just in a weird
+              spot"): Build a quote is in Quotes & payments, the intake is in Forms. */}
+          {(bookedCall || earlyCall || canBook) && (
+            <div className="gcard-meta cprof-call">
+              {bookedCall
+                ? <span><strong>{callLabel(bookedCall)}</strong> · <a href="https://calendly.com/app/scheduled_events/user/me" target="_blank" rel="noreferrer">Open Calendly</a></span>
+                : earlyCall ? <span>No call booked yet.</span> : null}
+              {canBook && <CalendlyBook name={c.name} email={c.email} phone={c.phone} address={(d.addresses || [])[0]?.address || ((d.discovery?.fields || []).find(([k]) => k === "Where are you?") || [])[1] || ""} sid={(d.discovery || inquiry || {}).id || ""} className="achip" onBooked={() => setTimeout(() => window.location.reload(), 2500)} />}
+              {!bookedCall && earlyCall && <CopyButton className="achip" text={callLink(inquiry.id)} label="Copy their call link" />}
+            </div>
+          )}
         </div>
       </div>
       {needsDay && planFrom && (
@@ -172,7 +179,7 @@ export default function ClientProfile({ initial, emailReady }) {
       {/* Tabs are the page's header row (2026-11-15, Brandon: "toward the top,
           like the header, instead of randomly in the mid page"). */}
       <div className="pbook-kinds cprof-tabs" role="tablist" aria-label="This client">
-        {[["shoots", "Projects", (d.days || []).length || null], ["paper", "Paperwork", d.messages.length + d.intakes.length + d.calls.length + (d.discovery ? 1 : 0) || null], ["notes", "Notes", null], ["gals", "Galleries", d.galleries.length || null], ["money", "Money", bookings.length + d.payments.length || null], ["settings", "Settings", null]].map(([k, label, n]) => (
+        {[["shoots", "Projects", (d.days || []).length || null], ["paper", "Forms", d.messages.length + d.intakes.length + d.calls.length + (d.discovery ? 1 : 0) + signs.length || null], ["notes", "Notes", null], ["gals", "Galleries", d.galleries.length || null], ["money", "Quotes & payments", bookings.length + d.payments.length || null], ["settings", "Settings", null]].map(([k, label, n]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} className={"ifilter" + (tab === k ? " is-on" : "")} onClick={() => setTab(k)}>{label}{n ? <em className="ifilter-n"> {n}</em> : null}</button>
         ))}
       </div>
@@ -236,6 +243,26 @@ export default function ClientProfile({ initial, emailReady }) {
           <section className="cprof-card cprof-ntab" id="notes">
             <div className="cprof-cardhead"><h2>Notes with {c.name.split(" ")[0] || "them"}</h2><span className="gcard-meta">They see this on their portal · you both get an email per note</span></div>
             <NotesThread role="brandon" clientId={c.id} clientName={c.name} />
+          </section>
+
+          {/* Everything that gets signed (the agreements table: plan, upkeep,
+              shoot agreements, and a quote once it is signed). 2026-12-01,
+              Brandon: "all things that end up getting signed go here". */}
+          <section className="cprof-card" id="agreements">
+            <div className="cprof-cardhead"><h2>Agreements{signs.length > 0 && <em className="cprof-count">{signs.length}</em>}</h2>
+              <a className="achip" href={`/portal/admin/pay?client=${c.id}#agreement`}>+ Send an agreement</a>
+            </div>
+            {d.agreementsReady === false && <p className="sm-sqlhint">Run <code>supabase/agreements.sql</code> once and what they sign shows here.</p>}
+            {d.agreementsReady !== false && signs.length === 0 && <p className="gcard-meta">Nothing sent to sign yet.</p>}
+            {signs.length > 0 && (
+              <ul className="cprof-list cprof-signs">{signs.map((a) => (
+                <li key={a.id}>
+                  <span className={"itag " + (a.tone === "done" ? "itag-booked" : a.tone === "part" ? "itag-contacted" : "")}>{a.status}</span>{" "}
+                  <strong>{a.title}</strong> <span className="gcard-meta">· {a.detail}</span>{" "}
+                  <a href={a.href} target="_blank" rel="noreferrer">Open</a>
+                </li>
+              ))}</ul>
+            )}
           </section>
 
           <section className="cprof-card">

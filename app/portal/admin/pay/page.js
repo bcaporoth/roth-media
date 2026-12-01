@@ -14,6 +14,7 @@ import { listReferrals } from "../../../../lib/referrals";
 import AgreementSender from "../../../../components/AgreementSender";
 import { stripe, stripeConfigured } from "../../../../lib/stripe";
 import { PLANS } from "../../../../lib/plans";
+import { isNoEmail } from "../../../../lib/no-email";
 
 export const dynamic = "force-dynamic";
 
@@ -80,6 +81,15 @@ export default async function PayAdminPage({ searchParams }) {
       }
     } catch {}
   }
+  // ?client=<client id> (a client's Forms tab → "+ Send an agreement"):
+  // their name, email and phone are already in.
+  const forClient = String(sp?.client || "");
+  if (!planPrefill && /^[0-9a-f-]{36}$/.test(forClient)) {
+    try {
+      const { data: cl } = await db.from("clients").select("name, email, phone").eq("id", forClient).maybeSingle();
+      if (cl) planPrefill = { name: cl.name || "", email: isNoEmail(cl.email) ? "" : cl.email || "", phone: cl.phone || "", business: "", plan: "", adsOn: false };
+    } catch {}
+  }
   const shortDay = (d) => new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
   // Link each one to its client profile when they're on the roster.
   const profiles = {};
@@ -139,7 +149,7 @@ export default async function PayAdminPage({ searchParams }) {
           {!agreementsOk ? (
             <p className="sm-sqlhint">Run <code>supabase/agreements.sql</code> once in the Supabase SQL editor and this switches on.</p>
           ) : (
-            <AgreementSender recent={agreements} prefill={planPrefill} key={from || "new"} />
+            <AgreementSender recent={agreements} prefill={planPrefill} key={from || forClient || "new"} />
           )}
         </section>
 

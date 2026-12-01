@@ -7452,14 +7452,17 @@ textarea.grow { overflow: hidden; }
 
 /* Client profile v2: one header, four drawers. */
 .cprof-head2 { align-items: flex-start; }
-.cprof-who { display: grid; gap: 0.2rem; min-width: 0; }
+.cprof-who { display: grid; gap: 0.2rem; min-width: 0; flex: 1 1 100%; }
 .cprof-wholine { margin: 0; }
 .cprof-contactline { margin: 0; font-size: 1rem; }
 /* The email and number are the links (tap to write, call or text): no row of contact buttons. */
 .cprof-contactline a { display: inline-block; padding: 0.5rem 0; color: inherit; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, 0.35); text-underline-offset: 4px; }
 .cprof-contactline a:hover, .cprof-contactline a:focus-visible { color: #f57920; text-decoration-color: currentColor; }
 .cprof-desc { margin: 0.1rem 0 0; color: var(--ink-soft); font-size: 0.95rem; line-height: 1.4; max-width: 60ch; }
-.cprof-headacts .achip { min-height: 2.3rem; padding: 0.4rem 0.85rem; font-size: 0.9rem; }
+/* The call line: what is booked (or not) and Book a meeting, side by side. The Calendly panel opens under it, full width. */
+.cprof-call { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.6rem; margin: 0.25rem 0 0; }
+.cprof-call > * { min-width: 0; }
+.cprof-signs li { line-height: 1.9; }
 .cprof-tabs { margin: 0.9rem 0 1.2rem; padding-bottom: 0.9rem; border-bottom: 1px solid var(--line); }
 .cprof-tabs .ifilter { font-size: 0.95rem; padding: 0.55rem 0.95rem; }
 /* 2026-11-16: the tab row is raised like the Email / Edit buttons; the open tab is the bright one. */
@@ -7482,8 +7485,6 @@ textarea.grow { overflow: hidden; }
 .cprof-cols.is-money { grid-template-columns: minmax(0, 1fr); max-width: 860px; }
 @media (max-width: 520px) {
   .cprof-head2 { flex-direction: column; }
-  .cprof-headacts { width: 100%; }
-  .cprof-headacts .achip { flex: 1 1 auto; text-align: center; }
   /* Five tabs: work on top (Shoot days · Paperwork · Notes), delivery below (Galleries · Money). */
   .cprof-tabs { display: grid; grid-template-columns: repeat(6, 1fr); }
   .cprof-tabs .ifilter { text-align: center; justify-content: center; grid-column: span 2; padding-inline: 0.4rem; white-space: nowrap; }

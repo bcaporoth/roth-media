@@ -16,6 +16,7 @@ import { completeness } from "../../../../../lib/brand";
 import { listDays } from "../../../../../lib/scripts-server";
 import { findAuthUser, accountView } from "../../../../../lib/auth-users";
 import { isNoEmail } from "../../../../../lib/no-email";
+import { AGREEMENT_KINDS, money as agMoney, offerExpired } from "../../../../../lib/agreements";
 
 export const dynamic = "force-dynamic";
 
@@ -52,6 +53,27 @@ export default async function ClientPage({ params }) {
     if (bErr) bookingsReady = false;
     else bookings = (b || []).map((row) => bookingView(row));
   } catch { bookingsReady = false; }
+  // What they were sent to sign (Forms tab → Agreements). A quote makes its
+  // own row here once it is signed.
+  let agreements = [];
+  let agreementsReady = true;
+  try {
+    const { data: ag, error: agErr } = await db.from("agreements").select("id, created_at, token, kind, amount_cents, paid_cents, period, sign_required, status, signed_at").ilike("client_email", email).neq("status", "void").order("created_at", { ascending: false }).limit(50);
+    if (agErr) agreementsReady = false;
+    else {
+      const on = (t) => new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" });
+      agreements = (ag || []).map((a) => {
+        const k = AGREEMENT_KINDS[a.kind] || AGREEMENT_KINDS.upkeep;
+        const needsSign = a.kind !== "invoice" && a.sign_required;
+        const [status, tone] = a.status === "paid" ? [a.sign_required && a.signed_at ? "Signed and paid" : "Paid", "done"]
+          : a.status === "signed" ? ["Signed, not paid yet", "part"]
+          : offerExpired(a) ? ["Expired", ""]
+          : [needsSign ? "Waiting on their signature" : "Waiting on payment", ""];
+        const amt = a.amount_cents ? agMoney(a.status === "paid" ? a.paid_cents || a.amount_cents : a.amount_cents) : "";
+        return { id: a.id, title: `${k.title}${a.period ? ` · ${a.period}` : ""}`, status, tone, detail: [amt, a.signed_at ? `signed ${on(a.signed_at)}` : `sent ${on(a.created_at)}`].filter(Boolean).join(" · "), href: `/sign/${a.token}` };
+      });
+    }
+  } catch { agreementsReady = false; }
   let shared = [];
   try {
     const { data: m } = await db.from("gallery_members").select("galleries(id, title, share_token, media_count, event_date, created_at)").eq("client_id", client.id);
@@ -93,6 +115,8 @@ export default async function ClientPage({ params }) {
     payments: payments || [],
     bookings,
     bookingsReady,
+    agreements,
+    agreementsReady,
     brand,
     days: await listDays(db, client.id).catch(() => null), // null = table not created yet
     account: isNoEmail(email) ? null : accountView(await findAuthUser(db, email).catch(() => null)),
