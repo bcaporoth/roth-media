@@ -30,7 +30,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { timing, fmt12 } from "../lib/sun";
 import { mapsUrl, HOME } from "../lib/geo";
-import { GROUPS, GROUP_LABEL, groupOf, usesSun, showsGroup, ROLL_GATE, WRAP_DEFAULT } from "../lib/shoot-guides";
+import { GROUPS, GROUP_LABEL, groupOf, usesSun, showsGroup, groupsFor, needsScripts, ROLL_GATE, WRAP_DEFAULT } from "../lib/shoot-guides";
 import { isNoEmail } from "../lib/no-email";
 import { briefToShoot } from "../lib/intake";
 import { deliveryState, owedList, promiseFor, todayEastern, addDays, easternDateOf } from "../lib/delivery";
@@ -536,6 +536,7 @@ function NewProject({ client: c, type, projects = [], inside = null, pulled = nu
   const k = PROJECT_KINDS.find((x) => x.id === kindId) || PROJECT_KINDS[0];
   const parent = inside ? projects.find((p) => p.id === inside) : null;
   const one = Boolean(inside) || size === "one";
+  const scripted = needsScripts(k.kind); // weddings and portraits are a flow and poses, no scripts
   const post = async (url, body) => {
     const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const j = await res.json().catch(() => ({}));
@@ -558,7 +559,7 @@ function NewProject({ client: c, type, projects = [], inside = null, pulled = nu
       const projectId = inside || f.project_id || null;
       const { shoot } = await post("/api/admin/shoots", { action: "create", title: name, kind: k.kind, client_name: c.name || "", client_email: c.email || "", client_phone: c.phone || "", date: f.date || "", start_time: f.start_time || "", address: f.location || "", notes: pulled?.notes || "", brief_shots: pulled?.shots || [], ...(projectId ? { project_id: projectId } : {}) });
       const day = await post("/api/days", { action: "day-create", clientId: c.id, title: name, date: f.date || "", start_time: f.start_time || "", end_time: f.end_time || "", location: f.location || "", shootId: shoot.id });
-      window.location.href = `/portal/admin/clients/${c.id}/days/${day.id}`;
+      window.location.href = `/portal/admin/clients/${c.id}/days/${day.id}${scripted ? "" : "#prep"}`;
     } catch (err) { setBusy(false); if (onFail) onFail(err); else alert(err.message); }
   }
   return (
@@ -568,10 +569,11 @@ function NewProject({ client: c, type, projects = [], inside = null, pulled = nu
         <legend>{parent ? "What kind of day?" : "What kind of project?"}</legend>
         {PROJECT_KINDS.map((x) => <button key={x.id} type="button" aria-pressed={kindId === x.id} className={"ifilter" + (kindId === x.id ? " is-on" : "")} onClick={() => setKindId(x.id)}>{x.label}</button>)}
       </fieldset>
+      <p className="proj-new-what wide">{scripted ? <><strong>Gets scripts.</strong> You write what gets filmed.</> : <><strong>No scripts.</strong> Just the flow of the day and the poses.</>}</p>
       {!inside && (
         <fieldset>
           <legend>How big?</legend>
-          <button type="button" aria-pressed={size === "one"} className="proj-size" onClick={() => setSize("one")}><strong>Small: one day</strong><em>One shoot, with its scripts.</em></button>
+          <button type="button" aria-pressed={size === "one"} className="proj-size" onClick={() => setSize("one")}><strong>Small: one day</strong><em>{scripted ? "One shoot, with its scripts." : "One shoot, with its flow and poses."}</em></button>
           <button type="button" aria-pressed={size === "many"} className="proj-size" onClick={() => setSize("many")}><strong>Big: many days</strong><em>You add each shoot day inside it.</em></button>
         </fieldset>
       )}
@@ -588,8 +590,8 @@ function NewProject({ client: c, type, projects = [], inside = null, pulled = nu
           )}
         </>
       )}
-      <p className="gcard-meta wide">{one ? "Opens the scripts page. No date yet is fine. With a date it goes on your calendar." : "Makes the big project. Then tap + Add a day inside it for each shoot day."}</p>
-      <button type="submit" className="abtn" disabled={busy}>{busy ? "Making…" : one ? "Create and open scripts →" : "Make big project"}</button>
+      <p className="gcard-meta wide">{one ? "No date yet is fine. With a date it goes on your calendar." : "Makes the big project. Then tap + Add a day inside it for each shoot day."}</p>
+      <button type="submit" className="abtn" disabled={busy}>{busy ? "Making…" : !one ? "Make big project" : scripted ? "Create and open scripts →" : "Create and open flow & poses →"}</button>
     </form>
   );
 }
@@ -818,7 +820,7 @@ export function ShootRow({ s, day = null, clientId = null, open, onToggle, onUpd
     onUpdate(s.id, { status });
   }
   const saveNotes = () => { if (notes !== s.notes) onUpdate(s.id, { notes }, "Notes saved"); };
-  const groups = GROUPS.filter((g) => showsGroup(s.kind, g));
+  const groups = groupsFor(s.kind);
   const counted = items.filter((c) => ["flow", "camera", "shots", "poses"].includes(c.group));
   const pct = counted.length ? Math.round((counted.filter((c) => c.done).length / counted.length) * 100) : 0;
   const [crew, setCrew] = useState(false);
@@ -848,7 +850,7 @@ export function ShootRow({ s, day = null, clientId = null, open, onToggle, onUpd
       {embedded ? null : day ? (
         <a className="shoot-row shoot-row-go" href={day.href}>
           <span className="shoot-when"><strong>{fmtDate(s.date)}</strong><em>{t.start ? fmt12(t.start) : s.time_note || "time TBD"}{n !== null && n >= 0 ? ` · ${n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`}` : ""}</em></span>
-          <span className="shoot-main"><strong>{s.title}</strong><em>{KIND_LABEL[s.kind]}{s.client_name ? ` · ${s.client_name}` : ""} · {day.scripts} script{day.scripts === 1 ? "" : "s"}{day.scripts ? ` · ${day.ready} ready` : ""}{!s.address ? " · no address yet" : ""}</em>{s.created_at && <em className="shoot-made">{fmtMade(s.created_at)}</em>}</span>
+          <span className="shoot-main"><strong>{s.title}</strong><em>{KIND_LABEL[s.kind]}{s.client_name ? ` · ${s.client_name}` : ""}{needsScripts(s.kind) || day.scripts ? ` · ${day.scripts} script${day.scripts === 1 ? "" : "s"}` : " · flow & poses"}{day.scripts ? ` · ${day.ready} ready` : ""}{!s.address ? " · no address yet" : ""}</em>{s.created_at && <em className="shoot-made">{fmtMade(s.created_at)}</em>}</span>
           <span className="shoot-far">{s.miles != null ? <><strong>{s.miles} mi</strong><em>~{s.drive_min} min drive</em></> : <em>—</em>}</span>
           <span className={`itag itag-${s.status}`}>{STATUS_LABEL[s.status]}</span>
         </a>

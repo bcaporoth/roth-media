@@ -26,6 +26,7 @@ import AddressInput from "./AddressInput";
 // so the client's copy of this page never downloads it.
 const ShootPanel = dynamic(() => import("./ShootsBoard").then((m) => m.ShootPanel), { ssr: false, loading: () => <p className="gcard-meta">Loading prep…</p> });
 import { confirmTap } from "../lib/confirm-tap";
+import { needsScripts } from "../lib/shoot-guides";
 
 async function api(payload) {
   const res = await fetch("/api/days", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
@@ -61,8 +62,11 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
   const [more, setMore] = useState(false); // Brandon's less-used tools, folded away
   // One page for the whole day (2026-11-16): Scripts | Prep & details. Prep is
   // the calendar shoot's lists, times, notes and delivery — Studio only.
-  // A wedding / portrait day with nothing scripted opens on Prep — that is the work there.
-  const [pane, setPane] = useState(() => (role === "brandon" && initial.shoot_id && initial.shoot_kind && initial.shoot_kind !== "business" && !(initial.scripts || []).length ? "prep" : "scripts"));
+  // A wedding / portrait day is a flow and poses, no scripts (lib/shoot-guides.js
+  // needsScripts): no Scripts tab, just its prep lists. One that already has
+  // scripts written keeps them. Every other kind opens on Scripts.
+  const flowOnly = role === "brandon" && Boolean(initial.shoot_id) && Boolean(initial.shoot_kind) && !needsScripts(initial.shoot_kind) && !(initial.scripts || []).length;
+  const [pane, setPane] = useState(() => (flowOnly ? "prep" : "scripts"));
   useEffect(() => { if (typeof window !== "undefined" && window.location.hash === "#prep") setPane("prep"); }, []);
   const [allKinds, setAllKinds] = useState(false);
   const [filming, setFilming] = useState(null); // index into the running order, or null
@@ -256,6 +260,13 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
   const drafts = order.filter((s) => s.status === "draft");
   const openScript = (id, toNotes = false) => { setOpen(id); setTimeout(() => (toNotes && document.getElementById("notes-" + id) || document.getElementById("scr-" + id))?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); };
 
+  const deleteDayTools = (
+    <>
+      <button type="button" className={"achip achip-danger sday-delete" + (dayArmed ? " is-armed" : "")} onClick={removeDay} disabled={deleting}>{deleting ? "Deleting…" : dayArmed ? "Tap again to delete for good" : "Delete this day"}</button>
+      {dayArmed && <p className="sday-delete-warn" role="alert">This deletes the day{scripts.length ? `, its ${scripts.length} script${scripts.length === 1 ? "" : "s"}` : ""}{day.shoot_id ? " and its spot on your Shoots calendar" : ""}. It can’t be undone.</p>}
+    </>
+  );
+
   return (
     <div className="sday">
       <div className="sday-top">
@@ -265,7 +276,7 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
         {error && <span className="cform-error" role="alert">{error}</span>}
       </div>
 
-      <DayHeader day={day} role={me} onSaved={(patch) => setDay((d) => ({ ...d, ...patch }))} onError={fail} total={total} ready={ready} count={scripts.length} lite={lite} />
+      <DayHeader day={day} role={me} onSaved={(patch) => setDay((d) => ({ ...d, ...patch }))} onError={fail} total={total} ready={ready} count={scripts.length} lite={lite || flowOnly} />
       {/* The itinerary, for the client: Brandon's "Flow of the day" list, once the day is locked in. */}
       {me === "client" && (day.flow || []).length > 0 && (
         <section className="sday-flow" aria-label="Flow of the day">
@@ -275,13 +286,15 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
       )}
       {me === "client" && !lite && <QuickTips scripts={scripts} client={day.client} />}
 
-      {me === "brandon" && day.shoot_id && (
+      {me === "brandon" && day.shoot_id && !flowOnly && (
         <div className="pbook-kinds cprof-tabs sday-panes" role="tablist" aria-label="This day">
           <button type="button" role="tab" aria-selected={pane === "scripts"} className={"ifilter" + (pane === "scripts" ? " is-on" : "")} onClick={() => setPane("scripts")}>Scripts{scripts.length ? <em className="ifilter-n"> {scripts.length}</em> : null}</button>
           <button type="button" role="tab" aria-selected={pane === "prep"} className={"ifilter" + (pane === "prep" ? " is-on" : "")} onClick={() => setPane("prep")}>Prep &amp; details</button>
         </div>
       )}
       {me === "brandon" && day.shoot_id && pane === "prep" && <ShootPanel shootId={day.shoot_id} />}
+      {/* No Scripts tab on a flow-and-pose day, so its Delete lives here. */}
+      {flowOnly && <div className="sday-tools sday-more">{deleteDayTools}</div>}
 
       <div className={"sday-scripts" + ((pane === "prep" && me === "brandon" && day.shoot_id) || lite ? " is-hidden" : "")}>
       <div className="sday-tools">
@@ -295,8 +308,7 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
       {me === "brandon" && more && (
         <div className="sday-tools sday-more">
           <button type="button" className={"achip" + (tool === "import" ? " is-on" : "")} onClick={() => setTool(tool === "import" ? "" : "import")}>Import from content plan</button>
-          <button type="button" className={"achip achip-danger sday-delete" + (dayArmed ? " is-armed" : "")} onClick={removeDay} disabled={deleting}>{deleting ? "Deleting…" : dayArmed ? "Tap again to delete for good" : "Delete this day"}</button>
-          {dayArmed && <p className="sday-delete-warn" role="alert">This deletes the day{scripts.length ? `, its ${scripts.length} script${scripts.length === 1 ? "" : "s"}` : ""}{day.shoot_id ? " and its spot on your Shoots calendar" : ""}. It can’t be undone.</p>}
+          {deleteDayTools}
         </div>
       )}
       {prog && (

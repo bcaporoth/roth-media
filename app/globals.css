@@ -5555,6 +5555,8 @@ a.svc-cta:hover {
 .proj-size[aria-pressed="true"] { border-color: #f57920; background: rgba(255, 255, 255, 0.09); }
 .proj-new-times span { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
 .proj-new-in { margin: 0; font-size: 0.95rem; }
+.proj-new-what { margin: -0.3rem 0 0; font-size: 0.92rem; color: var(--ink-soft); }
+.proj-new-what strong { color: var(--ink); font-weight: 600; }
 @media (max-width: 720px) { .cprof-shoots .shoot-new.proj-new { grid-template-columns: minmax(0, 1fr); } .proj-new fieldset .ifilter { min-height: 2.75rem; } }
 .shoot-list { list-style: none; padding: 0; margin: 0.5rem 0 0; display: grid; gap: 0.5rem; }
 .shoot-list.is-past { opacity: 0.7; margin-top: 0.75rem; }
@@ -6605,7 +6607,7 @@ body:not(:has(.admin-shell, .sprint-page, .bprint)) { font-weight: 400; }
 .sday-notes textarea:focus, .sday-edit input:focus, .sday-edit select:focus, .scr textarea:focus, .scr input:focus, .scr select:focus, .cprof-newday input:focus { outline: none; border-color: var(--clay); box-shadow: 0 0 0 3px color-mix(in srgb, var(--clay) 25%, transparent); }
 /* Field colors by look — explicit, so the text is never the same tone as the box. */
 .admin-shell:not(.is-dark) .sday, .admin-shell:not(.is-dark) .cprof-newday, .sprint-page .sday { --sday-fieldline: rgba(0, 0, 0, 0.35); --sday-fieldbg: #ffffff; --sday-fieldink: #1d1a15; }
-.admin-shell.is-dark .sday, .admin-shell.is-dark .cprof-newday { --sday-fieldline: rgba(255, 255, 255, 0.35); --sday-fieldbg: #2b251e; --sday-fieldink: #f6f1e8; }
+.admin-shell.is-dark .sday, .admin-shell.is-dark .cprof-newday { --sday-fieldline: rgba(255, 255, 255, 0.35); --sday-fieldbg: #222224; --sday-fieldink: #f4f4f2; } /* neutral charcoal, no brown (2026-11-30) */
 .portal-shell .sday, body:not(:has(.admin-shell)) .sday { --sday-fieldline: rgba(255, 255, 255, 0.35); --sday-fieldbg: #262119; --sday-fieldink: #f6f1e8; }
 .sday-notes textarea, .sday-edit input, .sday-edit select, .scr textarea, .scr input, .scr select, .cprof-newday input { color: var(--sday-fieldink, var(--ink)); font-weight: 500; font-size: 1rem; line-height: 1.5; }
 .sday-notes textarea::placeholder, .scr textarea::placeholder, .scr input::placeholder { color: var(--sday-fieldink, var(--ink)); opacity: 0.45; }
