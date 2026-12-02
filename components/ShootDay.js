@@ -28,7 +28,7 @@ const ShootPanel = dynamic(() => import("./ShootsBoard").then((m) => m.ShootPane
 import { confirmTap } from "../lib/confirm-tap";
 import { needsScripts } from "../lib/shoot-guides";
 import Emph from "./Emph";
-import { PlanShootForm, PlanShootAnswers } from "./PlanShoot";
+import { PlanShootForm, PlanShootEdit } from "./PlanShoot";
 
 async function api(payload) {
   const res = await fetch("/api/days", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
@@ -298,7 +298,7 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
         {error && <span className="cform-error" role="alert">{error}</span>}
       </div>
 
-      <DayHeader day={day} role={me} onSaved={(patch) => setDay((d) => ({ ...d, ...patch }))} onError={fail} total={total} ready={ready} count={scripts.length} lite={lite || flowOnly} bare={bare} tag={projTag} brief={me === "brandon" ? <>{projTag === "Business" && <PlanShootAnswers day={day} />}<DayBrief day={day} onError={fail} /></> : null} />
+      <DayHeader day={day} role={me} onSaved={(patch) => setDay((d) => ({ ...d, ...patch }))} onError={fail} total={total} ready={ready} count={scripts.length} lite={lite || flowOnly} bare={bare} tag={projTag} brief={me === "brandon" ? <>{projTag === "Business" && <PlanShootEdit day={day} onError={fail} onSave={async (answers, only) => { const r = await api({ action: "day-plan", dayId: day.id, answers, only }); setDay((d) => ({ ...d, plan: r.plan })); }} />}{(projTag !== "Business" || !bare) && <DayBrief day={day} onError={fail} />}</> : null} />
       {/* Plan Your Shoot: the client's first step on a business project (components/PlanShoot.js). */}
       {me === "client" && projTag === "Business" && <PlanShootForm day={day} onSend={async (answers) => { const r = await api({ action: "day-plan", dayId: day.id, answers }); setDay((d) => ({ ...d, plan: r.plan })); return r.plan; }} />}
       {/* The itinerary, for the client: Brandon's "Flow of the day" list, once the day is locked in. */}
@@ -392,7 +392,7 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
               <button type="button" className="sday-rowbtn" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>
                 <span className="sday-at">{s.at ? fmt12(s.at) : `#${i + 1}`}</span>
                 <span className="sday-main">
-                  <strong>{s.title || <em>Untitled {bare ? "script" : KIND_LABEL[s.kind]}</em>}</strong>
+                  <strong>{s.title || <em>Untitled {bare ? "script" : KIND_LABEL[s.kind]}</em>}{me === "brandon" && s.updated_by === "client" && <small className="sday-edited">Changed by {who("client")} · {vLabel(versionOf(s.body))}</small>}</strong>
                   <em>{KIND_LABEL[s.kind]}{s.body?.style ? ` · ${STYLE_LABEL[s.body.style]}` : ""}{s.body?.length ? ` · plays ${s.body.length}` : ""}{(() => { const p = progressOf(s.kind, s.body); return p.total ? ` · ${p.done ? `${p.done}/` : ""}${p.total} ${p.noun}${p.total === 1 ? "" : "s"}${p.done ? " done" : ""}` : ""; })()} · about {fmtMins(s.minutes || 0)} on set · {vLabel(versionOf(s.body))}</em>
                   <SyncLine s={s} me={me} who={who} last={lastNote(s)} notes={threadOf(s).length} />
                 </span>
@@ -403,8 +403,16 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
                 <button type="button" className="achip" onClick={() => move(s.id, 1)} disabled={i === order.length - 1} aria-label="Move later">↓</button>
                 {(me === "brandon" || s.created_by === "client") && <button type="button" className={"achip achip-danger sday-rowx" + (armed === s.id ? " is-armed" : "")} onClick={() => remove(s)} aria-label={`Remove ${s.title || KIND_LABEL[s.kind]}`} title="Remove from this day">{armed === s.id ? "Sure?" : "×"}</button>}
               </span>}
-              {open === s.id && me !== "brandon" && (
+              {/* 2026-12-02, Brandon: "they may edit the scripts as they'd like...
+                  but we must ensure there is a form of version control". The
+                  client gets the same simple card; the server keeps the old
+                  version whole the first time they change his words. Older
+                  card kinds stay read-only. */}
+              {open === s.id && me !== "brandon" && s.kind !== "tchart" && (
                 <ScriptClient key={s.id} script={s} day={day} who={who} onChange={replace} onClose={() => setOpen(null)} onError={fail} onSay={say} />
+              )}
+              {open === s.id && me !== "brandon" && s.kind === "tchart" && (
+                <ScriptEditor key={s.id + ":" + (bump[s.id] || 0)} bare script={s} day={day} role="client" who={who} aiReady={false} onChange={replace} onRemove={() => {}} onDuplicate={() => {}} onClose={() => setOpen(null)} onError={fail} onSay={say} />
               )}
               {open === s.id && me === "brandon" && (
                 <ScriptEditor key={s.id + ":" + (bump[s.id] || 0)} bare={bare} script={s} day={day} role={me} who={who} aiReady={aiReady} onChange={replace} onRemove={() => remove(s)} removeArmed={armed === s.id} onDuplicate={() => duplicate(s)} onClose={() => { setOpen(null); setTimeout(() => document.getElementById("scr-" + s.id)?.scrollIntoView({ behavior: "smooth", block: "center" }), 30); }} onError={fail} onSay={say} />
@@ -602,10 +610,13 @@ function DayHeader({ day, role, onSaved, onError, total, ready, count, lite = fa
       {/* The day's questions sit in this same card, under the name and date
           (2026-11-30, Brandon: "We just combine it with the card above it"). */}
       {brief}
-      <label className="sday-notes">
+      {/* On a business project Plan Your Shoot is the one thing the client and
+          Brandon share (2026-12-02), so the client's empty Talking points box
+          is tucked away. One that already has words in it still shows. */}
+      {!(role === "client" && tag === "Business" && !(day.notes || "").trim()) && <label className="sday-notes">
         <span>Talking points: you both see and edit this</span>
         <textarea rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={"What we're filming and why\nThe 2–3 things that must come across\nWho's on camera, parking, anything to sort before the day"} />
-      </label>
+      </label>}
     </header>
   );
 }
@@ -691,7 +702,8 @@ function ScriptEditor({ script, day, role, who, aiReady, onChange, onRemove, rem
   const thread = Array.isArray(script.thread) ? script.thread : [];
 
   return (
-    <div className="scr">
+    <div className={"scr" + (role === "brandon" ? "" : " is-client")}>
+      {role !== "brandon" && <p className="scrv-top"><strong className="scrv-v">{vLabel(cur)}</strong> You can change this script. Every version is kept, so nothing is lost.</p>}
       {stale && (
         <p className="scr-stale" role="alert">
           <strong>{who(stale.updated_by)} saved a newer version while you were typing.</strong> Your last few changes weren't saved.{" "}
@@ -706,28 +718,28 @@ function ScriptEditor({ script, day, role, who, aiReady, onChange, onRemove, rem
           {kind === "tchart"
             ? null
             : <button type="button" className="achip scr-convert" onClick={() => { setBody((b) => toTchart(kind, b)); setKind("tchart"); }}>Turn this {KIND_LABEL[kind].toLowerCase()} into a T-chart</button>}
-          <label>Status<select value={status} onChange={(e) => setStatus(e.target.value)}>{/* No "Delivered" to pick (2026-11-17, Brandon: not needed right now); one already set to it still shows. */}{STATUSES.filter((s) => s.id !== "delivered" || status === "delivered").map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
+          {role === "brandon" && <label>Status<select value={status} onChange={(e) => setStatus(e.target.value)}>{/* No "Delivered" to pick (2026-11-17, Brandon: not needed right now); one already set to it still shows. */}{STATUSES.filter((s) => s.id !== "delivered" || status === "delivered").map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label>}
           {kind !== "tchart" && <label>Minutes on set (setup and takes)<input type="number" min={0} max={720} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} /></label>}
           <span className={`scr-state is-${state}`}>{state === "saved" ? `Saved ✓ · last by ${who(script.updated_by)} ${when(script.updated_at)}` : state === "saving" ? "Saving…" : state === "stale" ? "Not saved" : "Unsaved…"}</span>
         </div>
       </div>
 
-      <div className="scr-vers" aria-label="Versions of this card">
+      {(!bare || hist.length > 0) && <div className="scr-vers" aria-label="Versions of this card">
         <span className="scr-vers-now"><strong>{vLabel(cur)}</strong> is the one you are editing.</span>
         {hist.length > 0 && <span className="scr-vers-old">Older:{" "}
           {hist.map((h) => <button key={h.v} type="button" className={"achip" + (peek === h.v ? " is-on" : "")} aria-expanded={peek === h.v} onClick={() => setPeek(peek === h.v ? null : h.v)}>{vLabel(h.v)}</button>)}
         </span>}
-        <button type="button" className="achip" disabled={busy || state !== "saved"} onClick={() => versionOp({ action: "version-new" }, keptMsg)}>Keep {vLabel(cur)}, start {vLabel(cur + 1)}</button>
-      </div>
+        {role === "brandon" && <button type="button" className="achip" disabled={busy || state !== "saved"} onClick={() => versionOp({ action: "version-new" }, keptMsg)}>Keep {vLabel(cur)}, start {vLabel(cur + 1)}</button>}
+      </div>}
       {peek !== null && (() => { const h = hist.find((x) => x.v === peek); if (!h) return null; return (
         <div className="scr-peek">
-          <p className="scr-peek-h"><strong>{vLabel(h.v)}</strong> · kept {when(h.at)}{h.title ? ` · ${h.title}` : ""}</p>
+          <p className="scr-peek-h"><strong>{vLabel(h.v)}</strong>{h.by ? ` · written by ${who(h.by)}` : ""} · kept {when(h.at)}{h.title ? ` · ${h.title}` : ""}</p>
           <ScriptBody body={h.body} />
           <div className="gcard-actions">
-            <button type="button" className="abtn" disabled={busy || state !== "saved"} onClick={() => { setPeek(null); versionOp({ action: "version-restore", v: h.v }, (r) => `Back to ${vLabel(h.v)}. It is now ${vLabel(r.now)}, and ${vLabel(r.kept)} is kept.`); }}>Go back to {vLabel(h.v)}</button>
+            {role === "brandon" && <button type="button" className="abtn" disabled={busy || state !== "saved"} onClick={() => { setPeek(null); versionOp({ action: "version-restore", v: h.v }, (r) => `Back to ${vLabel(h.v)}. It is now ${vLabel(r.now)}, and ${vLabel(r.kept)} is kept.`); }}>Go back to {vLabel(h.v)}</button>}
             <button type="button" className="achip" onClick={() => setPeek(null)}>Close {vLabel(h.v)}</button>
           </div>
-          <p className="gcard-meta">Going back does not delete anything. {vLabel(cur)} is kept, and {vLabel(h.v)} comes back as {vLabel(cur + 1)}.</p>
+          {role === "brandon" && <p className="gcard-meta">Going back does not delete anything. {vLabel(cur)} is kept, and {vLabel(h.v)} comes back as {vLabel(cur + 1)}.</p>}
         </div>
       ); })()}
 
@@ -820,7 +832,8 @@ function ScriptEditor({ script, day, role, who, aiReady, onChange, onRemove, rem
         <ul>
           {thread.map((t, i) => (
             <li key={i} className={"scr-msg is-" + t.who}><strong>{who(t.who)}</strong> <em>{when(t.at)}{t.v ? ` · about ${vLabel(t.v)}` : ""}</em><p>{t.text}</p>
-              {t.who === "client" && (t.ok
+              {t.who === "client" && role !== "brandon" && <small className={"scr-ok" + (t.ok ? "" : " is-waiting")}>{t.ok ? `✓ Brandon said OK${t.ok_v ? `. The change goes in ${vLabel(t.ok_v)}` : ""}` : "Waiting for Brandon"}</small>}
+              {t.who === "client" && role === "brandon" && (t.ok
                 ? <small className="scr-ok">✓ You said OK{t.ok_v ? ` · the change goes in ${vLabel(t.ok_v)}` : ""}</small>
                 : <button type="button" className="achip scr-okbtn" disabled={busy || state !== "saved"} onClick={() => versionOp({ action: "note-ok", index: i }, keptMsg)}>OK, I&rsquo;ll change this</button>)}
             </li>
@@ -833,9 +846,9 @@ function ScriptEditor({ script, day, role, who, aiReady, onChange, onRemove, rem
       </details>
 
       <div className="gcard-actions scr-foot">
-        <button type="button" className="achip scr-dup" onClick={onDuplicate}>Duplicate</button>
-        {(role === "brandon" || script.created_by === "client") && <button type="button" className={"achip achip-danger" + (removeArmed ? " is-armed" : "")} onClick={onRemove}>{removeArmed ? "Tap again to remove" : "Remove from this day"}</button>}
-        {onClose && <button type="button" className="abtn scr-close" onClick={onClose}>Close ▲</button>}
+        {role === "brandon" && <button type="button" className="achip scr-dup" onClick={onDuplicate}>Duplicate</button>}
+        {role === "brandon" && <button type="button" className={"achip achip-danger" + (removeArmed ? " is-armed" : "")} onClick={onRemove}>{removeArmed ? "Tap again to remove" : "Remove from this day"}</button>}
+        {onClose && <button type="button" className="achip scr-close" onClick={onClose}>Close</button>}
       </div>
     </div>
   );
@@ -924,7 +937,7 @@ function ScriptClient({ script, day, who, onChange, onClose, onError, onSay }) {
           <button type="submit" className="abtn" disabled={busy || !note.trim()}>{busy ? "Sending…" : "Send to Brandon"}</button>
         </form>
       </section>
-      <div className="gcard-actions scr-foot"><button type="button" className="abtn scr-close" onClick={onClose}>Close ▲</button></div>
+      <div className="gcard-actions scr-foot"><button type="button" className="achip scr-close" onClick={onClose}>Close</button></div>
     </div>
   );
 }

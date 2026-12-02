@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "../../../lib/supabase-admin";
 import { whoAmI, canOpen, loadDay, dayForClient, draftScript, outlineDay, draftDay, planItemsFor, sendDayEmail, aiConfigured } from "../../../lib/scripts-server";
-import { cleanScriptPatch, cleanDayPatch, cleanDayBrief, cleanShootPlan, planMissing, cleanBody, cleanStep, cleanLine, isUuid, KIND_LABEL, STATUS_LABEL, STYLE_LABEL, toTchart, scriptFromTemplate, versionOp, versionOf, historyOf, withoutHistory } from "../../../lib/scripts";
+import { cleanScriptPatch, cleanDayPatch, cleanDayBrief, cleanShootPlan, planMissing, cleanBody, cleanStep, cleanLine, isUuid, KIND_LABEL, STATUS_LABEL, STYLE_LABEL, toTchart, scriptFromTemplate, versionOp, versionOf, historyOf, withoutHistory, snapshot, hasWords } from "../../../lib/scripts";
 import { seedChecklist, checklistFromPlaybook } from "../../../lib/shoot-guides";
 import { standInEmail } from "../../../lib/no-email";
 import { loadPlaybook } from "../../../lib/playbook";
@@ -53,10 +53,11 @@ export async function POST(request) {
 
   try {
     if (body.action === "day-create") {
-      // 2026-11-08: clients can start a shoot day too, from their calendar.
-      const byClient = me.role === "client";
-      if (byClient) body.clientId = me.clientId;
-      else if (me.role !== "brandon") return bad("Not authorized", 403);
+      // 2026-12-02, Brandon: "I should technically be the only one who can
+      // start a new project." (Clients could since 2026-11-08.) His projects
+      // show on the client's portal for them to open.
+      if (me.role !== "brandon") return bad("Only Brandon starts a project. Ask him and it will show up here.", 403);
+      const byClient = false;
       if (!isUuid(body.clientId)) return bad("Bad client");
       const { data: client } = await db.from("clients").select("id").eq("id", body.clientId).maybeSingle();
       if (!client) return bad("Client not found", 404);
@@ -139,13 +140,22 @@ export async function POST(request) {
       return NextResponse.json({ ok: true, brief });
     }
 
-    // Plan Your Shoot: the client's answers (lib/scripts.js SHOOT_PLAN). They
-    // stay on this project and nowhere else. Sending again replaces them and
-    // keeps the first sent date.
+    // Plan Your Shoot (lib/scripts.js SHOOT_PLAN): ONE set of answers that
+    // Brandon and the client both see and both edit (2026-12-02, Brandon: "the
+    // thing that is synonymous between myself and the client. We can both edit
+    // if we need to"). They stay on this project and nowhere else.
+    //   - The client sends the whole form, every needed question answered.
+    //   - Brandon saves as he types, any amount, and only the boxes he touched
+    //     (`only`), so a page he left open never wipes what the client sent.
+    // It counts as answered (sent_at) the first time every needed question
+    // has an answer, whoever wrote it.
     if (body.action === "day-plan") {
-      const answers = cleanShootPlan(body.answers || {});
-      if (planMissing(answers).length) return bad("A few questions still need an answer.");
-      const plan = { answers, sent_at: day.plan?.sent_at || now(), updated_at: now(), by: me.role };
+      const sentIn = cleanShootPlan(body.answers || {});
+      const only = me.role === "brandon" && Array.isArray(body.only) ? body.only.map(String) : null;
+      const answers = only ? cleanShootPlan({ ...(day.plan?.answers || {}), ...Object.fromEntries(only.filter((id) => id in sentIn).map((id) => [id, sentIn[id]])) }) : sentIn;
+      const complete = !planMissing(answers).length;
+      if (me.role !== "brandon" && !complete) return bad("A few questions still need an answer.");
+      const plan = { answers, sent_at: day.plan?.sent_at || (complete ? now() : null), updated_at: now(), by: me.role };
       const { error } = await db.from("shoot_days").update({ plan, updated_at: now() }).eq("id", day.id);
       if (error) throw new Error(/plan/.test(error.message) ? "Run supabase/shoot-plan.sql once in the Supabase SQL editor first." : error.message);
       return NextResponse.json({ ok: true, plan });
@@ -250,10 +260,12 @@ export async function POST(request) {
 
     // 2026-11-18, Brandon: "too much freedom for the clients for now. Allow
     // them to see the cards and only input their two cents on revisions."
-    // A client may load the day, edit the talking points and post a note on a
-    // card. Everything that changes a card is Brandon's.
-    if (me.role !== "brandon" && ["script-add", "script-save", "script-delete", "script-order", "script-duplicate", "script-status", "script-tick"].includes(body.action)) {
-      return bad("Only Brandon changes the cards. Leave him a note on the card and he makes the change.", 403);
+    // A client may load the day, post a note on a card, and (2026-12-02,
+    // Brandon: "they may edit the scripts as they'd like... but we must ensure
+    // there is a form of version control") change a script's words. Adding,
+    // removing, ordering and status stay Brandon's.
+    if (me.role !== "brandon" && ["script-add", "script-delete", "script-order", "script-duplicate", "script-status", "script-tick"].includes(body.action)) {
+      return bad("Only Brandon can do that. You can change the words of a script, or leave him a note on it.", 403);
     }
 
     if (body.action === "script-add") {
@@ -350,10 +362,19 @@ export async function POST(request) {
       // Two people, one script: a save built on an older rev is refused and
       // the newer copy comes back so the editor can show it.
       if (Number(body.rev) !== script.rev) return NextResponse.json({ error: "stale", script }, { status: 409 });
-      const patch = cleanScriptPatch(body.patch || {});
+      // A client changes the name and the words, nothing else about the card.
+      const sent = body.patch || {};
+      const patch = cleanScriptPatch(me.role === "brandon" ? sent : { ...(sent.title !== undefined ? { title: sent.title } : {}), ...(sent.body !== undefined ? { body: sent.body } : {}) });
       if (!Object.keys(patch).length) return bad("Nothing to save");
+      // Version control: the first time one person changes what the OTHER one
+      // last wrote, the card as it was is kept whole as a version (v01, by
+      // Brandon) and the change starts the next one (v02). Nothing is thrown
+      // away, and Brandon can go back to any of them.
+      const wordsChanged = (patch.body !== undefined && JSON.stringify(withoutHistory(patch.body)) !== JSON.stringify(withoutHistory(script.body))) || (patch.title !== undefined && patch.title !== (script.title || ""));
+      const handoff = (script.updated_by === "client" || script.updated_by === "brandon") && script.updated_by !== me.role && wordsChanged && hasWords(script.body);
       // The editor never changes the saved versions: keep what the server has.
-      if (patch.body) patch.body = { ...withoutHistory(patch.body), ...(historyOf(script.body).length ? { history: cleanBody(script.body).history } : {}) };
+      const history = handoff ? snapshot(script, now()).history : (historyOf(script.body).length ? cleanBody(script.body).history : null);
+      if (patch.body || handoff) patch.body = { ...withoutHistory(patch.body || script.body), ...(history ? { history } : {}) };
       const { data, error } = await db.from("scripts").update({ ...patch, rev: script.rev + 1, updated_by: me.role, updated_at: now() }).eq("id", script.id).eq("rev", script.rev).select("*").maybeSingle();
       if (error) throw new Error(error.message);
       if (!data) { const fresh = (await loadDay(db, day.id)).scripts.find((s) => s.id === script.id); return NextResponse.json({ error: "stale", script: fresh }, { status: 409 }); }

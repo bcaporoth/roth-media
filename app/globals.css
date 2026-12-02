@@ -5591,7 +5591,8 @@ a.svc-cta:hover {
 /* The simple script card (ScriptCards.js TChartEditor `simple`): a name, numbered lines, and an
    opener and closer only if asked for. Status, versions, the fold and Duplicate are hidden here;
    notes with the client still show when there are any. */
-.sday.is-bare .scr-meta label, .sday.is-bare .scr-vers, .sday.is-bare .scr-peek, .sday.is-bare .scr-more,
+/* The versions row is NOT hidden here any more (2026-12-02): it shows once an older version exists, so a client's edit can always be undone. */
+.sday.is-bare .scr-meta label, .sday.is-bare .scr-more,
 .sday.is-bare .scr-dup, .sday.is-bare .scr-thread:not([open]) { display: none; }
 .tc-simple { display: grid; gap: 0.9rem; }
 /* One line of words is one line tall, phones included (the touch rule elsewhere makes every textarea 5.5rem). */
@@ -5670,6 +5671,10 @@ button.tcs-x:hover, button.tcs-x:focus-visible { color: #ff8a80; }
 .sday.is-bare .sday-kick { margin: 0 0 0.5rem; }
 .sday.is-bare .sday-rowbtn { grid-template-columns: auto minmax(0, 1fr); padding-right: 0.9rem; }
 .sday.is-bare .sday-main strong { font-size: 1.02rem; }
+/* "Changed by <client> · v02" beside a script's name on Brandon's list. */
+.sday-edited { display: inline-block; margin-left: 0.6rem; padding: 0.12rem 0.5rem; border: 1px solid var(--clay); border-radius: 999px; color: var(--clay); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.04em; vertical-align: middle; white-space: nowrap; }
+/* The client's own copy of the editor: the extras fold stays shut away. */
+.scr.is-client .scr-more { display: none; }
 .sday-foot { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 /* The day's questions, above the scripts (ShootDay.js DayBrief). A fold: open when new, shut once answered.
    On purpose NOT a card (2026-11-30, Brandon: "I don't really want this to look like the rest of the other
@@ -5721,6 +5726,11 @@ button.tcs-x:hover, button.tcs-x:focus-visible { color: #ff8a80; }
 .splan-qs textarea:focus, .splan-qs input:focus { outline: none; border-bottom-color: var(--clay); box-shadow: 0 1.5px 0 var(--clay); }
 .splan-qs textarea::placeholder, .splan-qs input::placeholder { color: var(--ink-soft); opacity: 0.7; }
 .splan-three { grid-column: 2; display: grid; gap: 0.25rem; }
+.splan-qs .splan-three input { grid-column: auto; } /* or the three boxes sit in a second, half-width column */
+/* "On the day": the small heading above the parking / access / meal questions. */
+.splan-qs > li.splan-sub, .splan-read > li.splan-sub { display: block; margin-top: 0.4rem; padding-top: 1.3rem; border-top: 1px solid var(--line); }
+.splan-sub h3 { margin: 0; font-size: 0.74rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--clay); }
+.splan-sub p { margin: 0.3rem 0 0; color: var(--ink-soft); font-size: 0.95rem; line-height: 1.45; }
 .splan-qs > li.is-missing textarea, .splan-qs > li.is-missing .splan-three input:first-child { border-bottom-color: var(--err); }
 .splan-qs > li.is-missing label::after { content: "Needs an answer"; display: block; margin-top: 0.15rem; font-size: 0.82rem; font-weight: 500; color: var(--err); }
 .splan form > .cform-error { margin: 1rem 0 0; }
@@ -5739,6 +5749,9 @@ button.tcs-x:hover, button.tcs-x:focus-visible { color: #ff8a80; }
 .splan-read ul { display: grid; gap: 0.15rem; }
 .splan-read > li.is-blank p, .splan-read > li.is-blank ul { color: var(--ink-soft); opacity: 0.75; }
 .sday-head .splan-in .splan-read { padding: 1.1rem 0 0.5rem; }
+/* Brandon's own copy of the questions, in the project's name card: the same boxes the client has. */
+.sday-head .splan-in .splan-qs { padding: 0.9rem 0 0.5rem; }
+.sday-brief .splan-qs label { display: block; } /* not The day's two-column label */
 .sday-brief > summary::after { white-space: nowrap; }
 @media (max-width: 720px) { .splan-in > summary { flex-wrap: wrap; row-gap: 0.15rem; } .splan-in > summary .gcard-meta { flex-basis: 100%; margin-left: 0; text-align: left; } }
 .splan-wait { display: flex; flex-wrap: wrap; gap: 0.5rem 0.8rem; align-items: center; margin: 0.9rem 0 0.3rem; color: var(--ink-soft); font-size: 0.98rem; line-height: 1.45; }
@@ -7537,7 +7550,9 @@ textarea.grow { overflow: hidden; }
 /* Questions card: the answer box was sized 100% minus the gutter AND given a margin, so it spilled past the card. Let the grid size it. */
 .qc-a { width: auto; justify-self: stretch; box-sizing: border-box; }
 .scr-foot { justify-content: space-between; align-items: center; }
-.scr-close { margin-left: auto; }
+/* Close (2026-12-02, Brandon: "I do not like the look of this button"): it was a big white pill with a typed arrow. Now a quiet chip, the same size as "Remove from this day", with a drawn arrow. */
+.scr-close { margin-left: auto; display: inline-flex; align-items: center; gap: 0.45rem; }
+.scr-close::after { content: ""; flex: none; width: 0.8rem; height: 0.8rem; background-color: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 15.5l7-7 7 7' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 15.5l7-7 7 7' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
 /* Phone: question row = checkbox + question; the ↑ ↓ + × sit in a short row under it instead of a tall column. */
 @media (max-width: 520px) {
   .qc-row { grid-template-columns: 2.2rem minmax(0, 1fr); row-gap: 0.3rem; }
