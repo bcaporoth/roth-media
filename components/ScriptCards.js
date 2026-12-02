@@ -16,7 +16,7 @@
 // the same autosave as the rest of the script — ShootDay owns the body.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { SEE_TAGS, SEE_LABEL, STYLES, NEEDS_LABEL, blankLine, blankScene, blankQuestion, sceneLines, tchartSecs, saysSame } from "../lib/scripts";
+import { SEE_TAGS, SEE_LABEL, STYLES, NEEDS_LABEL, blankLine, blankScene, blankQuestion, sceneLines, tchartSecs, saysSame, linksIn } from "../lib/scripts";
 import { confirmTap } from "../lib/confirm-tap";
 import { emphParts, partsToMarks, EMPH_RED } from "../lib/emphasis";
 
@@ -223,6 +223,14 @@ export function TChartEditor({ body, setBody, onPrompt, extra = null, simple = f
     const hasCloser = Boolean((body.cta || "").trim());
     return (
       <div className="tc tc-simple">
+        {/* 2026-12-02, Brandon: "allow a space inside of the script for me to
+            place a link to the video and or just say what the content piece is
+            for". One box; it is the card's `goal`, and a link typed in it
+            becomes a button. */}
+        <div className="tcs-edge tcs-for">
+          <label><span>What this is for, or a video link</span><Grow value={body.goal} onChange={(v) => set("goal", v)} rows={1} ariaLabel="What this is for, or a link to the video" /></label>
+          {linksIn(body.goal).map((u) => <a key={u} className="achip" href={u} target="_blank" rel="noreferrer">Open the link ↗</a>)}
+        </div>
         {hasOpener && <label className="tcs-edge"><span>Opener</span><Grow value={body.hook} onChange={(v) => set("hook", v)} rows={1} ariaLabel="Opener" /></label>}
         {/* A T-chart, the way his media course taught it (2026-11-30, Brandon: "it was a T
             chart, and the T chart said what was going on, and then having the ability to

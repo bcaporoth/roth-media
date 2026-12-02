@@ -65,19 +65,11 @@ export async function POST(request) {
       const shootId = isUuid(body.shootId) ? body.shootId : null;
       const { data, error } = await db.from("shoot_days").insert({ client_id: client.id, ...patch, ...(shootId ? { shoot_id: shootId } : {}) }).select("id").single();
       if (error) throw new Error(/shoot_days/.test(error.message) ? "Run supabase/shoot-days.sql once in the Supabase SQL editor first." : error.message);
-      // Their first shoot day + a brand page = the baseline day: the Pinned
-      // Three and the B-roll basics, started from their answers (lib/baseline-day.js).
-      try {
-        const { count } = await db.from("shoot_days").select("id", { count: "exact", head: true }).eq("client_id", client.id);
-        if (count === 1) {
-          const { data: pal } = await db.from("brand_palettes").select("data").eq("client_id", client.id).maybeSingle();
-          if (pal) {
-            const rows = baselineScripts(pal.data || {}).map((sc, i) => ({ day_id: data.id, client_id: client.id, position: i, status: "draft", created_by: me.role, updated_by: me.role, ...sc }));
-            await db.from("scripts").insert(rows);
-            if (!body.title || body.title === "Shoot day") await db.from("shoot_days").update({ title: "Baseline day" }).eq("id", data.id);
-          }
-        }
-      } catch {}
+      // 2026-12-02, Brandon: the starter set (the Pinned Three + the B-roll
+      // basics) "doesn't necessarily need to be inside of here". A first shoot
+      // day no longer fills itself. The set lives in the Playbook (Go-to
+      // scripts) and comes onto a day only when he taps "+ Use my go-to
+      // scripts" (the goto-add action below).
       // A client started it: tell Brandon, and leave his Shoots calendar alone
       // until he sets the time (his first date edit puts it on there).
       if (byClient) {
@@ -287,6 +279,22 @@ export async function POST(request) {
       const { data, error } = await db.from("scripts").insert({ day_id: day.id, client_id: day.client_id, position, ...cleanScriptPatch(tpl), created_by: me.role, updated_by: me.role }).select("*").single();
       if (error) throw new Error(error.message);
       return NextResponse.json({ ok: true, script: data });
+    }
+
+    // Brandon's go-to scripts for a new business (lib/baseline-day.js), put on
+    // this day by hand. Filled from their brand page when there is one; ones
+    // already on the day (same title) are left alone.
+    if (body.action === "goto-add") {
+      if (me.role !== "brandon") return bad("Not authorized", 403);
+      const { data: pal } = await db.from("brand_palettes").select("data").eq("client_id", day.client_id).maybeSingle();
+      const have = new Set(day.scripts.map((sc) => sc.title));
+      let position = day.scripts.reduce((n, sc) => Math.max(n, sc.position + 1), 0);
+      const rows = baselineScripts(pal?.data || {}).filter((sc) => !have.has(sc.title)).map((sc) => ({ day_id: day.id, client_id: day.client_id, position: position++, status: "draft", created_by: "brandon", updated_by: "brandon", ...sc }));
+      if (rows.length) {
+        const { error } = await db.from("scripts").insert(rows);
+        if (error) throw new Error(error.message);
+      }
+      return NextResponse.json({ ok: true, added: rows.length, day: await loadDay(db, day.id) });
     }
 
     const script = isUuid(body.scriptId) ? day.scripts.find((s) => s.id === body.scriptId) : null;

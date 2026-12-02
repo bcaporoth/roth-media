@@ -5623,6 +5623,10 @@ button.tcs-x:hover, button.tcs-x:focus-visible { color: #ff8a80; }
 .tcs-add { justify-self: start; margin-left: 3.7rem; }
 .tcs-edge { display: grid; gap: 0.3rem; margin: 0 2.7rem 0 3.7rem; }
 .tcs-edge > span { font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-soft); }
+/* "What this is for, or a video link" at the top of the simple script card. */
+.tcs-for > label { display: grid; gap: 0.3rem; }
+.tcs-for > label > span { font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-soft); }
+.tcs-for > .achip, .scrv-block > .achip { justify-self: start; }
 /* The Said box: real bold and underline while typing (ScriptCards.js RichLine). Same look as the other boxes. */
 .tcs-rich { min-height: 2.9rem; padding: 0.6rem 0.75rem; border: 1.5px solid var(--sday-fieldline, rgba(128, 118, 100, 0.55)); border-radius: 10px; background: var(--sday-fieldbg, rgba(255, 255, 255, 0.07)); color: var(--sday-fieldink, var(--ink)); font-size: 1rem; font-weight: 400; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
 .tcs-rich:focus { outline: none; border-color: var(--clay); box-shadow: 0 0 0 3px color-mix(in srgb, var(--clay) 25%, transparent); }
@@ -5659,6 +5663,7 @@ button.tcs-x:hover, button.tcs-x:focus-visible { color: #ff8a80; }
   .tcs-add { margin-left: 3.2rem; }
   .tcs-edge { margin: 0 2.4rem 0 3.2rem; }
   .tcs-bar { margin: 0; gap: 0.4rem; } /* three mark buttons + the teleprompter need the full width on a phone */
+  .tcs-edge.tcs-for { margin: 0; } /* a link needs the full width too */
   .tcs-prompt { padding: 0 0.8rem; }
   .tcs-rich:empty::before { color: inherit; opacity: 0.45; }
 }
@@ -6222,7 +6227,8 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* ── Studio → Playbook (gear, shot lists, flows, poses) + the same lists on a shoot ── */
 .pbook { display: grid; gap: 0.8rem; }
-.pbook-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.6rem; }
+.pbook-tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.6rem; }
+@media (max-width: 1180px) { .pbook-tabs { grid-template-columns: repeat(3, 1fr); } }
 .pbook-tab { text-align: left; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 0.8rem 1rem; cursor: pointer; display: grid; gap: 0.1rem; }
 .pbook-tab strong { font-family: var(--font-display), "Syne", sans-serif; font-size: 1.15rem; }
 .pbook-tab em { font-style: normal; font-size: 0.78rem; color: var(--ink-soft); }
@@ -6588,12 +6594,22 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   .prep-list .shoot-check label span { font-size: 1rem; }
 }
 .admin-shell.is-dark .pbook-tab, .admin-shell.is-dark .pbook-card { background: rgba(255, 255, 255, 0.03); }
+/* The picked Playbook tab keeps its bright fill in the dark look (the rule above was wiping it, leaving dark words on dark). */
+.admin-shell.is-dark .pbook-tab.is-on { background: var(--ink); }
 .admin-shell.is-dark .pbook-title:hover, .admin-shell.is-dark .pbook-title:focus, .admin-shell.is-dark .pbook-text:hover, .admin-shell.is-dark .pbook-text:focus, .admin-shell.is-dark .pbook-time { border-color: rgba(255, 255, 255, 0.25); }
 .admin-shell.is-dark .pbook-time { color-scheme: dark; }
 .sprint-list.is-timed ul { grid-template-columns: 1fr 1fr; column-gap: 1.2rem; }
 .sprint-list.is-wide ul { grid-template-columns: 1fr 1fr; column-gap: 1.2rem; }
 .sprint-time { flex: none; width: 4.4rem; font-variant-numeric: tabular-nums; font-weight: 600; }
-@media (max-width: 820px) { .pbook-tabs { grid-template-columns: 1fr 1fr; } .pbook-tabs .pbook-tab:first-child { grid-column: 1 / -1; } .pbook-row-actions { opacity: 1; } }
+@media (max-width: 820px) { .pbook-tabs { grid-template-columns: 1fr 1fr; } .pbook-row-actions { opacity: 1; } }
+/* Playbook → Go-to scripts (2026-12-02): the four scripts for a new business, read-only. */
+.goto-card h3 { margin: 0; font-family: var(--font-display), "Syne", sans-serif; font-size: 1.12rem; font-weight: 600; line-height: 1.25; }
+.goto-card > .gcard-meta { margin: 0; }
+.goto-lines { list-style: none; margin: 0.2rem 0 0; padding: 0; display: grid; gap: 0.6rem; counter-reset: goto; }
+.goto-lines li { display: grid; grid-template-columns: 1.7rem minmax(0, 1fr); column-gap: 0.5rem; row-gap: 0.1rem; counter-increment: goto; }
+.goto-lines li::before { content: counter(goto, decimal-leading-zero); padding-top: 0.22rem; color: var(--clay); font-size: 0.76rem; letter-spacing: 0.04em; }
+.goto-lines strong { font-weight: 500; line-height: 1.35; }
+.goto-lines span { grid-column: 2; color: var(--ink-soft); font-size: 0.88rem; line-height: 1.35; }
 @media (max-width: 520px) { .pbook-grid { grid-template-columns: 1fr; } .sprint-list.is-timed ul, .sprint-list.is-wide ul { grid-template-columns: 1fr; } }
 .prep-add .pbook-time { flex: none; width: 6.6rem; }
 

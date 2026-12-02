@@ -16,7 +16,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { DAY_BRIEF, cleanDayBrief, KINDS, KIND_LABEL, STYLE_LABEL, toTchart, STATUSES, STATUS_LABEL, DAY_STATUSES, DAY_STATUS_LABEL, NEEDS_LABEL, SEE_LABEL, isCard, cleanBody, blankStep, runningOrder, totalMinutes, dayWindow, fmt12, fmtMins, stepSecs, progressOf, versionOf, vLabel, historyOf } from "../lib/scripts";
+import { DAY_BRIEF, cleanDayBrief, KINDS, KIND_LABEL, STYLE_LABEL, toTchart, STATUSES, STATUS_LABEL, DAY_STATUSES, DAY_STATUS_LABEL, NEEDS_LABEL, SEE_LABEL, isCard, cleanBody, blankStep, runningOrder, totalMinutes, dayWindow, fmt12, fmtMins, stepSecs, progressOf, versionOf, vLabel, historyOf, linksIn } from "../lib/scripts";
 import { TChartEditor, QuestionsEditor } from "./ScriptCards";
 import Teleprompter, { promptItems } from "./Teleprompter";
 import ShotList from "./ShotList";
@@ -122,6 +122,16 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
       say(`${list.title} added. Its shots are in the Shot list below.`);
       setTimeout(() => document.querySelector(".shotlist")?.scrollIntoView({ behavior: "smooth", block: "start" }), 200);
     } catch (e) { fail(e); } finally { setBusy(false); }
+  }
+  // His go-to scripts for a new business (Playbook → Go-to scripts), put on
+  // this project by hand. They used to fill a first project on their own.
+  async function addGoto() {
+    setBusy(true); setAddError("");
+    try {
+      const r = await api({ action: "goto-add", dayId: day.id });
+      setScripts(r.day.scripts || []);
+      say(r.added ? `${r.added} go-to script${r.added === 1 ? "" : "s"} added` : "They are already on this project");
+    } catch (e) { setAddError(e.message || String(e)); } finally { setBusy(false); }
   }
   async function move(id, dir) {
     const ids = scripts.map((s) => s.id);
@@ -406,6 +416,7 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
         {/* Only T-charts from here on (2026-11-08); the style is picked inside it. */}
         {me === "brandon" && <div className="sday-add">
           <button type="button" className="abtn" onClick={() => addScript("tchart")}>{bare ? "+ Add a script" : "+ Add a T-chart"}</button>
+          {projTag === "Business" && scripts.filter((x) => /^(Pinned #[123]\b|Baseline:)/.test(x.title || "")).length < 4 && <button type="button" className="achip" onClick={addGoto} disabled={busy}>+ Use my go-to scripts</button>}
           {!bare && <button type="button" className={"abtn" + (tool === "template" ? " is-on" : "")} aria-expanded={tool === "template"} onClick={() => setTool(tool === "template" ? "" : "template")}>+ Use a shot list</button>}
           {addError && <p className="cform-error" role="alert" style={{ width: "100%", margin: 0 }}>{addError}</p>}
         </div>}
@@ -840,7 +851,7 @@ function ScriptBody({ body }) {
     <div className="scrv">
       {empty && <p className="gcard-meta">Nothing is written on this card yet.</p>}
       {meta.length > 0 && <p className="scrv-meta">{meta.join(" · ")}</p>}
-      {b.goal && <div className="scrv-block"><span>What it is for</span><p>{b.goal}</p></div>}
+      {b.goal && <div className="scrv-block"><span>What it is for</span><p>{b.goal}</p>{linksIn(b.goal).map((u) => <a key={u} className="achip" href={u} target="_blank" rel="noreferrer">Open the link ↗</a>)}</div>}
       {b.hook && <div className="scrv-block"><span>Hook · goes first</span><p>{b.hook}</p></div>}
       {b.scenes.map((sc, si) => (
         <div key={si} className="scrv-scene">

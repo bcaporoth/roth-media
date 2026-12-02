@@ -7,6 +7,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { SECTION_LABEL } from "../lib/shoot-guides";
+import { baselineScripts } from "../lib/baseline-day";
 
 const SECTIONS = ["camera", "gear", "shots", "flow", "poses"];
 import { PLAYBOOK_KIND_OPTIONS as KINDS } from "../lib/studio-labels";
@@ -54,6 +55,33 @@ function GrowText({ value, readOnly, label, onSave }) {
   );
 }
 
+// Go-to scripts (2026-12-02, Brandon: "When I bump into a new business or I
+// walk into a new business, this is something that I can use as a go-to script
+// for myself"). The starter set that used to fill a first project on its own
+// (lib/baseline-day.js), shown plain: what to say, then what to film.
+const GOTO = baselineScripts({});
+const plain = (v) => String(v || "").replace(/^\[|\]$/g, "");
+function GoToScripts() {
+  return (
+    <>
+      <p className="gcard-meta">Your four scripts for a new business. To put them on a client&apos;s project, open the project and tap “+ Use my go-to scripts”.</p>
+      <div className="pbook-grid">
+        {GOTO.map((sc) => (
+          <section key={sc.title} className="pbook-card goto-card">
+            <h3>{sc.title}</h3>
+            {sc.body.goal && <p className="gcard-meta">{sc.body.goal}</p>}
+            <ol className="goto-lines">
+              {(sc.body.scenes || []).flatMap((scene) => scene.lines || []).map((l, i) => (
+                <li key={i}>{l.say ? <strong>{plain(l.say)}</strong> : <strong>{l.see}</strong>}{l.say && l.see ? <span>{l.see}</span> : null}</li>
+              ))}
+            </ol>
+          </section>
+        ))}
+      </div>
+    </>
+  );
+}
+
 async function api(payload) {
   const res = await fetch("/api/admin/playbook", { method: payload ? "POST" : "GET", headers: { "Content-Type": "application/json" }, body: payload ? JSON.stringify(payload) : undefined });
   const json = await res.json().catch(() => ({}));
@@ -74,7 +102,7 @@ export default function PlaybookBoard() {
   useEffect(() => {
     api().then((r) => { setLists(r.lists); setMissing(Boolean(r.missing)); setPhotos(Boolean(r.photos)); }).catch((e) => setError(e.message));
     const q = new URLSearchParams(window.location.search).get("s");
-    if (SECTIONS.includes(q)) setSection(q);
+    if (SECTIONS.includes(q) || q === "goto") setSection(q);
   }, []);
 
   const say = (m) => { setFlash(m); setTimeout(() => setFlash(""), 2000); };
@@ -115,7 +143,11 @@ export default function PlaybookBoard() {
             <strong>{SECTION_LABEL[s]}</strong><em>{count(s)} {count(s) === 1 ? "list" : "lists"}</em>
           </button>
         ))}
+        <button type="button" role="tab" aria-selected={section === "goto"} className={"pbook-tab" + (section === "goto" ? " is-on" : "")} onClick={() => { setSection("goto"); setAdding(false); }}>
+          <strong>Go-to scripts</strong><em>{GOTO.length} scripts</em>
+        </button>
       </div>
+      {section === "goto" ? <GoToScripts /> : <>
       <div className="atoolbar shoots-bar">
         {!missing && <button type="button" className="abtn" onClick={() => setAdding((v) => !v)}>{adding ? "Close" : "+ New list"}</button>}
         <span className="pbook-kinds">
@@ -145,6 +177,7 @@ export default function PlaybookBoard() {
       <div className="pbook-grid">
         {shown.map((l) => <ListCard key={l.id} l={l} readOnly={missing} photos={photos} onPatch={patch} onDuplicate={duplicate} onRemove={remove} onFail={fail} />)}
       </div>
+      </>}
     </div>
   );
 }
