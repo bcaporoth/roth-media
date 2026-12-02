@@ -5648,6 +5648,7 @@ button.tcs-x:hover, button.tcs-x:focus-visible { color: #ff8a80; }
 .tcs-mark:hover, .tcs-mark:focus-visible { border-color: var(--clay); color: var(--clay); }
 .tcs-mark b { font-weight: 800; }
 .tcs-mark.is-red { color: #ff4d4d; font-weight: 700; }
+.tcs-mark.is-pause { font-weight: 700; letter-spacing: 0.06em; line-height: 1; padding-bottom: 0.45rem; } /* the dots sit low in the font; lift them to the middle */
 /* Red words, wherever a script is read (components/Emph.js). In the teleprompter red beats bold's orange. */
 .em-red, .em-red strong, strong .em-red { color: #ff4d4d; }
 .tcs-prompt { min-height: 2.75rem; padding: 0 1rem; white-space: nowrap; }

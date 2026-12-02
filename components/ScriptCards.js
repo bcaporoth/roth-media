@@ -214,6 +214,11 @@ export function TChartEditor({ body, setBody, onPrompt, extra = null, simple = f
         const isRed = sameColor(document.queryCommandValue("foreColor")) === RED_RGB;
         document.execCommand("styleWithCSS", false, false);
         document.execCommand("foreColor", false, isRed ? window.getComputedStyle(host).color : EMPH_RED);
+      } else if (cmd === "pause") {
+        // 2026-12-02, Brandon: a button "up top with the bold, underline and
+        // red" that drops in the dots. Three dots = a pause; they go in where
+        // the cursor is (or over the selected words) as plain typed text.
+        document.execCommand("insertText", false, "... ");
       } else document.execCommand(cmd);
       host.dispatchEvent(new Event("input", { bubbles: true }));
     };
@@ -241,10 +246,11 @@ export function TChartEditor({ body, setBody, onPrompt, extra = null, simple = f
             really even have a place." So it is two equal columns now, Said and
             Seen, and the On camera / B-roll switch sits inside the Seen box. */}
         <div className="tcs-bar">
-          <span className="tcs-marks" role="group" aria-label="Emphasis for the selected words">
+          <span className="tcs-marks" role="group" aria-label="Emphasis for the selected words, and a pause">
             <button type="button" className="tcs-mark" onMouseDown={keep} onClick={() => mark("bold")} aria-label="Bold" title="Bold: say it with weight"><b>B</b></button>
             <button type="button" className="tcs-mark" onMouseDown={keep} onClick={() => mark("underline")} aria-label="Underline" title="Underline: lean on it"><u>U</u></button>
             <button type="button" className="tcs-mark is-red" onMouseDown={keep} onClick={() => mark("red")} aria-label="Red" title="Red">A</button>
+            <button type="button" className="tcs-mark is-pause" onMouseDown={keep} onClick={() => mark("pause")} aria-label="Pause: add three dots" title="Pause: adds three dots where your cursor is">…</button>
           </span>
           {onPrompt && <button type="button" className="achip tcs-prompt" onClick={onPrompt} disabled={!hasWords}>▶ Teleprompter</button>}
         </div>
