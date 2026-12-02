@@ -235,7 +235,11 @@ export function TChartEditor({ body, setBody, onPrompt, extra = null, simple = f
         {/* A T-chart, the way his media course taught it (2026-11-30, Brandon: "it was a T
             chart, and the T chart said what was going on, and then having the ability to
             click on the button"): what's said on the left; on the right what's going on,
-            with the On camera / B-roll button. The right side is the line's `see`. */}
+            with the On camera / B-roll button. The right side is the line's `see`.
+            2026-12-02, Brandon: "what's said makes sense on the left-hand side.
+            What is seen makes sense on the right-hand side. The middle... doesn't
+            really even have a place." So it is two equal columns now, Said and
+            Seen, and the On camera / B-roll switch sits inside the Seen box. */}
         <div className="tcs-bar">
           <span className="tcs-marks" role="group" aria-label="Emphasis for the selected words">
             <button type="button" className="tcs-mark" onMouseDown={keep} onClick={() => mark("bold")} aria-label="Bold" title="Bold: say it with weight"><b>B</b></button>
@@ -244,7 +248,7 @@ export function TChartEditor({ body, setBody, onPrompt, extra = null, simple = f
           </span>
           {onPrompt && <button type="button" className="achip tcs-prompt" onClick={onPrompt} disabled={!hasWords}>▶ Teleprompter</button>}
         </div>
-        <div className="tcs-head" aria-hidden="true"><span>Said</span><span>What&apos;s going on</span></div>
+        <div className="tcs-head" aria-hidden="true"><span>Said</span><span>Seen</span></div>
         <ol className={"tcs-lines" + (dragAt >= 0 ? " is-dragging" : "")} ref={listRef}>
           {shownLines.map(({ l, i, k }, n) => (
             <li key={n} className={"tcs-line" + (dragAt === n ? " is-drag" : "")}>
@@ -255,7 +259,7 @@ export function TChartEditor({ body, setBody, onPrompt, extra = null, simple = f
               </div>
               <div className="tcs-seen">
                 <button type="button" className={"tcs-tag" + (l.tag === "broll" ? " is-broll" : "")} aria-pressed={l.tag === "broll"} onClick={() => (i < 0 ? setScenes(() => [{ label: "", lines: [{ ...blankLine(), tag: "broll" }] }]) : setLine(i, k, { tag: l.tag === "broll" ? "talent" : "broll" }))} aria-label={`Sentence ${n + 1} is ${tagWord(l.tag)}. Tap to switch.`}>{tagWord(l.tag)}</button>
-                <Grow value={l.see} onChange={(v) => (i < 0 ? setScenes(() => [{ label: "", lines: [{ ...blankLine(), see: v }] }]) : setLine(i, k, { see: v }))} rows={1} placeholder="What's going on" ariaLabel={`Sentence ${n + 1}: what's going on`} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); addAfter(n); } }} />
+                <Grow value={l.see} onChange={(v) => (i < 0 ? setScenes(() => [{ label: "", lines: [{ ...blankLine(), see: v }] }]) : setLine(i, k, { see: v }))} rows={1} placeholder="Seen" ariaLabel={`Sentence ${n + 1}: what's seen`} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); addAfter(n); } }} />
               </div>
               {i >= 0 && shownLines.length > 1
                 ? <button type="button" className="tcs-x" onClick={() => { if (!(l.say || l.see || "").trim() || confirmTap(`Remove sentence ${n + 1}?`)) removeLine(i, k); }} aria-label={`Remove sentence ${n + 1}`}>×</button>

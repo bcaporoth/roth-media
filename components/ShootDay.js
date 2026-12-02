@@ -538,6 +538,38 @@ function QuickTips({ scripts, client, compact = false }) {
   );
 }
 
+// Start time, then how long (2026-12-02, Brandon: "allow me to select the
+// start time and then click whether I'm working 1 hour (or multiple), a half
+// day shoot or a full day shoot... then based on that it will tell me when my
+// time is done"). Half day = 4 hours and full day = 8, the same as his price
+// list (lib/quotes.js). The end time is worked out and saved as before
+// (end_time); an older day with an odd end keeps it until a length is tapped.
+const DAY_LENGTHS = [[1, "1 hour"], [2, "2 hours"], [3, "3 hours"], [4, "Half day"], [8, "Full day"]];
+const hm = (t) => String(t || "").slice(0, 5);
+const toMins = (t) => (/^\d{2}:\d{2}$/.test(hm(t)) ? Number(hm(t).slice(0, 2)) * 60 + Number(hm(t).slice(3)) : null);
+const addHours = (t, hours) => { const n = Math.min(toMins(t) + hours * 60, 23 * 60 + 59); return `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`; };
+function StartAndLength({ start0, end0 }) {
+  const [start, setStart] = useState(hm(start0));
+  const [end, setEnd] = useState(hm(end0));
+  const len = toMins(start) !== null && toMins(end) !== null ? toMins(end) - toMins(start) : null;
+  const picked = DAY_LENGTHS.find(([h]) => h * 60 === len)?.[0] || null;
+  // Moving the start keeps the length he picked, so the finish moves with it.
+  const changeStart = (v) => { setStart(v); if (picked && toMins(v) !== null) setEnd(addHours(v, picked)); };
+  return (
+    <>
+      <label>Start<input type="time" name="start_time" value={start} onChange={(e) => changeStart(e.target.value)} /></label>
+      <div className="sday-len" role="group" aria-label="How long">
+        <span>How long</span>
+        <div className="sday-len-chips">
+          {DAY_LENGTHS.map(([h, label]) => <button key={h} type="button" className={"achip" + (picked === h ? " is-on" : "")} aria-pressed={picked === h} disabled={toMins(start) === null} onClick={() => setEnd(addHours(start, h))}>{label}</button>)}
+        </div>
+        <input type="hidden" name="end_time" value={end} />
+        <p className="sday-len-done" role="status">{toMins(start) === null ? "Pick a start time first." : fmt12(end) ? <>Your time is done at <strong>{fmt12(end)}</strong>.</> : "Tap how long you are working."}</p>
+      </div>
+    </>
+  );
+}
+
 function DayHeader({ day, role, onSaved, onError, total, ready, count, lite = false, bare = false, tag = "", brief = null }) {
   const [edit, setEdit] = useState(false);
   const [notes, setNotes] = useState(day.notes || "");
@@ -566,8 +598,7 @@ function DayHeader({ day, role, onSaved, onError, total, ready, count, lite = fa
         <form className="sday-edit" onSubmit={save}>
           <label className="wide">Title<input name="title" defaultValue={day.title} required /></label>
           <label>Date<input type="date" name="date" defaultValue={day.date || ""} /></label>
-          <label>Start<input type="time" name="start_time" defaultValue={day.start_time || ""} /></label>
-          <label>End<input type="time" name="end_time" defaultValue={day.end_time || ""} /></label>
+          <StartAndLength start0={day.start_time} end0={day.end_time} />
           <label className="wide">Where{role === "brandon" ? <AddressInput name="location" defaultValue={day.location} placeholder="Type the place — their shop, the church…" /> : <input name="location" defaultValue={day.location} placeholder="The shop, the kitchen, out front…" />}</label>
           <label>Status<select name="status" defaultValue={day.status}>{DAY_STATUSES.filter((s) => s.id !== "delivered" || day.status === "delivered").map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
           <div className="gcard-actions"><button type="submit" className="abtn" disabled={busy}>Save</button><button type="button" className="achip" onClick={() => setEdit(false)}>Cancel</button></div>
@@ -583,6 +614,7 @@ function DayHeader({ day, role, onSaved, onError, total, ready, count, lite = fa
               <p className="sday-when">
                 {day.date ? dateLong(day.date) : <em>Date to be set</em>}
                 {!bare && day.start_time && ` · ${fmt12(day.start_time)}${day.end_time ? ` – ${fmt12(day.end_time)}` : ""}`}
+                {bare && fmt12(hm(day.start_time)) && ` · ${fmt12(hm(day.start_time))}${fmt12(hm(day.end_time)) ? `, done at ${fmt12(hm(day.end_time))}` : ""}`}
                 {!bare && day.location && ` · ${day.location}`}
               </p>
             </div>

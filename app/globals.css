@@ -5599,14 +5599,16 @@ a.svc-cta:hover {
 .admin-shell .tc-simple textarea { min-height: 2.9rem; resize: none; }
 .tcs-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
 /* One sentence is one T-chart row: grip · number · what's said | button + what's going on · remove. */
-.tcs-head, .tcs-line { display: grid; grid-template-columns: 1.8rem 1.4rem minmax(0, 1.25fr) minmax(0, 1fr) 2.2rem; gap: 0.5rem; }
+.tcs-head, .tcs-line { display: grid; grid-template-columns: 1.8rem 1.4rem minmax(0, 1fr) minmax(0, 1fr) 2.2rem; gap: 0.5rem; }
 .tcs-head { margin-bottom: -0.45rem; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-soft); }
 .tcs-head > span:first-child { grid-column: 3; }
 .tcs-head > span:last-child { grid-column: 4; }
 .tcs-line { grid-template-areas: "grip n text seen x"; align-items: start; border-radius: 12px; }
 /* The two column words sit on top on wide screens; on a phone they show inside the empty boxes instead. */
 .admin-shell .tc-simple .tcs-line textarea::placeholder { color: transparent; }
-.tcs-seen { grid-area: seen; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.5rem; align-items: start; min-width: 0; }
+/* Two columns, Said and Seen (2026-12-02). The On camera / B-roll switch is a small chip in the top corner of the Seen box, not a third thing in the middle. */
+.tcs-seen { grid-area: seen; position: relative; min-width: 0; }
+.tc-simple .tcs-seen textarea { padding-right: 6.5rem; }
 .tcs-grip { grid-area: grip; height: 2.9rem; border: 0; border-radius: 8px; background: none; color: var(--ink-soft); font-size: 1rem; letter-spacing: -0.15em; line-height: 1; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .tcs-grip:hover:not(:disabled), .tcs-grip:focus-visible { color: var(--clay); }
 .tcs-grip:disabled { opacity: 0.3; cursor: default; }
@@ -5615,9 +5617,9 @@ a.svc-cta:hover {
 .tcs-line.is-drag { background: rgba(255, 255, 255, 0.07); box-shadow: 0 0 0 1.5px var(--clay); }
 .tcs-n { grid-area: n; padding-top: 0.75rem; text-align: right; font-family: var(--font-display), sans-serif; font-weight: 600; color: var(--clay); }
 .tcs-text { grid-area: text; display: grid; gap: 0.25rem; min-width: 0; }
-.tcs-tag { min-height: 2.9rem; padding: 0 0.8rem; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink-soft); font: inherit; font-size: 0.8rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.tcs-tag { position: absolute; top: 0.42rem; right: 0.42rem; height: 2rem; padding: 0 0.6rem; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink-soft); font: inherit; font-size: 0.74rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .tcs-tag.is-broll { border-color: var(--clay); color: var(--clay); }
-.tcs-tag { min-width: 6.3rem; text-align: center; } /* same width either way, so every sentence box lines up */
+.tcs-tag { min-width: 5.5rem; text-align: center; } /* same width either way */
 .tcs-tag:disabled { opacity: 0.4; cursor: default; }
 .tcs-x { grid-area: x; width: 2.2rem; height: 2.9rem; border: 0; border-radius: 8px; background: none; color: var(--ink-soft); font-size: 1.35rem; line-height: 1; cursor: pointer; }
 button.tcs-x:hover, button.tcs-x:focus-visible { color: #ff8a80; }
@@ -5660,7 +5662,6 @@ button.tcs-x:hover, button.tcs-x:focus-visible { color: #ff8a80; }
   .tcs-head { display: none; }
   .admin-shell .tc-simple .tcs-line textarea::placeholder { color: inherit; opacity: 0.45; }
   .tcs-line { grid-template-columns: 1.6rem 1.2rem minmax(0, 1fr) 2rem; grid-template-areas: "grip n text x" ". . seen seen"; gap: 0.35rem 0.4rem; }
-  .tcs-tag { min-width: 5.4rem; padding: 0 0.6rem; }
   .tcs-add { margin-left: 3.2rem; }
   .tcs-edge { margin: 0 2.4rem 0 3.2rem; }
   .tcs-bar { margin: 0; gap: 0.4rem; } /* three mark buttons + the teleprompter need the full width on a phone */
@@ -6840,6 +6841,16 @@ body:not(:has(.admin-shell, .sprint-page, .bprint)) { font-weight: 400; }
 .sday-edit, .cprof-newday { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem 0.8rem; align-items: end; }
 .sday-edit label, .cprof-newday label, .scr-meta label, .scr-secs { display: grid; gap: 0.25rem; font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-soft); }
 .sday-edit .wide, .cprof-newday .wide { grid-column: 1 / -1; }
+/* Start, then "How long": 1 hour / 2 / 3 / Half day / Full day, and when the time is done. */
+.sday-len { grid-column: 1 / -1; display: grid; gap: 0.5rem; }
+.sday-len > span { font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-soft); }
+.sday.is-bare .sday-len > span { font-size: 0.72rem; }
+.sday-len-chips { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.sday-len-chips .achip { min-height: 2.6rem; padding-inline: 1.05rem; font-size: 0.92rem; }
+.sday-len-chips .achip.is-on { background: var(--ink); color: var(--bone); border-color: var(--ink); font-weight: 600; }
+.sday-len-chips .achip:disabled { opacity: 0.45; cursor: default; }
+.sday-len-done { margin: 0; color: var(--ink-soft); font-size: 0.98rem; }
+.sday-len-done strong { color: var(--sday-fieldink, var(--ink)); font-weight: 600; }
 .sday-edit .gcard-actions, .cprof-newday .abtn { grid-column: 1 / -1; justify-self: start; }
 .sday-sechead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
 .sday-sechead h2, .sday-sechead h3 { margin: 0; font-size: 1.05rem; }
