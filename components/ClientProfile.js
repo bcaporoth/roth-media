@@ -194,6 +194,28 @@ export default function ClientProfile({ initial, emailReady }) {
       )}
 
       <div className={"cprof-cols" + (tab === "paper" ? " is-paper" : tab === "notes" ? " is-notes" : tab === "gals" ? " is-gals" : tab === "money" ? " is-money" : " is-hidden")}>
+        {/* Everything that gets signed (the agreements table: plan, upkeep,
+            shoot agreements, and a quote once it is signed). 2026-12-01,
+            Brandon: "all things that end up getting signed go here". First on
+            Forms, across both columns, since 2026-12-02 ("move the Agreements
+            card to the top of Forms"). */}
+        <section className="cprof-card cprof-top" id="agreements">
+          <div className="cprof-cardhead"><h2>Agreements{signs.length > 0 && <em className="cprof-count">{signs.length}</em>}</h2>
+            <a className="achip" href={`/portal/admin/pay?client=${c.id}#agreement`}>+ Send an agreement</a>
+          </div>
+          {d.agreementsReady === false && <p className="sm-sqlhint">Run <code>supabase/agreements.sql</code> once and what they sign shows here.</p>}
+          {d.agreementsReady !== false && signs.length === 0 && <p className="gcard-meta">Nothing sent to sign yet.</p>}
+          {signs.length > 0 && (
+            <ul className="cprof-list cprof-signs">{signs.map((a) => (
+              <li key={a.id}>
+                <span className={"itag " + (a.tone === "done" ? "itag-booked" : a.tone === "part" ? "itag-contacted" : "")}>{a.status}</span>{" "}
+                <strong>{a.title}</strong> <span className="gcard-meta">· {a.detail}</span>{" "}
+                <a href={a.href} target="_blank" rel="noreferrer">Open</a>
+              </li>
+            ))}</ul>
+          )}
+        </section>
+
         <div className="cprof-col cprof-ref">
           <section className="cprof-card">
             <div className="cprof-cardhead"><h2>Initial inquiry{d.messages.length > 0 && <em className="cprof-count">{d.messages.length}</em>}</h2>
@@ -243,26 +265,6 @@ export default function ClientProfile({ initial, emailReady }) {
           <section className="cprof-card cprof-ntab" id="notes">
             <div className="cprof-cardhead"><h2>Notes with {c.name.split(" ")[0] || "them"}</h2><span className="gcard-meta">They see this on their portal · you both get an email per note</span></div>
             <NotesThread role="brandon" clientId={c.id} clientName={c.name} />
-          </section>
-
-          {/* Everything that gets signed (the agreements table: plan, upkeep,
-              shoot agreements, and a quote once it is signed). 2026-12-01,
-              Brandon: "all things that end up getting signed go here". */}
-          <section className="cprof-card" id="agreements">
-            <div className="cprof-cardhead"><h2>Agreements{signs.length > 0 && <em className="cprof-count">{signs.length}</em>}</h2>
-              <a className="achip" href={`/portal/admin/pay?client=${c.id}#agreement`}>+ Send an agreement</a>
-            </div>
-            {d.agreementsReady === false && <p className="sm-sqlhint">Run <code>supabase/agreements.sql</code> once and what they sign shows here.</p>}
-            {d.agreementsReady !== false && signs.length === 0 && <p className="gcard-meta">Nothing sent to sign yet.</p>}
-            {signs.length > 0 && (
-              <ul className="cprof-list cprof-signs">{signs.map((a) => (
-                <li key={a.id}>
-                  <span className={"itag " + (a.tone === "done" ? "itag-booked" : a.tone === "part" ? "itag-contacted" : "")}>{a.status}</span>{" "}
-                  <strong>{a.title}</strong> <span className="gcard-meta">· {a.detail}</span>{" "}
-                  <a href={a.href} target="_blank" rel="noreferrer">Open</a>
-                </li>
-              ))}</ul>
-            )}
           </section>
 
           <section className="cprof-card">

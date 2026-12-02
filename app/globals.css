@@ -6150,6 +6150,8 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 /* profile: reference column (inquiry + questionnaire) beside the call sheet */
 .cprof-cols { display: grid; gap: 1rem; }
 .cprof-col { display: grid; gap: 1rem; align-content: start; }
+/* A card that sits first on a tab, across both columns (Agreements on Forms). */
+.cprof-cols > .cprof-top { grid-column: 1 / -1; }
 @media (min-width: 960px) {
   .cprof-cols { grid-template-columns: minmax(300px, 5fr) 7fr; align-items: start; }
   .cprof-ref { position: sticky; top: 0.75rem; max-height: calc(100vh - 1.5rem); overflow-y: auto; }
