@@ -212,7 +212,7 @@ export function PlanShootEdit({ day, onSave, onError }) {
                 ))}
               </div>
             ) : (
-              <AutoBox id={"splan-b-" + q.id} value={a[q.id]} onChange={(v) => change(q.id, v)} onBlur={save} placeholder={q.basics ? q.hint : ""} />
+              <AutoBox id={"splan-b-" + q.id} value={a[q.id]} onChange={(v) => change(q.id, v)} onBlur={save} placeholder={q.hint || ""} />
             )}
           </li>
           </Fragment>
