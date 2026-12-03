@@ -32,6 +32,7 @@ export const STUDIO_TABS = [
       { key: "shoots", label: "List", href: "/portal/admin/shoots" },
       { key: "projects", label: "Projects", href: "/portal/admin/projects" },
       { key: "playbook", label: "Playbook", href: "/portal/admin/playbook" },
+      { key: "scripts", label: "Scripts", href: "/portal/admin/scripts" },
     ],
   },
   // Its own tab since 2026-11-16: Brandon kept losing it under Shoots, and it

@@ -80,6 +80,14 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
   const view = bare ? (flowOnly ? "prep" : "scripts") : pane; // no tabs on the bare page
   const projTag = initial.shoot_kind && !needsScripts(initial.shoot_kind) ? "Personal" : "Business";
   useEffect(() => { if (typeof window !== "undefined" && window.location.hash === "#prep") setPane("prep"); }, []);
+  // A link from the Scripts sheet (#scr-<id>) opens that script and brings it into view.
+  useEffect(() => {
+    const id = typeof window !== "undefined" && window.location.hash.startsWith("#scr-") ? window.location.hash.slice(5) : "";
+    if (!id || !(initial.scripts || []).some((x) => x.id === id)) return;
+    setOpen(id);
+    setTimeout(() => document.getElementById("scr-" + id)?.scrollIntoView({ block: "start" }), 80);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [allKinds, setAllKinds] = useState(false);
   const [filming, setFilming] = useState(null); // index into the running order, or null
   const [busy, setBusy] = useState(false);

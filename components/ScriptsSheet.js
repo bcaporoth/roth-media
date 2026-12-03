@@ -1,0 +1,72 @@
+"use client";
+
+// The Scripts sheet (2026-12-02): every client's script in one table, for
+// Brandon. Pick a client, or search, then tap a row to open that script on
+// its project page (…/days/<day>#scr-<script>, which ShootDay opens).
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+
+// Always New York, so the server and the browser draw the same date.
+const dayOf = (iso) => {
+  try {
+    const d = new Date(iso);
+    const sameYear = d.toLocaleDateString("en-US", { year: "numeric", timeZone: "America/New_York" }) === new Date().toLocaleDateString("en-US", { year: "numeric", timeZone: "America/New_York" });
+    return d.toLocaleDateString("en-US", { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }), timeZone: "America/New_York" });
+  } catch { return ""; }
+};
+
+export default function ScriptsSheet({ initial }) {
+  const rows = initial || [];
+  const [client, setClient] = useState("");
+  const [query, setQuery] = useState("");
+
+  const clients = useMemo(() => {
+    const by = new Map();
+    // By name, not id: the same person can sit in the client list twice.
+    for (const r of rows) { const k = r.client.toLowerCase(); const c = by.get(k) || { id: k, name: r.client, n: 0 }; c.n += 1; by.set(k, c); }
+    return [...by.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }, [rows]);
+
+  const q = query.trim().toLowerCase();
+  const shown = rows.filter((r) => (!client || r.client.toLowerCase() === client) && (!q || `${r.client} ${r.title} ${r.goal} ${r.project}`.toLowerCase().includes(q)));
+
+  if (!initial) return <p className="inbox-hint">The scripts could not be loaded. Refresh the page to try again.</p>;
+  if (!rows.length) return <p className="inbox-hint">No scripts yet. Add one inside a client&apos;s project and it shows up here.</p>;
+
+  return (
+    <div className="ssheet">
+      <div className="atoolbar">
+        <input type="search" placeholder="Search a script, a client, a project…" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search scripts" />
+      </div>
+      <div className="inbox-filters" aria-label="Whose scripts to show">
+        <button type="button" aria-pressed={!client} className={"ifilter" + (!client ? " is-on" : "")} onClick={() => setClient("")}>Everyone <span className="ifilter-n">{rows.length}</span></button>
+        {clients.map((c) => (
+          <button key={c.id} type="button" aria-pressed={client === c.id} className={"ifilter" + (client === c.id ? " is-on" : "")} onClick={() => setClient(client === c.id ? "" : c.id)}>{c.name} <span className="ifilter-n">{c.n}</span></button>
+        ))}
+      </div>
+
+      <div className="ssheet-grid" role="table" aria-label="Every script">
+        <div className="ssheet-head" role="row">
+          <span role="columnheader">#</span>
+          <span role="columnheader">Client</span>
+          <span role="columnheader">Script</span>
+          <span role="columnheader">What it is for</span>
+          <span role="columnheader">Project</span>
+          <span role="columnheader">Changed</span>
+        </div>
+        {shown.map((r, n) => (
+          <Link key={r.id} href={`${r.client_id === "none" ? "/portal" : `/portal/admin/clients/${r.client_id}`}/days/${r.day_id}#scr-${r.id}`} className="ssheet-row" role="row">
+            <span className="ssheet-n" role="cell">{n + 1}</span>
+            <span className="ssheet-client" role="cell">{r.client}</span>
+            <span className={"ssheet-title" + (r.title ? "" : " is-blank")} role="cell">{r.title || "No name yet"}</span>
+            <span className="ssheet-goal" role="cell">{r.goal}</span>
+            <span className="ssheet-proj" role="cell">{r.project}</span>
+            <span className="ssheet-when" role="cell">{dayOf(r.updated_at)}</span>
+          </Link>
+        ))}
+        {!shown.length && <p className="ssheet-none">No script matches that.</p>}
+      </div>
+    </div>
+  );
+}

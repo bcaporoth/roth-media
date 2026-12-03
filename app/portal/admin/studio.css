@@ -874,3 +874,36 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .design-panel .design-actions a { color: #f4f4f2; text-decoration: underline; text-underline-offset: 3px; }
 /* 390pt phone screen inside 10px of bezel */
 .design-phone-top, .design-phone-frame { width: min(410px, calc(100vw - 32px)); }
+
+/* ── Scripts sheet (2026-12-02): every client's script on one table ── */
+.ssheet .inbox-filters { margin-top: 1rem; }
+.ssheet-grid { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; }
+.ssheet-head, .ssheet-row { display: grid; grid-template-columns: 2.4rem minmax(0, 0.9fr) minmax(0, 2fr) minmax(0, 1.5fr) minmax(0, 1.1fr) 5.2rem; gap: 0.9rem; align-items: center; padding: 0.7rem 1rem; }
+.ssheet-head { background: rgba(127, 127, 127, 0.12); color: var(--ink-soft); font-size: 0.74rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.ssheet-row { min-height: 3rem; border-top: 1px solid var(--line); color: var(--ink-soft); font-size: 0.9rem; text-decoration: none; }
+.ssheet-row:hover { background: rgba(127, 127, 127, 0.1); }
+.ssheet-row:focus-visible { outline: 2px solid #f57920; outline-offset: -2px; }
+.ssheet-row > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ssheet-n { font-variant-numeric: tabular-nums; opacity: 0.7; }
+.ssheet-title { color: var(--ink); font-weight: 600; }
+.ssheet-title.is-blank { font-weight: 400; font-style: italic; opacity: 0.7; }
+.ssheet-when { text-align: right; font-variant-numeric: tabular-nums; }
+.ssheet-head > span:last-child { text-align: right; }
+.ssheet-none { margin: 0; padding: 1.1rem 1rem; border-top: 1px solid var(--line); color: var(--ink-soft); font-size: 0.9rem; }
+.sday-row { scroll-margin-top: 6.5rem; }
+/* tablet: the project column goes; phone: each script is a small card */
+@media (max-width: 1040px) {
+  .ssheet-head, .ssheet-row { grid-template-columns: 2.2rem minmax(0, 0.9fr) minmax(0, 2fr) minmax(0, 1.3fr) 4.8rem; }
+  .ssheet-head > span:nth-child(5), .ssheet-proj { display: none; }
+}
+@media (max-width: 700px) {
+  .ssheet-head { display: none; }
+  .ssheet-row { grid-template-columns: 1.8rem minmax(0, 1fr) auto; grid-template-areas: "n title title" ". client when" ". goal goal"; gap: 0.15rem 0.6rem; padding: 0.8rem 0.9rem; align-items: baseline; }
+  .ssheet-row:first-of-type { border-top: 0; }
+  .ssheet-n { grid-area: n; }
+  .ssheet-row > .ssheet-title { grid-area: title; white-space: normal; font-size: 0.98rem; line-height: 1.3; }
+  .ssheet-client { grid-area: client; font-size: 0.82rem; }
+  .ssheet-when { grid-area: when; font-size: 0.82rem; }
+  .ssheet-goal { grid-area: goal; font-size: 0.82rem; opacity: 0.8; }
+  .ssheet-goal:empty { display: none; }
+}
