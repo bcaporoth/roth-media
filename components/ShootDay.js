@@ -41,6 +41,10 @@ const dateLong = (d) => (d ? new Date(d + "T12:00:00").toLocaleDateString("en-US
 const lines = (arr) => (arr || []).join("\n");
 // The add picker leads with these; the rest sit behind "More kinds…".
 
+// One plain line under a script's name on the client's page: what the piece
+// is for, without any link in it.
+const forLine = (goal) => String(goal || "").replace(/https?:\/\/\S+/g, "").split("\n")[0].trim();
+
 // Under each row: the other person's latest note (unanswered) or the note
 // count, and who last changed it — so neither side has to open a script to
 // know something moved.
@@ -49,7 +53,7 @@ function SyncLine({ s, me, who, last, notes }) {
   const bits = [];
   if (fresh) bits.push(`💬 ${who(last.who)}: “${last.text.length > 70 ? last.text.slice(0, 70) + "…" : last.text}”`);
   else if (notes) bits.push(`💬 ${notes} note${notes === 1 ? "" : "s"}`);
-  if (s.updated_by && s.updated_by !== me) bits.push(`changed by ${who(s.updated_by)} ${when(s.updated_at)}`);
+  if (me === "brandon" && s.updated_by && s.updated_by !== me) bits.push(`changed by ${who(s.updated_by)} ${when(s.updated_at)}`);
   return bits.length ? <small className={"sday-sync" + (fresh ? " is-new" : "")}>{bits.join(" · ")}</small> : null;
 }
 
@@ -297,8 +301,24 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
     </>
   );
 
+  const hasScripts = scripts.length > 0;
+  const clientExtras = me === "client" ? (
+    <>
+      {/* Plan Your Shoot: the client's first step on a business project (components/PlanShoot.js). */}
+      {projTag === "Business" && <PlanShootForm fold={hasScripts} day={day} onSend={async (answers) => { const r = await api({ action: "day-plan", dayId: day.id, answers }); setDay((d) => ({ ...d, plan: r.plan })); return r.plan; }} />}
+      {/* The itinerary, for the client: Brandon's "Flow of the day" list, once the day is locked in. */}
+      {(day.flow || []).length > 0 && (
+        <section className="sday-flow" aria-label="Flow of the day">
+          <h2 className="sday-flow-h">Flow of the day</h2>
+          <ol className="sday-flow-list">{day.flow.map((f, i) => <li key={i}><span className="sday-flow-at">{f.time ? fmt12(f.time) : ""}</span><span>{f.text}</span></li>)}</ol>
+        </section>
+      )}
+      {!lite && <QuickTips closed={hasScripts} scripts={scripts} client={day.client} />}
+    </>
+  ) : null;
+
   return (
-    <div className={"sday" + (bare ? " is-bare" : "")}>
+    <div className={"sday" + (bare ? " is-bare" : "") + (me === "client" ? " is-client" : "")}>
       <div className="sday-top">
         <a className="achip" href={backHref}>← {backLabel}</a>
         {writing && <span className="sday-flash sday-writing" role="status" aria-live="polite">⏳ {writing}</span>}
@@ -307,16 +327,10 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
       </div>
 
       <DayHeader day={day} role={me} onSaved={(patch) => setDay((d) => ({ ...d, ...patch }))} onError={fail} total={total} ready={ready} count={scripts.length} lite={lite || flowOnly} bare={bare} tag={projTag} brief={me === "brandon" ? <>{projTag === "Business" && <PlanShootEdit day={day} onError={fail} onSave={async (answers, only) => { const r = await api({ action: "day-plan", dayId: day.id, answers, only }); setDay((d) => ({ ...d, plan: r.plan })); }} />}{(projTag !== "Business" || !bare) && <DayBrief day={day} onError={fail} />}</> : null} />
-      {/* Plan Your Shoot: the client's first step on a business project (components/PlanShoot.js). */}
-      {me === "client" && projTag === "Business" && <PlanShootForm day={day} onSend={async (answers) => { const r = await api({ action: "day-plan", dayId: day.id, answers }); setDay((d) => ({ ...d, plan: r.plan })); return r.plan; }} />}
-      {/* The itinerary, for the client: Brandon's "Flow of the day" list, once the day is locked in. */}
-      {me === "client" && (day.flow || []).length > 0 && (
-        <section className="sday-flow" aria-label="Flow of the day">
-          <h2 className="sday-flow-h">Flow of the day</h2>
-          <ol className="sday-flow-list">{day.flow.map((f, i) => <li key={i}><span className="sday-flow-at">{f.time ? fmt12(f.time) : ""}</span><span>{f.text}</span></li>)}</ol>
-        </section>
-      )}
-      {me === "client" && !lite && <QuickTips scripts={scripts} client={day.client} />}
+      {/* The client's page (2026-12-02, Brandon: "way too much in their face"):
+          on a project that has scripts, the scripts come first and these
+          fold away underneath. On an empty project the plan is the first step. */}
+      {!hasScripts && clientExtras}
 
       {me === "brandon" && day.shoot_id && !flowOnly && !bare && (
         <div className="pbook-kinds cprof-tabs sday-panes" role="tablist" aria-label="This day">
@@ -366,9 +380,8 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
         />
       )}
 
-      {scripts.length > 0 && (
+      {scripts.length > 0 && (me === "brandon" || waiting.length > 0) && (
         <div className={"sday-todo" + (waiting.length || drafts.length ? "" : " is-clear")} role="status">
-          {me !== "brandon" && waiting.length === 0 && <p>Read each card. If you would change something, open the card and tell Brandon. He makes the change.</p>}
           {me === "brandon" && waiting.length === 0 && drafts.length === 0 && <p>✓ All caught up: no notes waiting on you, nothing still in draft.</p>}
           {waiting.length > 0 && (
             <p><strong>💬 Waiting on you:</strong>{" "}
@@ -386,8 +399,9 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
 
       <section className="sday-order">
         <div className="sday-sechead">
-          <h2>{bare ? "Scripts" : "Running order"}</h2>
+          <h2>{me === "client" ? (hasScripts ? `Your ${scripts.length} piece${scripts.length === 1 ? "" : "s"}` : "Your scripts") : bare ? "Scripts" : "Running order"}</h2>
           {scripts.length === 0 && <span className="gcard-meta">Nothing yet</span>}
+          {me === "client" && hasScripts && <span className="gcard-meta">Tap one to read it</span>}
         </div>
         {scripts.length === 0 && (
           <p className="sday-empty">
@@ -398,13 +412,15 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
           {order.map((s, i) => (
             <li key={s.id} id={"scr-" + s.id} className={"sday-row is-" + s.status + (open === s.id ? " is-open" : "")}>
               <button type="button" className="sday-rowbtn" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>
-                <span className="sday-at">{s.at ? fmt12(s.at) : `#${i + 1}`}</span>
+                <span className="sday-at">{me === "client" ? i + 1 : s.at ? fmt12(s.at) : `#${i + 1}`}</span>
                 <span className="sday-main">
                   <strong>{s.title || <em>Untitled {bare ? "script" : KIND_LABEL[s.kind]}</em>}{me === "brandon" && s.updated_by === "client" && <small className="sday-edited">Changed by {who("client")} · {vLabel(versionOf(s.body))}</small>}</strong>
-                  <em>{KIND_LABEL[s.kind]}{s.body?.style ? ` · ${STYLE_LABEL[s.body.style]}` : ""}{s.body?.length ? ` · plays ${s.body.length}` : ""}{(() => { const p = progressOf(s.kind, s.body); return p.total ? ` · ${p.done ? `${p.done}/` : ""}${p.total} ${p.noun}${p.total === 1 ? "" : "s"}${p.done ? " done" : ""}` : ""; })()} · about {fmtMins(s.minutes || 0)} on set · {vLabel(versionOf(s.body))}</em>
+                  {me === "client"
+                    ? (forLine(s.body?.goal) ? <em className="sday-for">{forLine(s.body.goal)}</em> : null)
+                    : <em>{KIND_LABEL[s.kind]}{s.body?.style ? ` · ${STYLE_LABEL[s.body.style]}` : ""}{s.body?.length ? ` · plays ${s.body.length}` : ""}{(() => { const p = progressOf(s.kind, s.body); return p.total ? ` · ${p.done ? `${p.done}/` : ""}${p.total} ${p.noun}${p.total === 1 ? "" : "s"}${p.done ? " done" : ""}` : ""; })()} · about {fmtMins(s.minutes || 0)} on set · {vLabel(versionOf(s.body))}</em>}
                   <SyncLine s={s} me={me} who={who} last={lastNote(s)} notes={threadOf(s).length} />
                 </span>
-                <span className={`itag sday-status is-${s.status}`}>{STATUS_LABEL[s.status]}</span>
+                {(me === "brandon" || s.status !== "draft") && <span className={`itag sday-status is-${s.status}`}>{STATUS_LABEL[s.status]}</span>}
               </button>
               {me === "brandon" && <span className="sday-rowactions">
                 <button type="button" className="achip" onClick={() => move(s.id, -1)} disabled={i === 0} aria-label="Move earlier">↑</button>
@@ -442,6 +458,7 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
         {me === "brandon" && !bare && <ShotList scripts={order} onTick={tickShot} onOpenCard={jumpToShot} />}
       </section>
       </div>
+      {hasScripts && clientExtras && <div className="sday-after">{clientExtras}</div>}
       {/* The way back to everything, and Delete where the bare page has no More menu. */}
       {me === "brandon" && (
         <div className="sday-tools sday-more sday-foot">
@@ -527,9 +544,9 @@ function talentOf(scripts, client) {
   if (names.length) return names.join(" · ");
   return client?.name ? `${client.name.split(" ")[0]} — that's you` : "you";
 }
-function QuickTips({ scripts, client, compact = false }) {
+function QuickTips({ scripts, client, compact = false, closed = false }) {
   const talent = talentOf(scripts, client);
-  const [open, setOpen] = useState(!compact);
+  const [open, setOpen] = useState(!compact && !closed);
   return (
     <section className={"sday-tips" + (compact ? " is-compact" : "")}>
       <button type="button" className="sday-tips-head" onClick={() => setOpen(!open)} aria-expanded={open}>
@@ -637,7 +654,7 @@ function DayHeader({ day, role, onSaved, onError, total, ready, count, lite = fa
               </div>
             </div>
           )}
-          {!lite && <dl className="sday-stats">
+          {!lite && role === "brandon" && <dl className="sday-stats">
             <div><dt>Scripts</dt><dd>{count}</dd></div>
             <div><dt>Filming</dt><dd>{fmtMins(total)}{win.wraps && <small className="sday-wraps"> · wraps {fmt12(win.wraps)}</small>}</dd></div>
             {win.available !== null && (

@@ -8052,3 +8052,27 @@ body:has(.admin-shell) .portal-appbar .brand-chip { background: transparent; pad
 .brand-r { display: inline-block; height: 1.5em; width: auto; flex: none; }
 .brand-chip .brand-r { height: 26px; }
 .portal-appbar .brand-chip .brand-r { height: 34px; }
+
+/* ── The client's project page (2026-12-02): scripts first, the rest folds ── */
+.sday.is-client .sday-rowbtn { grid-template-columns: auto 1.5rem minmax(0, 1fr) auto; padding-right: 0.9rem; min-height: 3.6rem; }
+.sday.is-client .sday-at { grid-column: auto; color: var(--ink-soft); font-size: 0.9rem; font-variant-numeric: tabular-nums; text-align: center; }
+.sday.is-client .sday-main { grid-column: auto; }
+.sday.is-client .sday-main strong { font-size: 1.02rem; line-height: 1.3; }
+.sday.is-client .sday-for { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sday.is-client .sday-status { grid-column: auto; }
+.sday-after { display: grid; gap: 0.9rem; margin-top: 1.6rem; }
+.sday-after .splan { margin: 0; }
+.splan.is-fold:not(.is-open) { padding: 0.35rem 1.1rem; }
+.splan .splan-foldh { font-size: 1.12rem; letter-spacing: 0; }
+.splan-foldh button { width: 100%; min-height: 3.2rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.1rem 0.8rem; align-items: center; padding: 0.4rem 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.splan-foldh button span { grid-column: 1; font-weight: 600; }
+.splan-foldh button small { grid-column: 1; font-family: var(--font-body), "Manrope", sans-serif; font-size: 0.86rem; font-weight: 500; color: var(--clay); }
+.splan-foldh button::after { content: ""; grid-column: 2; grid-row: 1 / span 2; width: 0.95rem; height: 0.95rem; background-color: currentColor; transform: rotate(180deg); transition: transform 0.18s; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 15.5l7-7 7 7' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 15.5l7-7 7 7' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
+.splan-foldh button[aria-expanded="true"]::after { transform: none; }
+.splan-foldh button:focus-visible { outline: 2px solid #f57920; outline-offset: 2px; border-radius: 8px; }
+.splan.is-fold.is-open .splan-foldh { margin-bottom: 0.3rem; }
+@media (prefers-reduced-motion: reduce) { .splan-foldh button::after { transition: none; } }
+@media (max-width: 760px) {
+  .sday.is-client .sday-rowbtn { grid-template-columns: auto 1.4rem minmax(0, 1fr); }
+  .sday.is-client .sday-status { grid-column: 3; justify-self: start; }
+}

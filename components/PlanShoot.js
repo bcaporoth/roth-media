@@ -56,7 +56,10 @@ function AnswerList({ answers }) {
   );
 }
 
-export function PlanShootForm({ day, onSend }) {
+// fold: on a project that already has scripts the unanswered form is one line
+// ("7 questions still need an answer") that opens on a tap, so the scripts
+// stay the first thing the client sees. A link to #plan opens it.
+export function PlanShootForm({ day, onSend, fold = false }) {
   const [plan, setPlan] = useState(day.plan || {});
   const [a, setA] = useState(() => cleanShootPlan(day.plan?.answers || {}));
   const [editing, setEditing] = useState(() => !planSent(day.plan));
@@ -66,6 +69,9 @@ export function PlanShootForm({ day, onSend }) {
   const [fresh, setFresh] = useState(false); // just sent: the confirmation is read out
   const top = useRef(null);
   const sent = planSent(plan);
+  const [open, setOpen] = useState(!fold);
+  useEffect(() => { if (window.location.hash === "#plan") setOpen(true); }, []);
+  const owed = planMissing(cleanShootPlan(a)).length;
 
   // A half-finished form survives a closed tab on this phone.
   useEffect(() => {
@@ -118,15 +124,18 @@ export function PlanShootForm({ day, onSend }) {
         <details className="splan-mine">
           <summary>The answers</summary>
           <AnswerList answers={a} />
-          <button type="button" className="achip" onClick={() => { setEditing(true); setFresh(false); }}>Change the answers</button>
+          <button type="button" className="achip" onClick={() => { setEditing(true); setOpen(true); setFresh(false); }}>Change the answers</button>
         </details>
       </section>
     );
   }
 
   return (
-    <section id="plan" ref={top} className="splan" aria-labelledby="splan-h">
-      <h2 id="splan-h">Plan Your Shoot</h2>
+    <section id="plan" ref={top} className={"splan" + (fold ? " is-fold" : "") + (open ? " is-open" : "")} aria-labelledby="splan-h">
+      {fold
+        ? <h2 id="splan-h" className="splan-foldh"><button type="button" aria-expanded={open} onClick={() => setOpen(!open)}><span>Plan Your Shoot</span><small>{owed ? `${owed} question${owed === 1 ? "" : "s"} still need${owed === 1 ? "s" : ""} an answer` : "All answered. Open it to save."}</small></button></h2>
+        : <h2 id="splan-h">Plan Your Shoot</h2>}
+      {open && <>
       <p className="splan-intro">A few questions before we film. You and Brandon both see the answers, and both of you can change them.</p>
       <form onSubmit={send} noValidate>
         <ol className="splan-qs">
@@ -158,6 +167,7 @@ export function PlanShootForm({ day, onSend }) {
           {sent && <button type="button" className="achip" onClick={() => { setA(cleanShootPlan(plan.answers)); setMissing([]); setError(""); setEditing(false); }}>Cancel</button>}
         </div>
       </form>
+      </>}
     </section>
   );
 }
