@@ -3,9 +3,14 @@
 // The Scripts sheet (2026-12-02): every client's script in one table, for
 // Brandon. Pick a client, or search, then tap a row to open that script on
 // its project page (…/days/<day>#scr-<script>, which ShootDay opens).
+//
+// A row is NOT an <a> (2026-12-02, Brandon: "allow me to copy and paste"): a
+// link swallows a drag on a computer and a long-press on a phone, so nothing
+// in it could be selected. It is a row that opens on a plain tap or Enter, and
+// leaves you alone when you have just selected some of its words.
 
-import { useMemo, useState } from "react";
-import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 
 // Always New York, so the server and the browser draw the same date.
 const dayOf = (iso) => {
@@ -20,6 +25,20 @@ export default function ScriptsSheet({ initial }) {
   const rows = initial || [];
   const [client, setClient] = useState("");
   const [query, setQuery] = useState("");
+  const router = useRouter();
+  const hrefOf = (r) => `${r.client_id === "none" ? "/portal" : `/portal/admin/clients/${r.client_id}`}/days/${r.day_id}#scr-${r.id}`;
+  const selecting = () => Boolean(String(window.getSelection?.() || "").trim());
+  const open = (r, newTab) => { if (newTab) window.open(hrefOf(r), "_blank", "noopener"); else router.push(hrefOf(r)); };
+  // A tap waits a beat before it opens the script, so a double or triple
+  // click (select a word, select the cell) and a drag never open it.
+  const wait = useRef(null);
+  useEffect(() => () => clearTimeout(wait.current), []);
+  const tap = (e, r) => {
+    clearTimeout(wait.current);
+    if (e.detail > 1 || selecting()) return;
+    const newTab = e.metaKey || e.ctrlKey;
+    wait.current = setTimeout(() => { if (!selecting()) open(r, newTab); }, 260);
+  };
 
   const clients = useMemo(() => {
     const by = new Map();
@@ -56,14 +75,14 @@ export default function ScriptsSheet({ initial }) {
           <span role="columnheader">Changed</span>
         </div>
         {shown.map((r, n) => (
-          <Link key={r.id} href={`${r.client_id === "none" ? "/portal" : `/portal/admin/clients/${r.client_id}`}/days/${r.day_id}#scr-${r.id}`} className="ssheet-row" role="row">
+          <div key={r.id} className="ssheet-row" role="row" tabIndex={0} aria-label={`Open ${r.title || "this script"}, ${r.client}`} onClick={(e) => tap(e, r)} onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) open(r, e.metaKey || e.ctrlKey); }}>
             <span className="ssheet-n" role="cell">{n + 1}</span>
             <span className="ssheet-client" role="cell">{r.client}</span>
             <span className={"ssheet-title" + (r.title ? "" : " is-blank")} role="cell">{r.title || "No name yet"}</span>
             <span className="ssheet-goal" role="cell">{r.goal}</span>
             <span className="ssheet-proj" role="cell">{r.project}</span>
             <span className="ssheet-when" role="cell">{dayOf(r.updated_at)}</span>
-          </Link>
+          </div>
         ))}
         {!shown.length && <p className="ssheet-none">No script matches that.</p>}
       </div>
