@@ -488,7 +488,7 @@ function GiftCards({ gifts, name }) {
 // no price yet are for Brandon's own quotes, so they stay off this list.
 const MENU_SECTIONS = [
   { title: "Pick a session", pick: "session", ids: ["session-hour", "session-half", "session-full"] },
-  { title: "Add-ons", ids: ["reel", "shortfilm", "photoset", "coverage", "rush", "raw"], foot: "If what you add won't fit in your session's time, an extra hour is $125. That gets set in your quote." },
+  { title: "Add-ons", ids: ["reel", "shortfilm", "photoset", "drone", "coverage", "rush", "raw"], foot: "If what you add won't fit in your session's time, an extra hour is $125. That gets set in your quote." },
   { title: "Ads & website", ids: ["ads", "website"] },
 ];
 const MENU_HIDE = ["halfday", "fullday", "photos", "headshots", "lighting", "mics", "second", "highlight", "interview"];
