@@ -67,6 +67,9 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
   const [savedFolders, setSavedFolders] = useState({});
   const [addingFolder, setAddingFolder] = useState(null); // album name whose "+ New folder" box is open
   const [folderName, setFolderName] = useState("");
+  // "+ Create a new album" box at the very top (2026-12-03).
+  const [creating, setCreating] = useState(false);
+  const [newAlbum, setNewAlbum] = useState("");
   const [names, setNames] = useState({}); // { filename: "Name people see" }
   const [naming1, setNaming1] = useState(null); // filename whose name box is open
   const [name1, setName1] = useState("");
@@ -140,15 +143,6 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
   }
 
   if (items === null) return <p className="cover-picker-hint">Loading photos…</p>;
-  if (items.length === 0)
-    return (
-      <div className="gph">
-        <p className="cover-picker-hint">{msg || "No photos in this gallery yet."}</p>
-        <div className="gfiles-bar">
-          <button type="button" className="achip" onClick={() => onAddTo?.(TOP)}>+ Add photos</button>
-        </div>
-      </div>
-    );
 
   // Days in the order the client sees them (first appearance), each with its folders.
   const days = [];
@@ -171,6 +165,15 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
       if (!D.folders.some((F) => F.folder === f)) D.folders.push({ folder: f, files: [], empty: true });
     }
   }
+  // Albums made with "+ Create a new album" that have no photos yet: shown
+  // first, newest on top, so the one just made is right under the button.
+  const emptyAlbums = Object.keys(savedFolders)
+    .filter((day) => day && !days.some((D) => D.day === day))
+    .reverse()
+    .map((day) => ({ day, count: 0, empty: true, folders: (savedFolders[day] || []).map((f) => ({ folder: f, files: [], empty: true })) }));
+  days.unshift(...emptyAlbums);
+  // Up/down arrows only swap albums that hold photos (that's the order clients see).
+  const realDays = days.filter((D) => !D.empty);
   const namedDays = days.filter((d) => d.day !== TOP);
   const folderCount = namedDays.reduce((n, d) => n + d.folders.filter((f) => f.folder !== TOP).length, 0);
   const n = picked.size;
@@ -232,8 +235,8 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
   }
   function moveDay(i, dir) {
     const j = i + dir;
-    if (j < 0 || j >= days.length) return;
-    const list = [...days];
+    if (j < 0 || j >= realDays.length) return;
+    const list = [...realDays];
     [list[i], list[j]] = [list[j], list[i]];
     run({ action: "album-order", order: flatOrder(list) }, () => "Albums reordered ✓");
   }
@@ -286,6 +289,29 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
     const files = [...picked];
     clear();
     run({ action: "album-assign", filenames: files, album: target || null }, (j) => (label ? `${plural(j.moved, "photo")} put in “${label}” ✓` : `${plural(j.moved, "photo")} taken out of the album ✓`));
+  }
+  async function makeAlbum() {
+    const name = cleanPart(newAlbum);
+    if (!name || busy) return;
+    if (namedDays.some((D) => D.day.toLowerCase() === name.toLowerCase())) { setMsg(`There's already an album called “${name}”.`); return; }
+    setBusy(true); setMsg("");
+    try {
+      const j = await api({ action: "album-add", galleryId: gallery.id, day: name });
+      setSavedFolders(j.folders || {});
+      setCreating(false);
+      setNewAlbum("");
+      setMsg(`${ALBUM_ICON} “${name}” is made. Now tap + New folder on it to make folders inside, or + Add photos.`);
+      setTimeout(() => document.getElementById(`gph-album-${gallery.id}-${name}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+    } catch (e) { setMsg(e.message); } finally { setBusy(false); }
+  }
+  async function dropAlbum(day) {
+    setBusy(true); setMsg("");
+    try {
+      const j = await api({ action: "album-remove", galleryId: gallery.id, day });
+      setSavedFolders(j.folders || {});
+      setTools("");
+      setMsg(`Empty album “${day}” deleted.`);
+    } catch (e) { setMsg(e.message); } finally { setBusy(false); }
   }
   async function makeFolder(day) {
     const name = cleanPart(folderName);
@@ -453,14 +479,46 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
 
   return (
     <div className="gph">
+      <div className="gph-create">
+        {creating ? (
+          <form className="gph-newfolder gph-create-form" onSubmit={(e) => { e.preventDefault(); makeAlbum(); }}>
+            <p className="gph-q">Name the new {ALBUM_ICON} album</p>
+            <input
+              autoFocus
+              value={newAlbum}
+              maxLength={60}
+              placeholder="e.g. Shoot day · Dec 3"
+              onChange={(e) => setNewAlbum(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Escape") { setCreating(false); setNewAlbum(""); } }}
+              aria-label="New album name"
+              disabled={busy}
+            />
+            <NameIdeas ideas={albumNameIdeas(new Date().toLocaleDateString("en-CA"), namedDays.map((D) => D.day))} onPick={setNewAlbum} disabled={busy} />
+            <button type="submit" className="achip gph-choice is-go" disabled={busy || !cleanPart(newAlbum)}>Make album</button>
+            <button type="button" className="achip" onClick={() => { setCreating(false); setNewAlbum(""); }}>Cancel</button>
+          </form>
+        ) : (
+          <>
+            <button type="button" className="gph-create-btn" disabled={busy} onClick={() => { setCreating(true); setNewAlbum(""); setMsg(""); }}>
+              + Create a new album
+            </button>
+            <span className="gph-create-how">Make the album, then make folders inside it, then add the photos and videos.</span>
+          </>
+        )}
+      </div>
+
       <p className="gph-filing" aria-label="How this gallery is filed">
         <span><strong>Gallery</strong> everything for {gallery.clientName || gallery.title}</span>
         <span aria-hidden="true">›</span>
         <span><strong>{ALBUM_ICON} Album</strong> one shoot or event</span>
         <span aria-hidden="true">›</span>
         <span><strong>{FOLDER_ICON} Folder</strong> one kind of thing: Reels, Photos…</span>
-        <span className="gph-filing-how">Tap photos, then tap where they go.</span>
+        {items.length > 0 && <span className="gph-filing-how">Tap photos, then tap where they go.</span>}
       </p>
+
+      {items.length === 0 && days.length === 0 && (
+        <p className="cover-picker-hint">No photos in this gallery yet.</p>
+      )}
 
       <div className="gph-scroll">
         {days.map((D, di) => {
@@ -469,7 +527,7 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
           const isTop = D.day === TOP;
           const dayR = isTop ? { kind: "top", day: TOP, folder: TOP } : { kind: "day", day: D.day, folder: TOP };
           return (
-            <section key={D.day || "·"} className={"gph-album gph-day" + (isTop ? " is-top" : "")}>
+            <section key={D.day || "·"} id={isTop ? undefined : `gph-album-${gallery.id}-${D.day}`} className={"gph-album gph-day" + (isTop ? " is-top" : "") + (D.empty ? " is-empty" : "")}>
               <header className="gph-head gph-dayhead">
                 {isRenaming(dayR) ? (
                   renameForm(isTop ? "Album name, e.g. Ribbon Cutting" : "New album name")
@@ -480,13 +538,20 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
                       <button type="button" className="gph-title-btn" title={isTop ? "Put these in an album" : "Click to rename this album"} disabled={busy} onClick={() => startRename(dayR, isTop ? "" : D.day)}>
                         {isTop ? "Not in an album" : D.day}
                       </button>{" "}
-                      <em>{plural(D.count, "file")}</em>
+                      <em>{D.empty ? "empty" : plural(D.count, "file")}</em>
                       {isTop && <small>clients see these as “More”</small>}
                     </h4>
                     <span className="gph-actions">
-                      <button type="button" className="achip" disabled={busy} onClick={() => selectFiles(dayFiles)}>
-                        {dayAllOn ? "Unselect all" : "Select all"}
-                      </button>
+                      {dayFiles.length > 0 && (
+                        <button type="button" className="achip" disabled={busy} onClick={() => selectFiles(dayFiles)}>
+                          {dayAllOn ? "Unselect all" : "Select all"}
+                        </button>
+                      )}
+                      {n > 0 && D.empty && D.folders.length === 0 && (
+                        <button type="button" className="achip gph-here" disabled={busy} onClick={() => moveTo(D.day, TOP)}>
+                          Move {n} here
+                        </button>
+                      )}
                       {(isTop || !D.folders.some((F) => F.folder !== TOP)) && (
                         <button type="button" className="achip" disabled={busy} onClick={() => onAddTo?.(isTop ? TOP : D.day)}>
                           + Add photos
@@ -506,10 +571,13 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
                       <button type="button" className="achip" disabled={busy} onClick={() => startRename(dayR, isTop ? "" : D.day)}>
                         {isTop ? "Put in an album…" : "Rename"}
                       </button>
-                      {days.length > 1 && (
+                      {D.empty && (
+                        <button type="button" className="achip achip-danger" disabled={busy} onClick={() => dropAlbum(D.day)}>Delete empty album</button>
+                      )}
+                      {!D.empty && realDays.length > 1 && (
                         <>
-                          <button type="button" className="achip" disabled={busy || di === 0} onClick={() => moveDay(di, -1)} aria-label="Move album up">↑</button>
-                          <button type="button" className="achip" disabled={busy || di === days.length - 1} onClick={() => moveDay(di, 1)} aria-label="Move album down">↓</button>
+                          <button type="button" className="achip" disabled={busy || realDays.indexOf(D) === 0} onClick={() => moveDay(realDays.indexOf(D), -1)} aria-label="Move album up">↑</button>
+                          <button type="button" className="achip" disabled={busy || realDays.indexOf(D) === realDays.length - 1} onClick={() => moveDay(realDays.indexOf(D), 1)} aria-label="Move album down">↓</button>
                         </>
                       )}
                       </>)}
@@ -537,6 +605,11 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
                 </form>
               )}
 
+              {D.empty && D.folders.length === 0 && addingFolder !== D.day && (
+                <p className="cover-picker-hint gph-emptyhint">
+                  Empty album. Tap <strong>+ New folder</strong> to make folders inside it (Reels, Photos…), or <strong>+ Add photos</strong> to drop files straight in.
+                </p>
+              )}
               {D.folders.map((F, fi) => {
                 const loose = F.folder === TOP;
                 const showHead = !isTop && (!loose || D.folders.length > 1);

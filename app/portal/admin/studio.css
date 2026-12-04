@@ -908,3 +908,16 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
   .ssheet-goal { grid-area: goal; font-size: 0.82rem; opacity: 0.8; }
   .ssheet-goal:empty { display: none; }
 }
+
+/* "+ Create a new album" at the very top of Photos & Videos (2026-12-03). */
+.gph-create { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; margin: 0 0 0.6rem; }
+.gph-create-btn { min-height: 52px; padding: 0 1.4rem; border: 1px solid #f4f4f2; border-radius: 999px; background: #f4f4f2; color: #141414; font: inherit; font-size: 1.02rem; font-weight: 650; cursor: pointer; }
+.gph-create-btn:hover { background: #fff; }
+.gph-create-btn:focus-visible { outline: 2px solid #f57920; outline-offset: 2px; }
+.gph-create-btn:disabled { opacity: 0.5; cursor: default; }
+.gph-create-how { flex: 1 1 16rem; font-size: 0.9rem; color: var(--ink-soft); }
+.gph-create-form { flex: 1 1 100%; padding: 0.8rem 0.9rem; border: 1px solid var(--line); border-radius: 14px; }
+.gph-create-form .gph-q { flex: 1 1 100%; }
+.gph-day.is-empty { border-style: dashed; }
+.gph-day { scroll-margin-top: 130px; }
+@media (max-width: 560px) { .gph-create-btn { flex: 1 1 100%; } }

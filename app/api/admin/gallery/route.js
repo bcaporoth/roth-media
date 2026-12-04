@@ -527,6 +527,35 @@ export async function POST(request) {
   // Empty folders inside an album (2026-11-24): make one, or take one away.
   // Folders that hold photos come from media.section; these are the ones
   // waiting for their first photo. Renaming a folder keeps this list in step.
+  // "+ Create a new album" (2026-12-03, Brandon: make the album first, then
+  // folders inside it, then drop the day's photos in). An empty album is a key
+  // in galleries.design.folders with an empty list; clients never see it.
+  // Delete only works while the album holds no photos.
+  if (body.action === "album-add" || body.action === "album-remove") {
+    const { galleryId } = body;
+    const day = cleanPart(body.day);
+    if (!isUuid(galleryId) || !day) return NextResponse.json({ error: "Bad request" }, { status: 422 });
+    const { data: g } = await db.from("galleries").select("design").eq("id", galleryId).maybeSingle();
+    if (!g) return NextResponse.json({ error: "Gallery not found" }, { status: 404 });
+    const design = resolveDesign(g.design);
+    const folders = { ...design.folders };
+    if (body.action === "album-add") {
+      if (!folders[day]) folders[day] = [];
+    } else {
+      const { data: rows, error: readError } = await db.from("media").select("section").eq("gallery_id", galleryId);
+      if (readError) return NextResponse.json({ error: readError.message }, { status: 500 });
+      if ((rows || []).some((r) => r.section && splitAlbum(r.section).day === day))
+        return NextResponse.json({ error: "That album still has photos in it. Move or remove them first." }, { status: 409 });
+      delete folders[day];
+    }
+    const covers = { ...design.covers };
+    if (body.action === "album-remove") delete covers[day];
+    const clean = resolveDesign({ ...design, folders, covers });
+    const { error } = await db.from("galleries").update({ design: clean }).eq("id", galleryId);
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ ok: true, folders: clean.folders });
+  }
+
   if (body.action === "folder-add" || body.action === "folder-remove" || body.action === "folder-rename-saved") {
     const { galleryId } = body;
     const day = cleanPart(body.day);
@@ -542,8 +571,8 @@ export async function POST(request) {
       const to = cleanPart(body.to);
       if (to && (design.folders[day] || []).includes(folder)) list.push(to);
     }
-    if (list.length) folders[day] = list;
-    else delete folders[day];
+    // The album stays even when its last empty folder goes (2026-12-03).
+    folders[day] = list;
     const clean = resolveDesign({ ...design, folders });
     const { error } = await db.from("galleries").update({ design: clean }).eq("id", galleryId);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -630,6 +659,13 @@ export async function POST(request) {
       let a = albums.find((x) => x.name === name);
       if (!a) albums.push((a = { name, count: 0 }));
       a.count += 1;
+    }
+    // Albums and folders made ahead of time (still empty) are offered too.
+    const { data: gd } = await db.from("galleries").select("design").eq("id", galleryId).maybeSingle();
+    for (const [day, list] of Object.entries(resolveDesign(gd?.design).folders)) {
+      for (const name of [day, ...list.map((f) => joinAlbum(day, f))]) {
+        if (name && !albums.some((x) => x.name === name)) albums.push({ name, count: 0 });
+      }
     }
     return NextResponse.json({ albums, loose, total: (data || []).length });
   }
