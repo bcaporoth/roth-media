@@ -9,7 +9,7 @@
 // emailed or texted: the portal shows it, and the link is here to copy.
 
 import { useEffect, useState } from "react";
-import { optionTotals } from "../lib/quotes";
+import { groupBlocks, optionTotals } from "../lib/quotes";
 import CopyButton from "./CopyButton";
 
 async function post(path, payload) {
@@ -69,15 +69,20 @@ export default function QuickBill({ client, noEmail = false }) {
       ) : (
         <>
           <p className="gcard-meta">Tap what you did. Tap again for one more.</p>
-          <div className="qbill-taps">
-            {menu.blocks.filter((b) => priceOf(b) > 0).map((b) => (
-              <button key={b.id} type="button" className={"qbill-tap" + (picked[b.id] ? " is-on" : "")} onClick={() => tap(b.id)} title={b.name}>
-                <span className="qbill-name">{shortName(b.name)}</span>
-                <span className="qbill-price">{dollars(priceOf(b))}</span>
-                {picked[b.id] > 0 && <em className="qbill-n">×{picked[b.id]}</em>}
-              </button>
-            ))}
-          </div>
+          {groupBlocks(menu.blocks.filter((b) => priceOf(b) > 0)).map((g) => (
+            <div key={g.title} className="qp-group">
+              <p className="qp-title">{g.title}</p>
+              <div className="qbill-taps">
+                {g.rows.map((b) => (
+                  <button key={b.id} type="button" className={"qbill-tap" + (picked[b.id] ? " is-on" : "")} onClick={() => tap(b.id)} title={b.name}>
+                    <span className="qbill-name">{shortName(b.name)}</span>
+                    <span className="qbill-price">{dollars(priceOf(b))}</span>
+                    {picked[b.id] > 0 && <em className="qbill-n">×{picked[b.id]}</em>}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
           {lines.length > 0 && (
             <div className="qbill-cart">
               <ul>

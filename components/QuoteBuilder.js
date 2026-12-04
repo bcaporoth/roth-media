@@ -7,7 +7,7 @@
 // the panel at the bottom. Math in lib/quotes.js; saved via /api/admin/quotes.
 
 import { useEffect, useMemo, useState } from "react";
-import { aboutTime, lineLabel, money, optionTotals, quoteTotals, quoteExpired, quoteExpiry, QUOTE_DAYS } from "../lib/quotes";
+import { aboutTime, groupBlocks, lineLabel, money, optionTotals, quoteTotals, quoteExpired, quoteExpiry, QUOTE_DAYS } from "../lib/quotes";
 import { confirmTap } from "../lib/confirm-tap";
 
 async function api(payload) {
@@ -20,7 +20,7 @@ async function api(payload) {
 const LABELS = ["Simple", "Recommended", "Everything"];
 const blankQuote = (prefill = {}) => ({
   name: prefill.name || "", email: prefill.email || "", phone: prefill.phone || "",
-  business: prefill.business || "", when: prefill.when || "", note: "", recommended: 1,
+  business: prefill.business || "", when: prefill.when || "", note: "", recommended: 0,
   options: LABELS.map((label) => ({ label, lines: [] })),
   from: prefill.from || "",
   credit: null,
@@ -28,6 +28,8 @@ const blankQuote = (prefill = {}) => ({
 const lineFrom = (b) => ({ block: b.id, name: b.name, unit: b.unit, qty: 1, shoot: b.shoot, edit: b.edit, flat: b.flat });
 const day = (d) => (d ? new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "");
 const enc = encodeURIComponent;
+// The date picker's "2026-12-06" → "Saturday, December 6", the words the client reads.
+const dayWords = (iso) => (iso ? new Date(`${iso}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) : "");
 
 function statusOf(q) {
   if (q.status === "paid") return { key: "paid", label: `Paid ${money(q.paid || 0)}` };
@@ -38,11 +40,11 @@ function statusOf(q) {
   return { key: "sent", label: `${q.viewedAt ? "Opened" : "Sent"} · ${left} day${left === 1 ? "" : "s"} left` };
 }
 
-function Line({ l, block, onChange, onRemove }) {
+function Line({ l, block, rate, onChange, onRemove }) {
   const [open, setOpen] = useState(false);
   const num = (k) => (e) => onChange({ ...l, [k]: Math.max(0, Number(e.target.value) || 0) });
   const step = l.block === "coverage" || l.block === "photos" ? 0.5 : 1;
-  const per = [l.shoot ? `${l.shoot} min on site` : "", l.edit ? `${l.edit} min editing` : "", l.flat ? `${money(l.flat)}` : ""].filter(Boolean).join(" + ") || "no time or price yet";
+  const each = optionTotals({ lines: [{ ...l, qty: 1 }] }, rate).total;
   return (
     <li className="qb-line">
       <div className="qb-line-top">
@@ -54,7 +56,7 @@ function Line({ l, block, onChange, onRemove }) {
         </span>
       </div>
       <div className="qb-line-meta">
-        <span>Each {l.unit || "one"}: {per}</span>
+        <span>{each ? `${money(each)} each` : "No price yet: tap Change"}</span>
         <button type="button" className="qb-link" onClick={() => setOpen((v) => !v)}>{open ? "Done" : "Change"}</button>
         <button type="button" className="qb-link" onClick={onRemove}>Remove</button>
       </div>
@@ -70,12 +72,15 @@ function Line({ l, block, onChange, onRemove }) {
   );
 }
 
-function OptionCard({ o, i, rate, blocks, recommended, onChange, onRecommend, onCopyPrev }) {
+// 2026-12-04, Brandon: "Even this part's kind of complex." Prices are tap
+// tiles now (tap again = one more), like Quick bill on the client page.
+const shortName = (name) => String(name || "").split(":")[0].trim();
+function OptionCard({ o, i, rate, blocks, recommended, many, onChange, onRecommend, onCopyPrev }) {
   const t = optionTotals(o, rate);
   const blockOf = (id) => blocks.find((b) => b.id === id);
-  function add(e) {
-    const b = blockOf(e.target.value);
-    e.target.value = "";
+  const priceOf = (b) => optionTotals({ lines: [{ ...b, qty: 1 }] }, rate).total;
+  function add(id) {
+    const b = blockOf(id);
     if (!b) return;
     const have = o.lines.findIndex((l) => l.block === b.id);
     if (have >= 0) onChange({ ...o, lines: o.lines.map((l, k) => (k === have ? { ...l, qty: l.qty + 1 } : l)) });
@@ -83,70 +88,147 @@ function OptionCard({ o, i, rate, blocks, recommended, onChange, onRecommend, on
   }
   return (
     <section className={`qb-opt${recommended ? " is-rec" : ""}`}>
-      <div className="qb-opt-head">
-        <input className="qb-opt-label" value={o.label} onChange={(e) => onChange({ ...o, label: e.target.value })} aria-label={`Option ${i + 1} name`} />
-        <button type="button" className={"achip" + (recommended ? " is-on" : "")} aria-pressed={recommended} onClick={onRecommend}>{recommended ? "★ Recommended" : "Make recommended"}</button>
-      </div>
-      {o.lines.length === 0 && <p className="gcard-meta">Empty. Empty options are left off the quote.</p>}
+      {many && (
+        <div className="qb-opt-head">
+          <input className="qb-opt-label" value={o.label} onChange={(e) => onChange({ ...o, label: e.target.value })} aria-label={`Choice ${i + 1} name`} />
+          <button type="button" className={"achip" + (recommended ? " is-on" : "")} aria-pressed={recommended} onClick={onRecommend}>{recommended ? "★ Recommended" : "Make recommended"}</button>
+        </div>
+      )}
+      {groupBlocks(blocks.filter((b) => priceOf(b) > 0)).map((g) => (
+        <div key={g.title} className="qp-group">
+          <p className="qp-title">{g.title}</p>
+          <div className="qbill-taps" role="group" aria-label={g.title}>
+            {g.rows.map((b) => {
+              const n = o.lines.filter((l) => l.block === b.id).reduce((a, l) => a + l.qty, 0);
+              return (
+                <button key={b.id} type="button" className={"qbill-tap" + (n ? " is-on" : "")} onClick={() => add(b.id)} title={b.name}>
+                  <span className="qbill-name">{shortName(b.name)}</span>
+                  <span className="qbill-price">{money(priceOf(b))}</span>
+                  {n > 0 && <em className="qbill-n">×{n}</em>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+      <p className="qp-title qp-cart-title">In the cart</p>
+      {o.lines.length === 0 && <p className="gcard-meta">Nothing yet. Tap a price above. Tap it again for one more.</p>}
       <ul className="qb-lines">
         {o.lines.map((l, k) => (
-          <Line key={`${l.block}-${k}`} l={l} block={blockOf(l.block)}
+          <Line key={`${l.block}-${k}`} l={l} block={blockOf(l.block)} rate={rate}
             onChange={(nl) => onChange({ ...o, lines: o.lines.map((x, j) => (j === k ? nl : x)) })}
             onRemove={() => onChange({ ...o, lines: o.lines.filter((_, j) => j !== k) })} />
         ))}
       </ul>
-      <div className="qb-add">
-        <select defaultValue="" onChange={add} aria-label={`Add to ${o.label}`}>
-          <option value="" disabled>+ Add…</option>
-          {blocks.map((b) => <option key={b.id} value={b.id}>{b.name}{b.flat ? ` · ${money(b.flat)}` : ""}</option>)}
-        </select>
-        {i > 0 && <button type="button" className="achip" onClick={onCopyPrev}>Copy the option before</button>}
-      </div>
+      {i > 0 && <div className="qb-add"><button type="button" className="achip" onClick={onCopyPrev}>Copy the choice before</button></div>}
       <div className="qb-opt-foot">
-        <span>{t.shootMin ? `On site ${aboutTime(t.shootMin)}` : "No time on site"}{t.editMin ? ` · editing ${aboutTime(t.editMin).replace("about ", "")}` : ""}</span>
+        <span>{t.shootMin ? `On site ${aboutTime(t.shootMin)}` : ""}</span>
         <strong>{money(t.total)}</strong>
       </div>
     </section>
   );
 }
 
+// 2026-12-04, Brandon on the old grid of boxes: "I still can't see the text
+// completely in here. I also don't see any buttons in this area." Each price
+// is a card now: the whole name shows, tap it to change it, Save.
 function Settings({ settings, onSaved }) {
-  const [rate, setRate] = useState(String(settings.rate));
-  const [blocks, setBlocks] = useState(settings.blocks);
-  const [removed, setRemoved] = useState([]);
+  const [openId, setOpenId] = useState(null); // the price that is open, or "rate"
+  const [draft, setDraft] = useState(null); // a copy of it while he edits
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
-  const set = (i, k) => (e) => setBlocks((bs) => bs.map((b, j) => (j === i ? { ...b, [k]: k === "name" || k === "unit" || k === "note" ? e.target.value : Math.max(0, Number(e.target.value) || 0) } : b)));
-  async function save() {
+  const [gone, setGone] = useState([]);
+  const rate = Number(settings.rate) || 0;
+  const priceOf = (b, r = rate) => optionTotals({ lines: [{ ...b, qty: 1 }] }, r).total;
+  const openUp = (b) => { setMsg(""); setOpenId(b.id); setDraft({ ...b, byTime: Boolean(b.shoot || b.edit) }); };
+  const shut = () => { setOpenId(null); setDraft(null); };
+  const setD = (k) => (e) => setDraft((d) => ({ ...d, [k]: k === "name" || k === "unit" ? e.target.value : e.target.value === "" ? "" : Math.max(0, Number(e.target.value) || 0) }));
+
+  async function push(nextRate, blocks, removed, done) {
     setBusy(true); setMsg("");
-    try { const j = await api({ action: "settings", rate, blocks, removed }); onSaved(j.settings); setBlocks(j.settings.blocks); setMsg("Saved ✓ New quotes use these."); }
-    catch (e) { setMsg(e.message); }
+    try {
+      const j = await api({ action: "settings", rate: nextRate, blocks, removed });
+      onSaved(j.settings); setGone(removed); shut(); setMsg(done);
+    } catch (e) { setMsg(e.message); }
     finally { setBusy(false); }
   }
+  function save() {
+    if (openId === "rate") return push(draft.rate, settings.blocks, gone, "Saved ✓");
+    const { byTime, isNew, ...b } = draft;
+    const clean = { ...b, name: String(b.name || "").trim() || "New price", shoot: byTime ? Number(b.shoot) || 0 : 0, edit: byTime ? Number(b.edit) || 0 : 0, flat: Number(b.flat) || 0 };
+    const blocks = isNew ? [...settings.blocks, clean] : settings.blocks.map((x) => (x.id === clean.id ? clean : x));
+    return push(rate, blocks, gone, "Saved ✓");
+  }
+  function remove() {
+    if (draft.isNew) return shut();
+    if (!confirmTap(`Take "${shortName(draft.name)}" off your price list?`)) return;
+    return push(rate, settings.blocks.filter((x) => x.id !== draft.id), [...gone, draft.id], "Removed ✓");
+  }
+  const addNew = () => { setMsg(""); const id = `b${Math.random().toString(16).slice(2, 8)}`; setOpenId(id); setDraft({ id, name: "", unit: "each", shoot: 0, edit: 0, flat: "", note: "", byTime: false, isNew: true }); };
+
+  const editor = () => (
+    <div className="qp-edit">
+      <label className="cpn-f"><span>What it is <small>the words before a : are the button&apos;s name</small></span>
+        <textarea rows={Math.max(2, Math.ceil(String(draft.name).length / 44))} value={draft.name} onChange={setD("name")} placeholder="Drone video" autoFocus={draft.isNew} />
+      </label>
+      {draft.byTime ? (
+        <div className="qp-time">
+          <label className="cpn-f"><span>Minutes on site</span><input type="number" min="0" inputMode="numeric" value={draft.shoot} onChange={setD("shoot")} /></label>
+          <label className="cpn-f"><span>Minutes editing</span><input type="number" min="0" inputMode="numeric" value={draft.edit} onChange={setD("edit")} /></label>
+          <label className="cpn-f"><span>Plus a set price</span><span className="cpn-inline">$<input className="cpn-num" type="number" min="0" inputMode="numeric" value={draft.flat} onChange={setD("flat")} /></span></label>
+          <p className="gcard-meta">At {money(rate)} an hour that comes to <strong>{money(priceOf(draft))}</strong>. <button type="button" className="qb-link" onClick={() => setDraft((d) => ({ ...d, byTime: false }))}>Use one set price instead</button></p>
+        </div>
+      ) : (
+        <label className="cpn-f qp-price"><span>Price</span>
+          <span className="cpn-inline">$<input className="cpn-num" type="number" min="0" inputMode="numeric" value={draft.flat} onChange={setD("flat")} /> for one <input className="qp-unit" value={draft.unit} onChange={setD("unit")} aria-label="One what" /></span>
+        </label>
+      )}
+      <div className="gcard-actions">
+        <button type="button" className="abtn" onClick={save} disabled={busy}>{busy ? "Saving…" : "Save"}</button>
+        <button type="button" className="achip" onClick={shut}>Cancel</button>
+        {!draft.byTime && <button type="button" className="qb-link" onClick={() => setDraft((d) => ({ ...d, byTime: true }))}>Price it by time</button>}
+        {!draft.isNew && <button type="button" className="qb-link qp-remove" onClick={remove} disabled={busy}>Remove</button>}
+      </div>
+    </div>
+  );
+
   return (
     <div className="qb-settings">
-      <label className="cpn-f qb-rate"><span>Your hourly rate <small>shooting and editing</small></span>
-        <span className="cpn-inline">$<input className="cpn-num" type="number" min="25" value={rate} onChange={(e) => setRate(e.target.value)} /> an hour</span>
-      </label>
-      <p className="gcard-meta">Time blocks: minutes for one, on site and at the desk. Flat blocks: a set price for one. Changing these never changes a quote you already sent.</p>
-      <div className="qb-blocks">
-        {blocks.map((b, i) => (
-          <div key={b.id} className="qb-block">
-            <label className="qb-bname"><span>Name</span><input value={b.name} onChange={set(i, "name")} /></label>
-            <label><span>Per</span><input value={b.unit} onChange={set(i, "unit")} /></label>
-            <label><span>Min on site</span><input type="number" min="0" value={b.shoot} onChange={set(i, "shoot")} /></label>
-            <label><span>Min editing</span><input type="number" min="0" value={b.edit} onChange={set(i, "edit")} /></label>
-            <label><span>Flat $</span><input type="number" min="0" value={b.flat} onChange={set(i, "flat")} /></label>
-            <span className="qb-bprice">{money(optionTotals({ lines: [{ ...b, qty: 1 }] }, Number(rate) || 0).total)}</span>
-            <button type="button" className="qb-link" onClick={() => { setRemoved((r) => [...r, b.id]); setBlocks((bs) => bs.filter((_, j) => j !== i)); }}>Remove</button>
+      <p className="gcard-meta">Tap a price to change it. This is the list behind your quote buttons, Quick bill, and the price list your clients see. A quote you already sent never changes.</p>
+      {msg && <p className="ix-flash" role="status">{msg}</p>}
+      <div className="qp-group">
+        <p className="qp-title">Your hourly rate</p>
+        {openId === "rate" ? (
+          <div className="qp-edit">
+            <label className="cpn-f qp-price"><span>Shooting and editing</span>
+              <span className="cpn-inline">$<input className="cpn-num" type="number" min="25" inputMode="numeric" value={draft.rate} onChange={(e) => setDraft({ rate: e.target.value })} /> an hour</span>
+            </label>
+            <div className="gcard-actions">
+              <button type="button" className="abtn" onClick={save} disabled={busy}>{busy ? "Saving…" : "Save"}</button>
+              <button type="button" className="achip" onClick={shut}>Cancel</button>
+            </div>
           </div>
-        ))}
+        ) : (
+          <button type="button" className="qp-row" onClick={() => { setMsg(""); setOpenId("rate"); setDraft({ rate: String(rate) }); }}>
+            <span className="qp-name">Shooting and editing, by the hour</span>
+            <span className="qp-price-tag">{money(rate)}</span>
+            <span className="qp-change">Change</span>
+          </button>
+        )}
       </div>
-      <div className="gcard-actions">
-        <button type="button" className="achip" onClick={() => setBlocks((bs) => [...bs, { id: "", name: "New block", unit: "each", shoot: 0, edit: 0, flat: 0, note: "" }])}>+ Add a block</button>
-        <button type="button" className="abtn" onClick={save} disabled={busy}>{busy ? "Saving…" : "Save blocks & rate"}</button>
-        {msg && <span className="ix-flash">{msg}</span>}
-      </div>
+      {groupBlocks(settings.blocks).map((g) => (
+        <div key={g.title} className="qp-group">
+          <p className="qp-title">{g.title}</p>
+          {g.rows.map((b) => (openId === b.id ? <div key={b.id}>{editor()}</div> : (
+            <button key={b.id} type="button" className="qp-row" onClick={() => openUp(b)}>
+              <span className="qp-name">{b.name}</span>
+              <span className={"qp-price-tag" + (priceOf(b) ? "" : " is-none")}>{priceOf(b) ? money(priceOf(b)) : "No price yet"}</span>
+              <span className="qp-change">{priceOf(b) ? "Change" : "Set a price"}</span>
+            </button>
+          )))}
+        </div>
+      ))}
+      {draft?.isNew ? editor() : <div><button type="button" className="achip qp-new" onClick={addNew}>+ Add a price</button></div>}
     </div>
   );
 }
@@ -156,6 +238,9 @@ export default function QuoteBuilder({ initial = [], settings: initialSettings, 
   const [settings, setSettings] = useState(initialSettings);
   const [q, setQ] = useState(() => blankQuote(prefill || {}));
   const [open, setOpen] = useState(Boolean(prefill) || initial.length === 0);
+  const [shown, setShown] = useState(1); // choices on screen: one to start, up to three
+  const [more, setMore] = useState(false); // phone, business
+  const [dayIso, setDayIso] = useState(""); // the date picker's value; q.when holds the words
   const [showSettings, setShowSettings] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -187,10 +272,13 @@ export default function QuoteBuilder({ initial = [], settings: initialSettings, 
     const rec = Math.max(0, keep.findIndex(({ i }) => i === q.recommended));
     setBusy(true);
     try {
-      const j = await api({ action: "create", quote: { ...q, rate, options: keep.map(({ o }) => o), recommended: rec } });
+      // One choice only: the client should not read "Simple" above it.
+      const opts = keep.map(({ o }) => (keep.length === 1 && LABELS.includes(o.label) ? { ...o, label: "Your quote" } : o));
+      const j = await api({ action: "create", quote: { ...q, rate, options: opts, recommended: rec } });
       setList(j.quotes);
       setMade({ url: j.url, copy: j.copy, phone: q.phone, email: q.email, name: q.name });
       setQ(blankQuote());
+      setShown(1); setMore(false); setDayIso("");
       setCredits([]);
     } catch (e2) { setErr(e2.message); }
     finally { setBusy(false); }
@@ -212,7 +300,7 @@ export default function QuoteBuilder({ initial = [], settings: initialSettings, 
 
       {made && (
         <div className="cprof-card qb-made" role="status">
-          <p className="qb-made-title"><strong>Quote ready for {made.name}.</strong> Nothing has been sent. Send it yourself:</p>
+          <p className="qb-made-title"><strong>Done. It is in {made.name}&apos;s portal now.</strong> Nothing has been sent. Want to send the link yourself too?</p>
           <p className="qb-made-link"><a href={made.url} target="_blank" rel="noopener noreferrer">{made.url}</a></p>
           <div className="gcard-actions">
             {made.phone && <a className="abtn" href={`sms:${made.phone.replace(/[^\d+]/g, "")}?&body=${enc(made.copy.sms)}`}>Text it</a>}
@@ -234,15 +322,30 @@ export default function QuoteBuilder({ initial = [], settings: initialSettings, 
               <dl>{asked.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
             </div>
           )}
+          <h3 className="qb-step">1. Who is it for?</h3>
           <div className="cpn-row">
             <label className="cpn-f"><span>Name *</span><input value={q.name} onChange={set("name")} required /></label>
             <label className="cpn-f"><span>Email * <small>the receipt goes here</small></span><input type="email" value={q.email} onChange={(e) => setQ((x) => ({ ...x, email: e.target.value, credit: null }))} onBlur={(e) => findCredits(e.target.value)} required /></label>
           </div>
-          <div className="cpn-row">
-            <label className="cpn-f"><span>Phone</span><input type="tel" value={q.phone} onChange={set("phone")} /></label>
-            <label className="cpn-f"><span>Business</span><input value={q.business} onChange={set("business")} /></label>
+          {more || q.phone || q.business ? (
+            <div className="cpn-row">
+              <label className="cpn-f"><span>Phone</span><input type="tel" value={q.phone} onChange={set("phone")} /></label>
+              <label className="cpn-f"><span>Business</span><input value={q.business} onChange={set("business")} /></label>
+            </div>
+          ) : (
+            <button type="button" className="qb-link qb-more" onClick={() => setMore(true)}>+ Phone and business</button>
+          )}
+
+          <h3 className="qb-step">2. The day</h3>
+          <div className="cpn-row qb-day">
+            <label className="cpn-f"><span>What day? <small>leave it empty if there is no day yet</small></span>
+              <input type="date" value={dayIso} onChange={(e) => { setDayIso(e.target.value); setQ((x) => ({ ...x, when: dayWords(e.target.value) })); }} />
+            </label>
+            <label className="cpn-f"><span>They will read <small>change the words if you like</small></span>
+              <input value={q.when} onChange={set("when")} placeholder="Saturday, December 6" />
+            </label>
           </div>
-          <label className="cpn-f"><span>Shoot date or timing <small>shows on the quote</small></span><input value={q.when} onChange={set("when")} placeholder="Saturday, December 6 · early December · to be set together" /></label>
+          <label className="cpn-f"><span>About the day <small>they read this on the quote, your words</small></span><textarea rows={2} value={q.note} onChange={set("note")} /></label>
 
           {credits.length > 0 && (
             <p className="gcard-meta qb-credits">
@@ -250,25 +353,28 @@ export default function QuoteBuilder({ initial = [], settings: initialSettings, 
             </p>
           )}
 
-          <p className="gcard-meta qb-rate-line">Priced at <strong>{money(rate)} an hour</strong> for shooting and editing, plus flat extras. <button type="button" className="qb-link" onClick={() => setShowSettings(true)}>Change blocks & rate</button></p>
-
-          <div className="qb-opts">
-            {q.options.map((o, i) => (
-              <OptionCard key={i} o={o} i={i} rate={rate} blocks={settings.blocks} recommended={q.recommended === i}
+          <h3 className="qb-step">3. Tap what they get</h3>
+          <div className={"qb-opts" + (shown > 1 ? "" : " is-one")}>
+            {q.options.slice(0, shown).map((o, i) => (
+              <OptionCard key={i} o={o} i={i} rate={rate} blocks={settings.blocks} recommended={q.recommended === i} many={shown > 1}
                 onChange={(no) => setOption(i, no)}
                 onRecommend={() => setQ((x) => ({ ...x, recommended: i }))}
                 onCopyPrev={() => setOption(i, { ...o, lines: q.options[i - 1].lines.map((l) => ({ ...l })) })} />
             ))}
           </div>
+          {shown < 3 && (
+            <button type="button" className="achip qb-another" onClick={() => setShown((n) => n + 1)}>
+              + Give them {shown === 1 ? "a second choice" : "a third choice"}
+            </button>
+          )}
 
-          <label className="cpn-f"><span>A note for them <small>optional, shows above the options, your words</small></span><textarea rows={3} value={q.note} onChange={set("note")} /></label>
-
+          <h3 className="qb-step">4. Send it to their cart</h3>
           {err && <p className="cform-error">{err}</p>}
           <div className="gcard-actions">
-            <button type="submit" className="abtn" disabled={busy || !filled.length}>{busy ? "Making it…" : `Make the quote link${filled.length ? ` (${filled.map((o, k) => money(totals[q.options.indexOf(o)].total)).join(" / ")})` : ""}`}</button>
-            <button type="button" className="achip" onClick={() => { setOpen(false); setQ(blankQuote()); setErr(""); }}>Cancel</button>
+            <button type="submit" className="abtn" disabled={busy || !filled.length}>{busy ? "Making it…" : `Put it in their portal${filled.length ? ` (${filled.map((o, k) => money(totals[q.options.indexOf(o)].total)).join(" / ")})` : ""}`}</button>
+            <button type="button" className="achip" onClick={() => { setOpen(false); setQ(blankQuote()); setErr(""); setShown(1); setMore(false); setDayIso(""); }}>Cancel</button>
           </div>
-          <p className="gcard-meta">Good for {QUOTE_DAYS} days. They pick one, sign, and pay in full on the same page.</p>
+          <p className="gcard-meta">It shows at the top of their portal. They {shown > 1 ? "pick one, " : ""}sign and pay when they are ready. Good for {QUOTE_DAYS} days. Nothing gets emailed.</p>
         </form>
       )}
 
@@ -306,11 +412,11 @@ export default function QuoteBuilder({ initial = [], settings: initialSettings, 
         </ul>
       )}
 
-      <h2 className="cpn-h">Blocks & rate</h2>
+      <h2 className="cpn-h">Your prices</h2>
       {showSettings ? (
         <Settings settings={settings} onSaved={setSettings} />
       ) : (
-        <button type="button" className="achip" onClick={() => setShowSettings(true)}>Show your blocks & rate ({money(rate)}/hr · {settings.blocks.length} blocks)</button>
+        <button type="button" className="achip" onClick={() => setShowSettings(true)}>Show your prices ({settings.blocks.length})</button>
       )}
     </div>
   );

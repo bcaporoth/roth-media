@@ -1026,3 +1026,36 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .qbill-made { margin-top: 0.9rem; padding: 0.8rem 0.9rem; border-radius: 12px; border: 1px solid color-mix(in srgb, #3fb950 45%, transparent); background: color-mix(in srgb, #3fb950 10%, transparent); }
 .qbill-made p { margin: 0 0 0.5rem; }
 @media (max-width: 480px) { .qbill-taps { grid-template-columns: repeat(2, minmax(0, 1fr)); } .qbill-send { justify-self: stretch; } }
+
+/* 2026-12-04: quote form in four steps, price buttons in groups, and "Your
+   prices" as tap-to-change cards (Shop look). Brandon: "I still can't see the
+   text completely in here. I also don't see any buttons in this area." */
+.qb-step { margin: 0.9rem 0 0; font-family: var(--font-display, inherit); font-size: 1.05rem; font-weight: 700; }
+.qb-form > .qb-step:first-of-type { margin-top: 0.2rem; }
+.qb-more { justify-self: start; }
+.qb-opts.is-one { grid-template-columns: minmax(0, 1fr); }
+.qb-opts.is-one .qb-opt.is-rec { border-color: color-mix(in srgb, currentColor 18%, transparent); box-shadow: none; }
+.qp-group { display: grid; gap: 0.45rem; }
+.qp-group .qbill-taps { margin-top: 0; }
+.qp-title { margin: 0.35rem 0 0; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #f57920; }
+.qp-cart-title { padding-top: 0.7rem; border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+.qp-row { display: flex; align-items: center; gap: 0.5rem 0.9rem; flex-wrap: wrap; width: 100%; min-height: 52px; padding: 0.7rem 0.9rem; text-align: left; cursor: pointer; color: inherit; font: inherit; background: transparent; background-image: none; box-shadow: none; border: 1px solid color-mix(in srgb, currentColor 16%, transparent); border-radius: 12px; }
+.qp-row:hover { border-color: #f57920; }
+.qp-name { flex: 1 1 12rem; min-width: 0; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.qp-price-tag { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; color: #f57920; }
+.qp-price-tag.is-none { color: inherit; opacity: 0.6; font-weight: 500; }
+.qp-change { flex: none; padding: 0.3rem 0.85rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; color: #f57920; border: 1px solid color-mix(in srgb, #f57920 60%, transparent); }
+.qp-row:hover .qp-change { background: #f57920; color: #141210; }
+.qp-edit { display: grid; gap: 0.7rem; padding: 0.9rem; border: 1px solid #f57920; border-radius: 12px; }
+.qp-edit textarea { width: 100%; resize: vertical; }
+.qp-edit .cpn-inline { flex-wrap: wrap; }
+.qp-edit .cpn-num { flex: 0 0 110px; }
+.qp-unit { flex: 0 1 9rem; min-width: 5rem; }
+.qp-time { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
+.qp-time .gcard-meta { grid-column: 1 / -1; margin: 0; }
+.qp-remove { margin-left: auto; }
+@media (max-width: 560px) {
+  .qp-time { grid-template-columns: minmax(0, 1fr); }
+  .qp-name { flex-basis: 100%; }
+  .qp-change { margin-left: auto; }
+}

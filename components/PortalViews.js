@@ -488,12 +488,15 @@ function GiftCards({ gifts, name }) {
 // no price yet are for Brandon's own quotes, so they stay off this list.
 const MENU_SECTIONS = [
   { title: "Pick a project", pick: "session", ids: ["project-small", "project-big"] },
-  { title: "Add-ons", ids: ["reel", "shortfilm", "photoset", "drone", "homevideo", "coverage", "rush", "raw"], foot: "If what you add won't fit in your project's time, an extra hour is $125. That gets set in your quote." },
+  { title: "Add-ons", ids: ["coverage", "rush"], foot: "If what you add won't fit in your project's time, an extra hour is $125. That gets set in your quote." },
+  // 2026-12-04: real estate has its own short list of three: the drone, the
+  // inside of the house, or the whole house for a little less.
+  { title: "Real estate", ids: ["drone", "homevideo", "house-all"] },
   { title: "Ads, posting & website", ids: ["ads", "posting", "website"] },
 ];
 const MENU_HIDE = ["halfday", "fullday", "photos", "headshots", "lighting", "mics", "second", "highlight", "interview"];
 // What a line is called on the client's list (the quote builder keeps its own names).
-const MENU_NAME = { "project-small": "Small project", "project-big": "Big project", reel: "Extra reel", shortfilm: "Extra short film", photoset: "Photo set", coverage: "Extra hour on site" };
+const MENU_NAME = { "project-small": "Small project", "project-big": "Big project", reel: "Extra reel", shortfilm: "Extra short film", photoset: "Photo set", coverage: "Extra hour on site", homevideo: "Inside the house", "house-all": "The whole house" };
 const MENU_NOTE = { coverage: "One more hour of filming" };
 const MENU_UNIT = { job: "per project", each: "each" };
 const MENU_NO_UNIT = ["halfday", "fullday", "project-small", "project-big"]; // "Small project $450" needs no "per session" after it
