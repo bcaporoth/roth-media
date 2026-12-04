@@ -75,7 +75,9 @@ export default function GalleryEditPanel({ galleryId, onSaved, embedded = false 
             <>
               <form className="gedit-form" onSubmit={save} key={`${data.gallery.title}-${data.gallery.event_date}-${data.gallery.ownerEmail}`}>
                 <label>Gallery title<input name="title" defaultValue={data.gallery.title} required maxLength={120} /></label>
-                <label>Event date<input name="eventDate" type="date" defaultValue={data.gallery.event_date || ""} /></label>
+                {/* Event date removed 2026-12-04: one gallery holds many shoot days
+                    (each album has its own date), so one date here meant nothing.
+                    Saving leaves the stored date alone (eventDate is not sent). */}
                 <label>Owner email<input name="ownerEmail" type="email" defaultValue={data.gallery.ownerEmail} required /></label>
                 <label>Owner name<input name="ownerName" defaultValue={data.gallery.ownerName} maxLength={80} /></label>
                 <p className="gcard-meta gedit-hint">The owner sees this gallery when they log in. Changing the email moves it to that person (added to your roster if new) and emails them an invite with the share link and login setup.</p>

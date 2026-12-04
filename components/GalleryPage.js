@@ -1,7 +1,7 @@
 "use client";
 
 // Studio → /portal/admin/gallery/[id]: the gallery's own page. Header = cover,
-// click-to-rename title, date, who it belongs to, See it as the client / Copy link.
+// click-to-rename title, date, who it belongs to, View gallery / Copy link.
 // Guest Reel lives in the Details tab (2026-11-24, simpler page).
 // Below it the full manage toolset, opened on Photos & albums by default.
 
@@ -109,7 +109,7 @@ export default function GalleryPage({ gallery, tab = "photos" }) {  // old tab k
             {g.activity ? ` · opened ${g.activity.views}× · ${g.activity.saves} saved` : " · not opened yet"}
           </p>
           <div className="gcard-actions">
-            <Link className="achip" href={`/portal/gallery/${g.id}`}>See it as the client</Link>
+            <Link className="achip" href={`/portal/gallery/${g.id}`}>View gallery</Link>
             <button type="button" className={"achip" + (copied ? " is-done" : "")} onClick={copyLink}>{copied ? "Copied ✓" : "Copy link"}</button>
             {g.claimLink && <button type="button" className={"achip" + (claimCopied ? " is-done" : "")} onClick={copyClaim} title="A link that lets this client add their own email and take the gallery">{claimCopied ? "Copied ✓" : "Copy claim link"}</button>}
           </div>

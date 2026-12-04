@@ -5507,6 +5507,7 @@ a.svc-cta:hover {
 .gedit-form label { display: grid; gap: 0.25rem; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
 .gedit-form input { font: inherit; padding: 0.5rem 0.65rem; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink); }
 .gedit-form .gedit-hint, .gedit-form .abtn { grid-column: 1 / -1; }
+.gedit-form > label:first-child { grid-column: 1 / -1; } /* title gets the whole row now that Event date is gone (2026-12-04) */
 .gedit-add { display: grid; grid-template-columns: 1.3fr 1fr auto; gap: 0.5rem; align-items: center; }
 .gedit-add input { font: inherit; padding: 0.45rem 0.6rem; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink); min-width: 0; }
 .gedit-hint { margin: 0; }

@@ -37,7 +37,7 @@ async function api(payload) {
 const TABS = [
   { key: "photos", label: "Galleries" }, // Brandon named it (2026-12-04); was "Photos & Videos"
   { key: "send", label: "Send" },
-  { key: "look", label: "Design" }, // was "Look": read like "see what it looks like" (2026-12-04)
+  { key: "look", label: "Design gallery" }, // was "Look", then "Design" (2026-12-04, Brandon)
   { key: "details", label: "Details" },
 ];
 const ALIAS = { edit: "details", cover: "look", design: "look", premiere: "look", add: "photos", ready: "send", later: "send", delete: "details" };
@@ -446,7 +446,7 @@ export default function GalleryManage({ gallery, open, onChanged, askDelete, def
           "look",
           <>
             <section className="gmanage-sec"><h3>Cover</h3><CoverPicker galleryId={g.id} cover={g.cover_filename} embedded /></section>
-            <section className="gmanage-sec"><h3>Design</h3><AutoOpen><DesignPanel galleryId={g.id} design={g.design} shareToken={g.share_token} title={g.title} /></AutoOpen></section>
+            <section className="gmanage-sec"><h3>Design gallery</h3><AutoOpen><DesignPanel galleryId={g.id} design={g.design} shareToken={g.share_token} title={g.title} /></AutoOpen></section>
             <section className="gmanage-sec"><h3>Premiere</h3><AutoOpen><PremierePanel galleryId={g.id} /></AutoOpen></section>
           </>
         )}
