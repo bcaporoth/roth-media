@@ -15,7 +15,7 @@
 
 import { useEffect, useState } from "react";
 import TypedConfirm from "./TypedConfirm";
-import { splitAlbum, joinAlbum, cleanPart, albumLink, albumNameIdeas, folderNameIdeas, ALBUM_ICON, FOLDER_ICON } from "../lib/albums";
+import { splitAlbum, joinAlbum, cleanPart, albumLink, albumParam, albumNameIdeas, folderNameIdeas, ALBUM_ICON, FOLDER_ICON } from "../lib/albums";
 
 // Tap a name idea to fill the box (the box can still be edited).
 function NameIdeas({ ideas, onPick, disabled }) {
@@ -571,6 +571,12 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
                         <button type="button" className="achip" disabled={busy} onClick={() => selectFiles(dayFiles)}>
                           {dayAllOn ? "Unselect all" : "Select all"}
                         </button>
+                      )}
+                      {/* 2026-12-04: open this album the way the client sees it (new tab). */}
+                      {!isTop && !D.empty && (
+                        <a className="achip gph-see" href={`/portal/gallery/${gallery.id}?album=${albumParam(D.day)}`} target="_blank" rel="noopener" title="Opens this album the way your client sees it, in a new tab">
+                          👁 See it
+                        </a>
                       )}
                       {n > 0 && D.empty && D.folders.length === 0 && (
                         <button type="button" className="achip gph-here" disabled={busy} onClick={() => moveTo(D.day, TOP)}>

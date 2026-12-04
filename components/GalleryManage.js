@@ -36,7 +36,7 @@ async function api(payload) {
 const TABS = [
   { key: "photos", label: "Photos & Videos" },
   { key: "send", label: "Send" },
-  { key: "look", label: "Look" },
+  { key: "look", label: "Design" }, // was "Look": read like "see what it looks like" (2026-12-04)
   { key: "details", label: "Details" },
 ];
 const ALIAS = { edit: "details", cover: "look", design: "look", premiere: "look", add: "photos", ready: "send", later: "send", delete: "details" };
