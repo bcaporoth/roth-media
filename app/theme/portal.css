@@ -685,6 +685,10 @@ body:has(.pt-page, .sh-page) .cx-btn--light, .pt-gal .pgal-tool-btn.primary {
   background-image: linear-gradient(180deg, #ffffff 0%, var(--fg) 100%);
   box-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 -1px 0 rgba(0, 0, 0, 0.12) inset, 0 3px 8px rgba(0, 0, 0, 0.35), 0 16px 32px -14px rgba(0, 0, 0, 0.7);
 }
+/* 2026-12-04: a switched-off Download (nothing picked yet) kept the white
+   shine above, so it showed as a blank white pill with faint words. Off =
+   dark and quiet, like the other pills. */
+.pt-gal .pgal-tool-btn.primary:disabled { background-image: none; box-shadow: var(--soft-lift); }
 body:has(.pt-page, .sh-page) .cx-btn--ghost, .pt-gal .pgal-tool-btn:not(.primary) {
   background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0));
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
@@ -780,7 +784,7 @@ body:has(.pt-page, .sh-page) .cx-btn:active, .pt-gal .pgal-tool-btn:active, .pt-
    the button don't fit, so it keeps its own row there. While selecting, the
    bar has more buttons, so it drops back to its own row. */
 @media (min-width: 641px) {
-  .pt-gal:not(.is-selecting) .pgal-tabs:has(+ .pgal-toolbar) { padding-right: 11.5rem; }
+  .pt-gal:not(.is-selecting) .pgal-tabs:has(+ .pgal-toolbar) { padding-right: 17rem; } /* room for Download all + Select (2026-12-04) */
   .pt-gal:not(.is-selecting) .pgal-tabs + .pgal-toolbar { margin-top: calc(-1.4rem - 44px); margin-bottom: 1.4rem; }
 }
 
