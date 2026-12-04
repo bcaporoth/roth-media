@@ -21,7 +21,7 @@ async function post(path, payload) {
 }
 const dollars = (n) => "$" + Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 2 });
 
-export default function QuickBill({ client, noEmail = false }) {
+export default function QuickBill({ client, noEmail = false, onMade = null }) {
   const [menu, setMenu] = useState(null); // { rate, blocks } from the quote builder's price list
   const [picked, setPicked] = useState({}); // block id → how many
   const [busy, setBusy] = useState(false);
@@ -53,6 +53,8 @@ export default function QuickBill({ client, noEmail = false }) {
         note: what.length > 60 ? what : "",
       });
       setMade({ url: r.url, total, what });
+      // The page lists it right away under "Bills and quotes".
+      if (onMade) onMade({ id: r.id, url: r.url, total, what: what.slice(0, 60) });
       setPicked({});
     } catch (e) { setMsg(e.message); }
     finally { setBusy(false); }

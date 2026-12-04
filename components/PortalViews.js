@@ -229,82 +229,12 @@ function Ledger({ galleries, payments, total, money, dateFmt, hasHosted }) {
   );
 }
 
-// ── Client home: galleries as posters, then links + payments. ──
-export function PortalHome({
-  nav,
-  firstName,
-  hostedGalleries = [],
-  galleries = [],
-  payments = [],
-  total = 0,
-  money,
-  dateFmt,
-  brief = null, // null = not shown; false = none yet; object = saved
-  next = [],
-  clientName = "",
-  clientId = "",
-  days = null, // their shoot days (null = table not set up / not loaded)
-  place = "", // their newest address — new shoot days start there
-  waiting = [], // bills and quotes waiting on them → pay cards at the top
-  preview = null, // Brandon looking at this client's home: { id, name }
-}) {
-  const hasHosted = hostedGalleries.length > 0;
-  const hasLinks = galleries.length > 0;
-
-  // Order: what's next → shoot days & scripts → galleries → the rest.
-  // (The client calendar that sat here was removed 2026-11-30.)
-  return (
-    <PortalFrame nav={nav} className="pt-home">
-      <Reveal />
-      <PreviewBar preview={preview} />
-      <header className="cx-wrap pt-head">
-        <p className="cx-kick">Client Portal</p>
-        <h1 className="cx-h1">Hi, {firstName}.</h1>
-        <p className="cx-lede">
-          Your photos and films, ready when you are — view, share, and download
-          anytime.
-        </p>
-      </header>
-
-      <PayCards items={waiting} />
-      <NextStrip items={next} />
-      {days?.length > 0 && <DaysSection days={days} />}
-
-      {hasHosted && <GalleryShelf hostedGalleries={hostedGalleries} />}
-
-      {!hasHosted && !hasLinks && (
-        <div className="cx-wrap">
-          <p className="pt-empty">
-            Your first gallery is on its way — it&apos;ll appear right here the
-            moment it&apos;s ready.
-          </p>
-        </div>
-      )}
-
-      <NotesCard clientName={clientName} />
-
-      {brief !== null && (
-        <section className="cx-wrap cx-reveal" aria-label="Your shoot brief">
-          <div className="pt-brief-card">
-            <p className="cx-kick">Your shoot brief</p>
-            <p className="pt-note">
-              {brief
-                ? "The questions I plan your day from — locations, the one shot you can't miss, outfits. Change anything, any time."
-                : "Five minutes on the questions I plan your day from. Fill it in once; come back and change it any time."}
-            </p>
-            <Link href="/portal/brief" className="cx-btn cx-btn--light">{brief ? "Open my brief" : "Fill in my brief"} <Arrow /></Link>
-          </div>
-        </section>
-      )}
-
-      <Ledger galleries={galleries} payments={payments} total={total} money={money} dateFmt={dateFmt} hasHosted={hasHosted} />
-    </PortalFrame>
-  );
-}
-
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-// ── Business home: their content and their brand on one page. ──
+// ── The client home. Every client gets this one since 2026-12-04 (Brandon,
+// on Sara's old "Hi, Sara" home next to Nichol's: "update the other clients
+// so that everyone is very similar. I prefer seeing the buttons at the top").
+// It began as the business home, so the names below still say "business". ──
 // For clients with a brand palette (business clients). Two cards — the
 // brand palette and the shoot brief — sit above the content while either
 // still needs filling in, and drop below it once both are done, so the
@@ -336,6 +266,7 @@ export function PortalBusinessHome({
   tab = "gallery",
   formTodo = null, // { text, href }: a form they still have to fill in
   preview = null, // Brandon looking at this client's home: { id, name }
+  kick = "Your business portal", // wedding and portrait clients: "Client Portal"
 }) {
   const asQs = preview ? `&as=${preview.id}` : "";
   const hasHosted = hostedGalleries.length > 0;
@@ -374,7 +305,7 @@ export function PortalBusinessHome({
       <Reveal />
       <PreviewBar preview={preview} />
       <header className="cx-wrap pt-head">
-        <p className="cx-kick">Your business portal</p>
+        <p className="cx-kick">{kick}</p>
         <h1 className="cx-h1 cx-h1--long">{name}</h1>
       </header>
 
@@ -729,23 +660,6 @@ function NextStrip({ items }) {
           </li>
         ))}
       </ul>
-    </section>
-  );
-}
-
-// Chat with Brandon lives on its own page now (/portal/chat, 2026-11-18).
-// The wedding home keeps one short row that opens it. id="notes" stays so
-// links in older emails (/portal#notes) still land somewhere useful.
-function NotesCard() {
-  return (
-    <section id="notes" className="cx-wrap pt-notes" aria-labelledby="pt-notes-h">
-      <div className="pt-chatrow">
-        <div className="pt-biz-sechead">
-          <h2 id="pt-notes-h" className="cx-kick">Chat with Brandon</h2>
-          <p className="pt-note">Got a question, a date or an idea? Send Brandon a message. He answers in the same place.</p>
-        </div>
-        <Link className="cx-btn cx-btn--light pt-biz-btn" href="/portal/chat">Open chat <Arrow /></Link>
-      </div>
     </section>
   );
 }

@@ -23,8 +23,8 @@ const ICONS = {
   call: <path d="M6.5 3.5h3.4l1.4 4.4-2.2 1.5a11.5 11.5 0 0 0 5.5 5.5l1.5-2.2 4.4 1.4v3.4a2 2 0 0 1-2 2A15.5 15.5 0 0 1 4.5 5.5a2 2 0 0 1 2-2z" />,
   crew: <path d="M3.5 7a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" />,
 };
-const Ico = ({ name }) => (
-  <svg className="pnav-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+const Ico = ({ name, size = 22 }) => (
+  <svg className="pnav-ico" viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     {ICONS[name]}
   </svg>
 );
@@ -35,12 +35,19 @@ export default function PortalNav({ email, isAdmin = false, isStaff = false, act
   const home = (qs = "") => "/portal" + (asId ? `?as=${asId}${qs ? `&${qs}` : ""}` : qs ? `?${qs}` : "");
   const cls = (key) => (active === key ? "pnav-link is-active" : "pnav-link");
   const biz = brand && !isAdmin && !isStaff;
+  // A client (not Brandon, not crew). 2026-12-04, Brandon on the client's top
+  // menu: "I don't like it up here. I prefer they see what I see, or akin to
+  // it, but geared toward them." So a client's pages come out of the top bar
+  // and sit in a row under it, a small drawn symbol beside each name and an
+  // orange line under the open one, like his Command Center row. The top bar
+  // keeps the logo, Settings and Sign out. Phones keep the bar at the bottom.
+  const client = !isAdmin && !isStaff;
   // One list of tabs, shown twice: in the top bar (desktop) and, on a phone,
   // as an app-style bar along the bottom with icons (app/theme/portal.css).
   const tabs = [
     isStaff
       ? { key: "crew", href: "/portal/crew", full: "My projects", short: "Projects", icon: "crew" }
-      : { key: "galleries", href: isAdmin ? "/portal?galleries=1" : home(), full: biz ? "Home" : "Galleries", short: biz ? "Home" : "Galleries", icon: biz ? "home" : "photos" },
+      : { key: "galleries", href: isAdmin ? "/portal?galleries=1" : home(), full: client ? "Home" : "Galleries", short: client ? "Home" : "Galleries", icon: client ? "home" : "photos" },
     // "Your brand" left the client menu 2026-11-24 (Brandon: the brand palette
     // isn't needed right now). /portal/brand still works by link.
     biz && { key: "days", href: home("tab=shoots"), full: "Projects", short: "Projects", icon: "days", title: "Your projects and the scripts we film from" },
@@ -66,7 +73,7 @@ export default function PortalNav({ email, isAdmin = false, isStaff = false, act
         <span className="brand-chip"><BrandMark /></span>
       </Link>
       <ul className="nav-links" role="list">
-        {tabs.map((t) => (
+        {!client && tabs.map((t) => (
           <li key={t.key} className="pnav-tab">
             <Link className={cls(t.key)} href={t.href} title={t.title} aria-current={active === t.key ? "page" : undefined}>
               {t.full}
@@ -93,6 +100,16 @@ export default function PortalNav({ email, isAdmin = false, isStaff = false, act
         </li>
       </ul>
     </nav>
+    {client && (
+      <nav className="pnav-row" aria-label="Your pages">
+        {tabs.map((t) => (
+          <Link key={t.key} className={"pnav-rt" + (active === t.key ? " is-active" : "")} href={t.href} title={t.title} aria-current={active === t.key ? "page" : undefined}>
+            <Ico name={t.icon} size={18} />
+            <span>{t.full}</span>
+          </Link>
+        ))}
+      </nav>
+    )}
     <nav className="pnav-bottom" aria-label="Pages">
       {/* Studio stays off the phone bar: Brandon has the floating "← Studio" pill (2026-11-09). */}
       {tabs.filter((t) => t.key !== "admin").map((t) => (

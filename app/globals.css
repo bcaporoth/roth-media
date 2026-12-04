@@ -7840,6 +7840,7 @@ body:has(.admin-shell) .portal-appbar .brand-chip { background: transparent; pad
 /* Phone bottom tab bar (components/PortalNav.js): only inside the client
    portal (.pt-root) on a phone — app/theme/portal.css shows it there. */
 .pnav-bottom { display: none; }
+.pnav-row { display: none; } /* the client menu row: styled in app/theme/portal.css, inside .pt-root only */
 
 /* ════ 3D pills on every signed-in page + Studio (2026-11-09) ════
    Same raised look as the gallery pills: a hairline highlight on top, a

@@ -15,7 +15,7 @@
 /* ── 1. Signed-in app bar (PortalNav inside .pt-root) ── */
 .pt-root nav.portal-appbar {
   position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-  height: var(--nav-h); padding: 0 var(--gut); gap: 0.8rem;
+  height: var(--bar-h, var(--nav-h)); padding: 0 var(--gut); gap: 0.8rem;
   display: flex; align-items: center; justify-content: space-between;
   background: #0b0a09; color: var(--fg); border-bottom: 1px solid var(--line);
   font-family: var(--font-body), "Manrope", sans-serif; line-height: 1.6;
@@ -1154,3 +1154,38 @@ body:has(.pt-home) .pt-home .cx-btn--light:hover { background: #f57920; color: #
 /* "See what she sees": Brandon's strip on a client's home (2026-12-04). */
 .pt-preview { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1.2rem; margin: 1rem 0 0; padding: 0.75rem 1rem; border-radius: 12px; border: 1px dashed #f57920; background: rgba(245,121,32,0.1); font-size: 0.94rem; line-height: 1.4; }
 .pt-page .pt-preview a { color: #f57920; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; }
+
+/* ── Client menu row (2026-12-04) ──
+   A client's pages (Home, Projects, Shop, Book a call, Chat) sit in a row
+   under the top bar: a small drawn symbol, the name, and an orange line
+   under the open one, the same idea as the Command Center row. The top bar
+   keeps the logo, Settings and Sign out. --bar-h is the top bar alone;
+   --nav-h grows by the row, so every page below still clears the header.
+   Phones keep the bar along the bottom (.pnav-bottom) and hide this row. */
+.pt-root .pnav-row { display: none; }
+@media (min-width: 641px) {
+  /* On the body, not .pt-root: the gallery page keeps its menu and its photos in two separate .pt-root boxes. */
+  body:has(.pt-root .pnav-row) { --prow-h: 48px; --bar-h: 56px; --nav-h: calc(var(--bar-h) + var(--prow-h)); }
+  .pt-root:has(.pnav-row) nav.portal-appbar { border-bottom-color: transparent; }
+  .pt-root .pnav-row {
+    position: fixed; top: var(--bar-h); left: 0; right: 0; z-index: 99; height: var(--prow-h);
+    display: flex; align-items: stretch; gap: 0.25rem; padding: 0 calc(var(--gut) - 0.8rem);
+    background-color: #0b0a09; border-bottom: 1px solid var(--line);
+    overflow-x: auto; scrollbar-width: none;
+    font-family: var(--font-body), "Manrope", sans-serif; line-height: 1.2;
+  }
+  .pt-root .pnav-row::-webkit-scrollbar { display: none; }
+  .pt-root .pnav-rt {
+    flex: none; display: inline-flex; align-items: center; gap: 0.45rem; padding: 0 0.8rem;
+    font-size: 0.86rem; font-weight: 500; letter-spacing: 0.01em; white-space: nowrap; text-decoration: none;
+    color: var(--dim); border-bottom: 2px solid transparent; transition: color 0.2s, border-color 0.2s;
+  }
+  .pt-root .pnav-rt .pnav-ico { flex: none; opacity: 0.85; }
+  .pt-root .pnav-rt:hover { color: var(--fg); }
+  .pt-root .pnav-rt.is-active { color: var(--fg); font-weight: 600; border-bottom-color: #f57920; }
+  .pt-root .pnav-rt.is-active .pnav-ico { opacity: 1; color: #f57920; }
+  .pt-root .pnav-rt:focus-visible { outline: 2px solid #f57920; outline-offset: -3px; border-radius: 6px; }
+}
+@media (min-width: 800px) {
+  body:has(.pt-root .pnav-row) { --bar-h: 72px; --prow-h: 50px; }
+}

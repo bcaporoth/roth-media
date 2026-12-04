@@ -2,7 +2,7 @@ import PortalLogin from "../../components/PortalLogin";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import PortalNav from "../../components/PortalNav";
-import { PortalLobby, PortalNotice, PortalHome, PortalBusinessHome } from "../../components/PortalViews";
+import { PortalLobby, PortalNotice, PortalBusinessHome } from "../../components/PortalViews";
 import { createSupabaseServer, portalConfigured } from "../../lib/supabase";
 import { ADMIN_EMAIL } from "../../lib/supabase-admin";
 import { r2Configured, signedUrl, photoKey } from "../../lib/r2";
@@ -294,7 +294,6 @@ export default async function PortalPage({ searchParams }) {
     else if (missing.length) formTodo = { who: "you", text: `Fill in your ${TYPE_LABEL[missing[0]].toLowerCase()} details${missing.length > 1 ? ` (${missing.length} left)` : ""}`, href: `/portal/brief?type=${missing[0]}` };
     // A business client finds this in their Forms tab (with a number on the
     // tab) so the top of their home stays for paying and their galleries.
-    if (formTodo && !palette) todo.push(formTodo);
   }
 
   // Business client (Brandon has opened a brand palette for them): their
@@ -365,13 +364,12 @@ export default async function PortalPage({ searchParams }) {
     );
   }
 
-  // Bills and quotes waiting on them (2026-12-04, Quick bill): the business
-  // home has its Agreements tab; everyone else gets them at the top of home.
-  const waiting = adminConfigured && !isAdmin
-    ? (await loadPortalAgreements(supabaseAdmin(), user.email).catch(() => [])).filter((x) => x.state === "todo" && x.href)
-    : [];
+  // Everyone else (weddings, portraits, a brand-new sign-up) gets the same
+  // home: Pay cards, then the buttons across the top (2026-12-04, Brandon:
+  // "update the other clients so that everyone is very similar").
+  const agreements = adminConfigured && !isAdmin ? await loadPortalAgreements(supabaseAdmin(), user.email).catch(() => []) : [];
 
-  // Their shoot days (the scripts) — shown on the calendar and as their own list.
+  // Their shoot days (the scripts): the Projects button shows once there is one.
   const personalDays = adminConfigured && !isAdmin ? await listDays(supabaseAdmin(), client.id, { forClient: true }).catch(() => null) : null;
 
   // No name yet (a brand-new sign-up) → "Hi, there." — never "Hi, There."
@@ -379,23 +377,26 @@ export default async function PortalPage({ searchParams }) {
   const firstName = first ? first.charAt(0).toUpperCase() + first.slice(1) : "there";
 
   return (
-    <PortalHome
-      nav={<PortalNav email={user.email} isAdmin={isAdmin} active="galleries" extra={projectLinks} asId={asId} />}
+    <PortalBusinessHome
+      nav={<PortalNav email={user.email} isAdmin={isAdmin && !asId} active="galleries" extra={projectLinks} asId={asId} />}
       preview={preview}
-      firstName={firstName}
+      kick="Client Portal"
+      name={`Hi, ${firstName}.`}
       hostedGalleries={hostedGalleries || []}
       galleries={galleries}
       payments={payments}
       total={total}
       money={money}
       dateFmt={dateFmt}
-      brief={brief}
-      next={todo}
+      brief={brief || false}
+      days={personalDays || []}
+      agreements={agreements}
+      formTodo={formTodo}
+      tab={typeof sp?.tab === "string" ? sp.tab : "gallery"}
+      next={keepAs(todo)}
       clientName={client.name || ""}
       clientId={client.id}
-      days={personalDays}
       place={place}
-      waiting={waiting}
     />
   );
 }

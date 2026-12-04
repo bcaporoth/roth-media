@@ -11,6 +11,7 @@ import BalanceList from "./BalanceList";
 import NotesThread from "./NotesThread";
 import ReviewButton from "./ReviewButton";
 import ClientLogin from "./ClientLogin";
+import SendPortal from "./SendPortal";
 import { openContact } from "./ContactLinks";
 import { dueFor, STEPS, rebookText } from "../lib/after-delivery";
 import { referralText } from "../lib/referral-rules";
@@ -150,11 +151,18 @@ export default function ClientProfile({ initial, emailReady }) {
 
   const earlyCall = Boolean(inquiry) && ["new", "intake_sent", "intake"].includes(d.stage);
   const canBook = !isNoEmail(c.email);
-  const signs = d.agreements || [];
+  // 2026-12-04, Brandon on Quotes & payments: "I must be able to also see the
+  // current quotes that she has inside of this page, not inside of the forms
+  // page. The forms page is purely for agreements." A plain bill (Quick bill,
+  // nothing to sign) is money, so it is listed on Quotes & payments; Forms
+  // keeps only what gets signed. Both still count toward what is waiting.
+  const allSent = d.agreements || [];
+  const signs = allSent.filter((a) => !a.bill);
+  const bills = allSent.filter((a) => a.bill);
   // The three big tiles: where each one stands, in a few words.
   // Bills and agreements not paid yet, plus what is still owed on a booking
   // paid through the site (a wedding's second half).
-  const waitingCents = signs.reduce((n, a) => n + (a.owed || 0), 0) + bookings.reduce((n, b) => n + (b.owedCents || 0), 0);
+  const waitingCents = allSent.reduce((n, a) => n + (a.owed || 0), 0) + bookings.reduce((n, b) => n + (b.owedCents || 0), 0);
   const unsentGals = d.galleries.filter((g) => !g.shared && !g.ready_sent_at).length;
   const nDays = projCount ?? (d.days || []).length;
   const coreTabs = [
@@ -188,6 +196,7 @@ export default function ClientProfile({ initial, emailReady }) {
               notes and settings"); a call that is already booked still shows here. */}
           <div className="gcard-meta cprof-call">
             <a className="achip achip-primary" href={`/portal?as=${c.id}`}>See what {c.name.split(" ")[0] || "they"} sees</a>
+            <SendPortal key={c.email} client={c} />
             {bookedCall && <span><strong>{callLabel(bookedCall)}</strong></span>}
           </div>
         </div>
@@ -387,20 +396,40 @@ export default function ClientProfile({ initial, emailReady }) {
             </section>
           )}
 
-          <QuickBill client={c} noEmail={isNoEmail(c.email)} />
+          {/* What they have right now: every bill and quote, first on the tab. */}
           <section className="cprof-card cprof-mtab" id="quotes">
-            <div className="cprof-cardhead"><h2>Quotes{quotes.length > 0 && <em className="cprof-count">{quotes.length}</em>}</h2>
+            <div className="cprof-cardhead"><h2>Bills and quotes{bills.length + quotes.length > 0 && <em className="cprof-count">{bills.length + quotes.length}</em>}</h2>
               <a className="achip" href={quoteHref}>+ Build a quote</a>
             </div>
-            {quotes.length === 0 && <p className="gcard-meta">No quotes sent yet.</p>}
-            {quotes.map((q) => (
-              <p key={q.id} className="gcard-meta cprof-quote">
-                <span className={"itag " + (q.status === "paid" ? "itag-booked" : q.status === "signed" ? "itag-contacted" : "")}>{quoteState(q)}</span>{" "}
-                {q.summary} · {fmt(q.created_at)}{" "}
-                {q.token && <a href={"/q/" + q.token} target="_blank" rel="noreferrer">Open their page</a>}
-              </p>
-            ))}
+            {bills.length + quotes.length === 0 && <p className="gcard-meta">Nothing sent yet. Tap a price under Quick bill, or build a quote.</p>}
+            {bills.length + quotes.length > 0 && (
+              <ul className="cprof-list cprof-signs cprof-sent">
+                {bills.map((a) => (
+                  <li key={a.id}>
+                    <span className={"itag " + (a.tone === "done" ? "itag-booked" : a.tone === "part" ? "itag-contacted" : "")}>{a.status}</span>{" "}
+                    <strong>{a.what || "Bill"}</strong> <span className="gcard-meta">· {a.detail}</span>{" "}
+                    <a href={a.href} target="_blank" rel="noreferrer">Open</a>
+                    {!a.paid && <button type="button" className="cprof-signdel" onClick={() => deleteAgreement(a)} aria-label={`Delete the bill for ${a.what || a.title}`}>Delete</button>}
+                  </li>
+                ))}
+                {quotes.map((q) => (
+                  <li key={q.id}>
+                    <span className={"itag " + (q.status === "paid" ? "itag-booked" : q.status === "signed" ? "itag-contacted" : "")}>{quoteState(q)}</span>{" "}
+                    <strong>Quote</strong> <span className="gcard-meta">· {q.summary} · sent {fmt(q.created_at)}</span>{" "}
+                    {q.token && <a href={"/q/" + q.token} target="_blank" rel="noreferrer">Open</a>}
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
+          <QuickBill
+            client={c}
+            noEmail={isNoEmail(c.email)}
+            onMade={(b) => setD((x) => ({
+              ...x,
+              agreements: [{ id: b.id, bill: true, what: b.what, title: b.what, status: "Waiting on payment", tone: "", detail: `${usd(Math.round(b.total * 100))} · sent just now`, href: b.url, paid: false, signed: false, owed: Math.round(b.total * 100) }, ...(x.agreements || [])],
+            }))}
+          />
           <section className="cprof-card cprof-deliv cprof-mtab" id="money">
             <div className="cprof-cardhead"><h2>Payments{bookings.length + d.payments.length > 0 && <em className="cprof-count">{bookings.length + d.payments.length}</em>}</h2>
               {owedCents > 0 && <span className="gcard-meta">{usd(owedCents)} still due</span>}

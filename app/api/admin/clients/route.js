@@ -8,6 +8,7 @@ import { CALL, DISCOVERY, INTAKE, TYPE_LABEL, typeOf } from "../../../../lib/int
 import { isNoEmail, standInEmail } from "../../../../lib/no-email";
 import { findAuthUser, accountView } from "../../../../lib/auth-users";
 import { sendSetupCode } from "../../../../lib/setup-code";
+import { portalLink, inviteWords, INVITE_DAYS } from "../../../../lib/portal-invite";
 import { cleanAddressBook, addressKey, clientAddresses } from "../../../../lib/client-addresses";
 
 export const dynamic = "force-dynamic";
@@ -241,6 +242,38 @@ export async function POST(request) {
       return NextResponse.json({ ...r, account: accountView(u) });
     } catch (err) {
       return bad(err.message, 502);
+    }
+  }
+
+  // "Send them their page" on a client's page (lib/portal-invite.js).
+  //   portal-link  { clientId }  → the link and the words, for Copy / Text it
+  //   portal-email { clientId }  → the same words, emailed when Brandon taps Email it
+  if (body.action === "portal-link" || body.action === "portal-email") {
+    const { data: c } = await db.from("clients").select("id, name, email").eq("id", String(body.clientId || "")).maybeSingle();
+    if (!c) return bad("Client not found", 404);
+    const email = cleanEmail(c.email);
+    if (!EMAIL_RE.test(email) || isNoEmail(email)) return bad("Add their email first. Their page opens with their email.");
+    if (body.action === "portal-email" && !resendConfigured) return bad("Email isn't set up here. Use Copy it or Text it.", 503);
+    try {
+      const link = await portalLink(db, email);
+      const words = inviteWords({ name: c.name, email, url: link.url, kind: link.kind });
+      const note = link.kind === "invite"
+        ? `This link lets them choose a password, then opens their page. It works for ${INVITE_DAYS} days.`
+        : "They already have a password, so this link takes them to sign in.";
+      if (body.action === "portal-email") {
+        const lead = words.replace(` ${link.url}`, "");
+        await sendEmail({
+          to: email, cc: [ADMIN_EMAIL],
+          subject: "Your Roth Media page",
+          text: `${lead}\n${link.url}\n\n— Brandon`,
+          html: wrapHtml({ body: lead, cta: { lead: "", label: link.kind === "invite" ? "Choose a password" : "Open my page", href: link.url }, signoff: "— Brandon" }),
+        });
+        return NextResponse.json({ ok: true, sent: email, ...link, words, note });
+      }
+      const u = await findAuthUser(db, email).catch(() => null);
+      return NextResponse.json({ ok: true, ...link, words, note, account: accountView(u) });
+    } catch (err) {
+      return bad(err.message || "Could not make the link", 502);
     }
   }
 
