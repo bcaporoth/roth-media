@@ -925,3 +925,10 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .gph-date { margin-left: 0.4rem; padding: 0.15rem 0.6rem; min-height: 32px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink-soft); font: inherit; font-size: 0.82rem; font-weight: 500; cursor: pointer; vertical-align: middle; }
 .gph-date:hover { color: var(--ink, inherit); border-color: currentColor; }
 .gph-date-input { margin-left: 0.4rem; min-height: 36px; padding: 0 0.6rem; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: inherit; font: inherit; font-size: 0.9rem; color-scheme: dark; vertical-align: middle; }
+/* The manage tabs sit inside the gallery's top box (2026-12-04). */
+.gpage-tabs { grid-column: 1 / -1; padding-top: 0.85rem; border-top: 1px solid var(--line); }
+.gpage-tabs:empty { display: none; }
+@media (max-width: 480px) {
+  .gpage-tabs .gmanage-tabs { display: grid; grid-template-columns: 1fr 1fr; }
+  .gpage-tabs .gmanage-tabs .achip { justify-content: center; }
+}

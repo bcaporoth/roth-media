@@ -116,10 +116,12 @@ export default function GalleryPage({ gallery, tab = "photos" }) {  // old tab k
           {g.claimLink && <p className="gpage-claimhint">No email on this client yet. <strong>Copy claim link</strong> gives you a link to text them: they add their own email and the gallery becomes theirs. Send it only to the client. It works one time.</p>}
           {msg && <p className="cform-error" role="status">{msg}</p>}
         </div>
+        {/* The manage tabs live here, inside the top box (2026-12-04). */}
+        <div className="gpage-tabs" id={`gpage-tabs-${g.id}`} />
       </header>
 
       <section className="gpage-manage">
-        <GalleryManage gallery={g} open defaultTab={tab} onChanged={() => router.refresh()} />
+        <GalleryManage gallery={g} open defaultTab={tab} tabsSlot={`gpage-tabs-${g.id}`} onChanged={() => router.refresh()} />
       </section>
     </>
   );

@@ -7,7 +7,8 @@
 // move them between albums or remove them), It's ready (send now), Send it
 // later (same email at a time Brandon picks), delete the gallery.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import AdminUploader from "./AdminUploader";
 import CoverPicker from "./CoverPicker";
 import GalleryEditPanel from "./GalleryEditPanel";
@@ -332,7 +333,16 @@ function GalleryDelete({ gallery, onDeleted }) {
   );
 }
 
-export default function GalleryManage({ gallery, open, onChanged, askDelete, defaultTab = "photos" }) {
+// The gallery page puts the tab row inside its top box (2026-12-04,
+// Brandon: "this should be in the box above it"): it passes the id of an
+// empty spot there and the tabs are drawn into it.
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+export default function GalleryManage({ gallery, open, onChanged, askDelete, defaultTab = "photos", tabsSlot = null }) {
+  const [slot, setSlot] = useState(null);
+  useIsoLayoutEffect(() => {
+    if (tabsSlot) setSlot(document.getElementById(tabsSlot));
+  }, [tabsSlot]);
   const [tab, setTab] = useState(() => norm(defaultTab));
   // Tabs stay mounted once visited (just hidden), so switching tabs or
   // closing the drawer never interrupts an upload in progress.
@@ -365,9 +375,8 @@ export default function GalleryManage({ gallery, open, onChanged, askDelete, def
       </div>
     ) : null;
 
-  return (
-    <div className="gmanage" hidden={!open} id={`gmanage-${g.id}`}>
-      <div className="gmanage-tabs" role="tablist" aria-label={`Manage ${g.title}`}>
+  const tabRow = (
+    <div className="gmanage-tabs" role="tablist" aria-label={`Manage ${g.title}`}>
         {TABS.map((t) => (
           <button
             key={t.key}
@@ -382,7 +391,12 @@ export default function GalleryManage({ gallery, open, onChanged, askDelete, def
             {t.label}
           </button>
         ))}
-      </div>
+    </div>
+  );
+
+  return (
+    <div className="gmanage" hidden={!open} id={`gmanage-${g.id}`}>
+      {tabsSlot ? (slot ? createPortal(tabRow, slot) : null) : tabRow}
       <div className="gmanage-body">
         {pane(
           "photos",
