@@ -1189,3 +1189,13 @@ body:has(.pt-home) .pt-home .cx-btn--light:hover { background: #f57920; color: #
 @media (min-width: 800px) {
   body:has(.pt-root .pnav-row) { --bar-h: 72px; --prow-h: 50px; }
 }
+
+/* Home: "+ Add your phone number" under their name, only while none is on
+   file (2026-12-04). Same orange underlined words as Brandon's own
+   "+ Add their number" on the client page. */
+.pt-home .pt-head .pt-addphone { margin: 0.7rem 0 0; font-size: 0.98rem; line-height: 1.4; }
+.pt-home .pt-head .pt-addphone a, .pt-home .pt-head .pt-addphone span {
+  display: inline-flex; align-items: center; min-height: 44px; color: #f57920;
+  text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px;
+}
+.pt-home .pt-head .pt-addphone a:hover { color: #ffa25c; }

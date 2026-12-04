@@ -267,6 +267,7 @@ export function PortalBusinessHome({
   formTodo = null, // { text, href }: a form they still have to fill in
   preview = null, // Brandon looking at this client's home: { id, name }
   kick = "Your business portal", // wedding and portrait clients: "Client Portal"
+  needPhone = false, // no phone on file: a small "+ Add your phone number" line under their name
 }) {
   const asQs = preview ? `&as=${preview.id}` : "";
   const hasHosted = hostedGalleries.length > 0;
@@ -307,6 +308,14 @@ export function PortalBusinessHome({
       <header className="cx-wrap pt-head">
         <p className="cx-kick">{kick}</p>
         <h1 className="cx-h1 cx-h1--long">{name}</h1>
+        {/* Brandon's client page has "+ Add their number"; this is the client's
+            side of it. It opens Settings at the Phone box. While Brandon is
+            only looking (preview) it is plain words, not a link. */}
+        {needPhone && (
+          <p className="pt-addphone">
+            {preview ? <span>+ Add your phone number</span> : <a href="/portal/account#st-phone">+ Add your phone number</a>}
+          </p>
+        )}
       </header>
 
       {/* On the home (Galleries) only: the other tabs list them in their own place. */}

@@ -73,6 +73,17 @@ async function getClientData(asId = "") {
 
   if (!client) return { user, client: null };
 
+  // No phone on file → the home shows "+ Add your phone number" under their
+  // name (2026-12-04, Brandon pointing at his own "+ Add their number":
+  // "make sure on the client side this is there so they can also fill it out
+  // if necessary"). The box itself is Settings → Your details.
+  if (adminConfigured) {
+    try {
+      const { data: ph, error: phErr } = await supabaseAdmin().from("clients").select("phone").eq("id", client.id).maybeSingle();
+      if (!phErr) client.needPhone = !String(ph?.phone || "").trim();
+    } catch {}
+  }
+
   // A brand palette makes them a business client: they get the business
   // home. Quietly absent until supabase/brand.sql has run.
   const isAdmin = user.email?.toLowerCase() === ADMIN_EMAIL;
@@ -339,6 +350,7 @@ export default async function PortalPage({ searchParams }) {
       <PortalBusinessHome
         nav={<PortalNav email={user.email} active={["menu", "plans"].includes(sp?.tab) ? "shop" : sp?.tab === "shoots" ? "days" : "galleries"} brand extra={projectLinks} asId={asId} />}
         preview={preview}
+        needPhone={Boolean(client.needPhone)}
         name={palette.data?.business?.name || client.name}
         hostedGalleries={hostedGalleries || []}
         galleries={galleries}
@@ -380,6 +392,7 @@ export default async function PortalPage({ searchParams }) {
     <PortalBusinessHome
       nav={<PortalNav email={user.email} isAdmin={isAdmin && !asId} active="galleries" extra={projectLinks} asId={asId} />}
       preview={preview}
+      needPhone={Boolean(client.needPhone)}
       kick="Client Portal"
       name={`Hi, ${firstName}.`}
       hostedGalleries={hostedGalleries || []}
