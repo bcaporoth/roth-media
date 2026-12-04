@@ -283,8 +283,23 @@ export default function ClientProfile({ initial, emailReady }) {
             {d.galleries.length === 0 ? <p className="gcard-meta">None yet.</p> : (
               <ul className="cprof-list cprof-gals">{d.galleries.map((g) => (
                 <li key={g.id + (g.shared ? "-s" : "")} className="cprof-gal">
-                  <div className="cprof-galrow"><strong>{g.title}</strong> <span className="gcard-meta">· {g.media_count || 0} items{g.event_date ? ` · ${fmt(g.event_date)}` : ""}{g.shared ? " · shared with them" : ""}</span>
-                    <span className="gcard-actions"><button type="button" className="achip" onClick={() => copy(`https://rothmediaco.com/g/${g.share_token}`, "Share link")}>Copy link</button><a className="achip" href={`/portal/gallery/${g.id}`}>Open</a><a className="achip" href={`/portal/admin/gallery/${g.id}`}>Edit →</a></span></div>
+                  {/* 2026-12-04, Brandon: "I should be able to click this entire
+                      button and be taken to the gallery and to be able to see
+                      the gallery's picture". The link stretches over the whole
+                      row; Copy link, Email it and Edit sit on top of it. Email
+                      it opens the gallery's Send tab ("there should be an
+                      email button that takes you to the send an email page"). */}
+                  <div className="cprof-galrow">
+                    <span className="cprof-galpic" aria-hidden="true">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      {g.coverUrl ? <img src={g.coverUrl} alt="" /> : <span>{String(g.title || "?").trim().charAt(0).toUpperCase()}</span>}
+                    </span>
+                    <span className="cprof-galtext">
+                      <a className="cprof-gallink" href={`/portal/gallery/${g.id}`}>{g.title}</a>
+                      <span className="gcard-meta">{g.media_count || 0} items{g.event_date ? ` · ${fmt(g.event_date)}` : ""}{g.shared ? " · shared with them" : ""}</span>
+                    </span>
+                    <span className="gcard-actions"><button type="button" className="achip" onClick={() => copy(`https://rothmediaco.com/g/${g.share_token}`, "Share link")}>Copy link</button><a className="achip" href={`/portal/admin/gallery/${g.id}?tab=send`}>Email it</a><a className="achip" href={`/portal/admin/gallery/${g.id}`}>Edit</a></span>
+                  </div>
                   {!g.shared && <AfterDelivery gallery={g} client={c} type={type} say={say} fail={fail} />}
                 </li>
               ))}</ul>
@@ -505,7 +520,7 @@ function AfterDelivery({ gallery: g, client: c, type, say, fail }) {
       {!noEmail && <a className="achip" href={`mailto:${c.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`}>Email it</a>}
     </>
   );
-  if (!g.ready_sent_at) return <p className="cprof-chain gcard-meta">Not sent to them yet — Galleries → Manage → It's ready.</p>;
+  if (!g.ready_sent_at) return <p className="cprof-chain gcard-meta">Not sent to them yet. Tap Email it when it is ready.</p>;
   return (
     <div className="cprof-chain">
       <ol className="cprof-chainsteps">
