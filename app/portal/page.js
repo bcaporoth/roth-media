@@ -266,11 +266,15 @@ export default async function PortalPage({ searchParams }) {
 
   // What's next — the strip at the top of either home.
   const todo = [];
+  let formTodo = null;
   if (adminConfigured && !isAdmin) {
     const unread = await unreadFor(supabaseAdmin(), client.id, "client").catch(() => 0);
     if (unread) todo.push({ who: "brandon", text: `${unread} new message${unread === 1 ? "" : "s"} from Brandon`, href: "/portal/chat" });
-    if (!welcome && brief === false && !known) todo.push({ who: "you", text: "Start here: tell me about you and what you're after (about 3 minutes)", href: "/portal/brief" });
-    else if (missing.length) todo.push({ who: "you", text: `Fill in your ${TYPE_LABEL[missing[0]].toLowerCase()} details${missing.length > 1 ? ` (${missing.length} left)` : ""}`, href: `/portal/brief?type=${missing[0]}` });
+    if (!welcome && brief === false && !known) formTodo = { who: "you", text: "Start here: tell me about you and what you're after (about 3 minutes)", href: "/portal/brief" };
+    else if (missing.length) formTodo = { who: "you", text: `Fill in your ${TYPE_LABEL[missing[0]].toLowerCase()} details${missing.length > 1 ? ` (${missing.length} left)` : ""}`, href: `/portal/brief?type=${missing[0]}` };
+    // A business client finds this in their Forms tab (with a number on the
+    // tab) so the top of their home stays for paying and their galleries.
+    if (formTodo && !palette) todo.push(formTodo);
   }
 
   // Business client (Brandon has opened a brand palette for them): their
@@ -302,15 +306,15 @@ export default async function PortalPage({ searchParams }) {
     if (gifts && !gifts.used) todo.unshift({ who: "you", text: `You have a $${gifts.amount} gift card, and one to give a friend`, href: "/portal?tab=gifts#gifts" });
     // Agreements tab: what they need to sign, and what they already signed.
     const agreements = adminConfigured && !isAdmin ? await loadPortalAgreements(supabaseAdmin(), user.email).catch(() => []) : [];
-    const toSign = agreements.filter((x) => x.state === "todo").length;
-    if (toSign) todo.unshift({ who: "you", text: toSign === 1 ? `1 thing to sign: ${agreements.find((x) => x.state === "todo").title}` : `${toSign} things waiting for you to sign or pay`, href: "/portal?tab=agreements" });
+    // Anything waiting to be signed or paid is a Pay card at the top of the
+    // home now (PortalViews PayCards), not a line in this strip.
     // The brand page is in the menu; the home no longer nags about it (2026-11-24).
     const todayStr = new Date().toISOString().slice(0, 10);
     const upcoming = (days || []).filter((d) => d.date && d.date >= todayStr).sort((a, c) => a.date.localeCompare(c.date))[0];
     // Plan Your Shoot (lib/scripts.js SHOOT_PLAN): the first thing on a new
     // business project. Sits right under anything waiting to be signed or paid.
     const toPlan = (days || []).filter((d) => d.needs_plan && (!d.date || d.date >= todayStr)).sort((a, c) => (a.date || "9999").localeCompare(c.date || "9999"))[0];
-    if (toPlan) todo.splice(toSign ? 1 : 0, 0, { who: "you", text: `Plan your shoot: a few questions about ${toPlan.title}`, href: `/portal/days/${toPlan.id}#plan` });
+    if (toPlan) todo.splice(0, 0, { who: "you", text: `Plan your shoot: a few questions about ${toPlan.title}`, href: `/portal/days/${toPlan.id}#plan` });
     if (upcoming) todo.push({ who: "soon", text: `${upcoming.title} — ${new Date(upcoming.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}${upcoming.scripts ? ` · ${upcoming.scripts} script${upcoming.scripts === 1 ? "" : "s"} to read` : ""}`, href: `/portal/days/${upcoming.id}` });
     return (
       <PortalBusinessHome
@@ -330,6 +334,7 @@ export default async function PortalPage({ searchParams }) {
         gifts={gifts}
         agreements={agreements}
         menu={menu}
+        formTodo={formTodo}
         tab={typeof sp?.tab === "string" ? sp.tab : "gallery"}
         next={todo}
         clientName={client.name || ""}
@@ -341,13 +346,9 @@ export default async function PortalPage({ searchParams }) {
 
   // Bills and quotes waiting on them (2026-12-04, Quick bill): the business
   // home has its Agreements tab; everyone else gets them at the top of home.
-  if (adminConfigured && !isAdmin) {
-    const waiting = (await loadPortalAgreements(supabaseAdmin(), user.email).catch(() => [])).filter((x) => x.state === "todo" && x.href);
-    waiting.slice(0, 2).reverse().forEach((x) => {
-      const amt = /^\$[\d,.]+/.exec(x.detail || "")?.[0] || "";
-      todo.unshift({ who: "you", text: `${x.title}${amt ? `, ${amt}` : ""}: tap to ${x.go.toLowerCase()}`, href: x.href });
-    });
-  }
+  const waiting = adminConfigured && !isAdmin
+    ? (await loadPortalAgreements(supabaseAdmin(), user.email).catch(() => [])).filter((x) => x.state === "todo" && x.href)
+    : [];
 
   // Their shoot days (the scripts) — shown on the calendar and as their own list.
   const personalDays = adminConfigured && !isAdmin ? await listDays(supabaseAdmin(), client.id, { forClient: true }).catch(() => null) : null;
@@ -372,6 +373,7 @@ export default async function PortalPage({ searchParams }) {
       clientId={client.id}
       days={personalDays}
       place={place}
+      waiting={waiting}
     />
   );
 }

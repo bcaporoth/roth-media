@@ -8,6 +8,7 @@ import SiteFooter from "./SiteFooter";
 import Reveal from "./Reveal";
 import ShareAlbumLink from "./ShareAlbumLink";
 import PortalNav from "./PortalNav";
+import LineIcon from "./LineIcon";
 import GalleryDays from "./GalleryDays";
 import ClientCalendar from "./ClientCalendar";
 import GuestInvite from "./GuestInvite";
@@ -244,6 +245,7 @@ export function PortalHome({
   clientId = "",
   days = null, // their shoot days (null = table not set up / not loaded)
   place = "", // their newest address — new shoot days start there
+  waiting = [], // bills and quotes waiting on them → pay cards at the top
 }) {
   const hasHosted = hostedGalleries.length > 0;
   const hasLinks = galleries.length > 0;
@@ -262,6 +264,7 @@ export function PortalHome({
         </p>
       </header>
 
+      <PayCards items={waiting} />
       <NextStrip items={next} />
       {days?.length > 0 && <DaysSection days={days} />}
 
@@ -327,34 +330,38 @@ export function PortalBusinessHome({
   agreements = [],
   menu = null,
   tab = "gallery",
+  formTodo = null, // { text, href }: a form they still have to fill in
 }) {
   const hasHosted = hostedGalleries.length > 0;
   const hasLinks = galleries.length > 0;
   const albums = hostedGalleries.length + galleries.length;
   const items = hostedGalleries.reduce((n, g) => n + (g.media_count || 0), 0);
-  const toSign = agreements.filter((x) => x.state === "todo").length;
   const hasMoney = Boolean(gifts) || payments.length > 0;
+  // Bills and quotes go under "Quotes & payments"; things to read and sign,
+  // and the questions about them, under "Forms".
+  const waiting = agreements.filter((x) => x.state === "todo" && x.href);
+  const bills = agreements.filter((x) => x.money);
+  const papers = agreements.filter((x) => !x.money || (x.kind !== "invoice" && x.kind !== "quote"));
+  const billsTodo = bills.filter((x) => x.state === "todo").length;
+  const papersTodo = papers.filter((x) => x.state === "todo" && !x.money).length + (formTodo ? 1 : 0);
 
-  // Simpler home (2026-11-24, Brandon: "a very, very busy front page for both
-  // the clients and myself"). The menu already has Brand, Shoots, Shop,
-  // Calendar and Chat, so the home no longer repeats them: just their name,
-  // the one or two things to do now, and their content. The progress bar,
-  // brand/brief cards and chat card are gone. Tabs only show when there is
-  // something in them. ?tab=calendar still works for old links.
+  // 2026-12-04, Brandon: "the main concerns for the clients are literally
+  // the forms, the gallery, and their projects" plus quotes and payments, and
+  // "easily pay and easily view their galleries". So the home is: a Pay card
+  // for anything waiting, then the same four tabs he has on their Command
+  // Center page. Settings stays in the top bar. Services & prices left the
+  // tab row (the Shop link in the menu opens it; ?tab=menu still works).
+  // Projects only shows once there is one.
   const TABS = [
-    ["gallery", "Your content", albums || null, true],
-    // The menu of everything Brandon offers, with prices (2026-11-30). It
-    // replaced the three monthly tiers here; ?tab=plans still opens it.
-    // Named for what it's for, buying content (Brandon, 2026-11-30).
-    ["menu", "Services & prices", null, Boolean(menu)],
-    ["shoots", "Shoot days", days.length || null, days.length > 0 || Boolean(plan)],
-    ["agreements", "Agreements", toSign || null, agreements.length > 0],
-    ["gifts", gifts ? "Gift cards" : "Payments", gifts && !gifts.used ? 1 : null, hasMoney],
-  ].filter((t) => t[3]);
-  // The client calendar is gone (2026-11-30, Brandon: "I do not like the
-  // calendar feature for my clients"); ?tab=calendar falls back to their content.
-  const asked = tab === "plans" ? "menu" : tab;
-  const at = ["shoots", "gallery", "menu", "agreements", "gifts"].includes(asked) && (asked !== "menu" || menu) ? asked : "gallery";
+    ["gallery", "Galleries", "image", albums || null, true],
+    ["shoots", "Projects", "camera", days.length || null, days.length > 0 || Boolean(plan)],
+    ["forms", "Forms", "page", papersTodo || null, true],
+    ["money", "Quotes & payments", "dollar", billsTodo || null, true],
+  ].filter((t) => t[4]);
+  // Old links: ?tab=agreements (to-do strip, emails), ?tab=gifts (walk-in
+  // gift card), ?tab=plans (the old monthly tiers), ?tab=calendar (gone).
+  const asked = tab === "plans" ? "menu" : tab === "gifts" ? "money" : tab === "agreements" ? (billsTodo || !papers.length ? "money" : "forms") : tab;
+  const at = ["shoots", "gallery", "menu", "forms", "money"].includes(asked) && (asked !== "menu" || menu) ? asked : "gallery";
 
   return (
     <PortalFrame nav={nav} className="pt-home pt-biz pt-biz--simple">
@@ -364,23 +371,26 @@ export function PortalBusinessHome({
         <h1 className="cx-h1 cx-h1--long">{name}</h1>
       </header>
 
+      {/* On the home (Galleries) only: the other tabs list them in their own place. */}
+      {at === "gallery" && <PayCards items={waiting} />}
       <NextStrip items={next.slice(0, 2)} />
 
-      {TABS.length > 1 && (
-        <nav className="cx-wrap pt-tabs" aria-label="Your portal">
-          {TABS.map(([k, label, n]) => (
-            <Link key={k} href={`/portal?tab=${k}`} scroll={false} className={"pt-tab" + (at === k ? " is-on" : "")} aria-current={at === k ? "page" : undefined}>
-              {label}{n ? <em> {n}</em> : null}
+      <nav className="cx-wrap pt-traywrap" aria-label="Your portal">
+        <div className="pt-tray">
+          {TABS.map(([k, label, icon, n]) => (
+            <Link key={k} href={`/portal?tab=${k}`} scroll={false} className={"pt-trayb" + (at === k ? " is-on" : "")} aria-current={at === k ? "page" : undefined}>
+              <LineIcon name={icon} size={18} className="pt-trayicon" />
+              <span className="pt-traylabel">{label}{n ? <em>{n}</em> : null}</span>
             </Link>
           ))}
-        </nav>
-      )}
+        </div>
+      </nav>
 
       {at === "shoots" && (
         <>
           {days.length > 0
             ? <DaysSection days={days} />
-            : <section id="days" className="cx-wrap"><p className="pt-empty">No shoot day is planned yet. When one is, it shows up here with its scripts.</p></section>}
+            : <section id="days" className="cx-wrap"><p className="pt-empty">No project yet. When Brandon starts one, it shows up here with its scripts.</p></section>}
           {plan && <PlanSection plan={plan} />}
         </>
       )}
@@ -389,7 +399,7 @@ export function PortalBusinessHome({
         <>
           <section id="content" className="pt-biz-content" aria-labelledby="pt-biz-content-h">
             <div className="cx-wrap pt-biz-sechead">
-              <h2 id="pt-biz-content-h" className="cx-kick">Your content</h2>
+              <h2 id="pt-biz-content-h" className="cx-kick">Your galleries</h2>
               {albums > 0 && (
                 <p className="pt-note">
                   {plural(albums, "gallery", "galleries")}{items ? ` · ${plural(items, "photo or video", "photos and videos")}` : ""}. Newest first.
@@ -410,12 +420,22 @@ export function PortalBusinessHome({
 
       {at === "menu" && <MenuSection menu={menu} />}
 
-      {at === "agreements" && <AgreementsSection items={agreements} />}
+      {at === "forms" && <FormsSection brief={brief} formTodo={formTodo} items={papers} />}
 
-      {at === "gifts" && (
+      {at === "money" && (
         <>
+          <AgreementsSection
+            id="money"
+            title="Quotes and payments"
+            items={bills}
+            note={billsTodo
+              ? `${billsTodo} waiting for you. Tap the button to pay by card, Apple Pay or Google Pay.`
+              : bills.length
+                ? "Nothing to pay right now. These are the ones you already paid."
+                : "Nothing to pay right now. When Brandon sends you a quote or a bill, it shows up here with a Pay button."}
+          />
           {gifts && <GiftCards gifts={gifts} name={name} />}
-          <Ledger galleries={[]} payments={payments} total={total} money={money} dateFmt={dateFmt} hasHosted={hasHosted} />
+          {hasMoney && <Ledger galleries={[]} payments={payments} total={total} money={money} dateFmt={dateFmt} hasHosted={hasHosted} />}
         </>
       )}
 
@@ -588,35 +608,87 @@ export function MenuSection({ menu, lead = "business", preview = false }) {
   );
 }
 
-function AgreementsSection({ items }) {
-  const todo = items.filter((x) => x.state === "todo").length;
+// What the button on a waiting bill says: the amount when it is only a
+// payment ("Pay $175"), otherwise the usual words ("Read and sign").
+const goLabel = (x) => (x.state === "todo" && x.amount && (x.kind === "invoice" || /^Signed/.test(x.status || "")) ? `Pay ${x.amount}` : x.go);
+// A bill is named for what it is for ("Drone photos and video"), not "Invoice".
+const paperTitle = (x) => (x.kind === "invoice" && x.what ? x.what : x.title);
+
+// Anything waiting on the client, at the very top of their home, each with
+// one big button (2026-12-04, Brandon: "easily pay"). Shows three at most.
+function PayCards({ items }) {
+  const list = (items || []).filter((x) => x.state === "todo" && x.href).slice(0, 3);
+  if (!list.length) return null;
   return (
-    <section id="agreements" className="cx-wrap pt-agree" aria-labelledby="pt-agree-h">
-      <div className="pt-biz-sechead">
-        <h2 id="pt-agree-h" className="cx-kick">Your agreements</h2>
-        <p className="pt-note">
-          {items.length === 0
-            ? "Nothing to sign right now. When Brandon sends you a quote or an agreement, it shows up here."
-            : todo
-              ? `${todo} waiting for you. Open it to read it, sign it and pay on one page.`
-              : "Nothing is waiting for you. These are the ones you already signed."}
-        </p>
+    <section className="cx-wrap pt-pay" aria-label="Waiting for you">
+      <ul className="pt-pay-list">
+        {list.map((x) => (
+          <li key={x.key} className="pt-pay-card">
+            <div className="pt-pay-main">
+              <span className="pt-pay-kick">{x.status}</span>
+              <strong className="pt-pay-title">{paperTitle(x)}</strong>
+              <span className="pt-pay-detail">{x.detail}</span>
+            </div>
+            <a className="pt-pay-go" href={x.href}>{goLabel(x)}</a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function AgreementRows({ items }) {
+  return items.map((x) => (
+    <li key={x.key} className={"pt-agree-item is-" + x.state}>
+      <div className="pt-agree-main">
+        <span className="pt-agree-status">{x.state === "done" ? "✓ " : ""}{x.status}</span>
+        <strong className="pt-agree-title">{paperTitle(x)}</strong>
+        <span className="pt-agree-detail">{x.detail}</span>
+        {x.note && <span className="pt-agree-detail">{x.note}</span>}
       </div>
-      {items.length > 0 && (
-        <ul className="pt-agree-list">
-          {items.map((x) => (
-            <li key={x.key} className={"pt-agree-item is-" + x.state}>
-              <div className="pt-agree-main">
-                <span className="pt-agree-status">{x.state === "done" ? "✓ " : ""}{x.status}</span>
-                <strong className="pt-agree-title">{x.title}</strong>
-                <span className="pt-agree-detail">{x.detail}</span>
-                {x.note && <span className="pt-agree-detail">{x.note}</span>}
-              </div>
-              {x.href && <a className={"cx-btn pt-agree-go " + (x.state === "todo" ? "cx-btn--light" : "cx-btn--ghost")} href={x.href}>{x.go} <Arrow /></a>}
-            </li>
-          ))}
-        </ul>
-      )}
+      {x.href && (x.state === "todo"
+        ? <a className="pt-pay-go" href={x.href}>{goLabel(x)}</a>
+        : <a className="cx-btn pt-agree-go cx-btn--ghost" href={x.href}>{goLabel(x)} <Arrow /></a>)}
+    </li>
+  ));
+}
+
+function AgreementsSection({ items, id = "agreements", title = "Your agreements", note = "" }) {
+  return (
+    <section id={id} className="cx-wrap pt-agree" aria-labelledby={`pt-${id}-h`}>
+      <div className="pt-biz-sechead">
+        <h2 id={`pt-${id}-h`} className="cx-kick">{title}</h2>
+        {note && <p className="pt-note">{note}</p>}
+      </div>
+      {items.length > 0 && <ul className="pt-agree-list"><AgreementRows items={items} /></ul>}
+    </section>
+  );
+}
+
+// Forms tab: the questions about them, then anything to read and sign.
+function FormsSection({ brief, formTodo, items }) {
+  const todo = items.filter((x) => x.state === "todo" && !x.money).length + (formTodo ? 1 : 0);
+  return (
+    <section id="forms" className="cx-wrap pt-agree" aria-labelledby="pt-forms-h">
+      <div className="pt-biz-sechead">
+        <h2 id="pt-forms-h" className="cx-kick">Your forms</h2>
+        <p className="pt-note">{todo ? `${todo} waiting for you.` : "Nothing is waiting for you here."}</p>
+      </div>
+      <ul className="pt-agree-list">
+        <li className={"pt-agree-item is-" + (formTodo ? "todo" : "done")}>
+          <div className="pt-agree-main">
+            <span className="pt-agree-status">{formTodo ? "Needs you" : "✓ Done"}</span>
+            <strong className="pt-agree-title">About you</strong>
+            <span className="pt-agree-detail">
+              {formTodo ? "A few questions about you and what you are after. About 3 minutes." : brief ? `Last changed ${brief.when}. You can change anything, any time.` : "You can change your answers any time."}
+            </span>
+          </div>
+          {formTodo
+            ? <a className="pt-pay-go" href={formTodo.href}>Start</a>
+            : <a className="cx-btn pt-agree-go cx-btn--ghost" href="/portal/brief">Open it <Arrow /></a>}
+        </li>
+        <AgreementRows items={items} />
+      </ul>
     </section>
   );
 }

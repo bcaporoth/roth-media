@@ -1093,3 +1093,32 @@ body:has(.pt-gal .lightbox) .pnav-bottom, body:has(.pt-gal .lightbox) .studio-re
   .pt-pick, .pt-pick:hover { transition: none; transform: none; }
   .pt-list-count, .pt-list-totals dd, .pt-listbar { animation: none; }
 }
+
+/* ── Client home: Pay cards + the four-tab tray (2026-12-04, Brandon: "easily
+   pay and easily view their galleries"; the same four tabs as their Command
+   Center page). Shop look: soft card, thin edge, one orange button. ── */
+.pt-pay { margin-bottom: 1rem; }
+.pt-pay-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.pt-pay-card { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.2rem; padding: 0.95rem 1.1rem; border-radius: 16px; border: 1px solid rgba(245,121,32,0.55); background: linear-gradient(180deg, rgba(245,121,32,0.1), rgba(255,255,255,0.02)); box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 6px 16px rgba(0,0,0,0.24); }
+.pt-pay-main { flex: 1 1 14rem; min-width: 0; display: grid; gap: 0.15rem; }
+.pt-pay-kick { font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; color: #f57920; }
+.pt-pay-title { font-size: 1.12rem; font-weight: 600; color: var(--fg, #f4f4f2); overflow-wrap: anywhere; }
+.pt-pay-detail { font-size: 0.9rem; color: rgba(244,244,242,0.72); }
+.pt-page a.pt-pay-go, .pt-pay-go { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 1.5rem; border-radius: 999px; background: #f57920; color: #141210; font-size: 1rem; font-weight: 700; text-decoration: none; white-space: nowrap; transition: transform 0.15s, filter 0.15s; }
+.pt-pay-go:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.pt-pay-go:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-width: 560px) { .pt-page a.pt-pay-go, .pt-pay-go { flex: 1 1 100%; } }
+
+.pt-traywrap { margin-bottom: 1.3rem; }
+.pt-tray { display: flex; gap: 0.3rem; padding: 0.3rem; border-radius: 16px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04); }
+.pt-trayb { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 46px; padding: 0.35rem 0.6rem; border-radius: 12px; color: rgba(244,244,242,0.82); text-decoration: none; font-size: 0.95rem; font-weight: 600; line-height: 1.15; text-align: center; transition: background 0.15s, color 0.15s; }
+.pt-trayb:hover { background: rgba(255,255,255,0.07); color: #fff; }
+.pt-trayb.is-on { background: #f57920; color: #141210; }
+.pt-trayb:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.pt-trayicon { flex: none; }
+.pt-traylabel em { font-style: normal; margin-left: 0.4rem; display: inline-flex; align-items: center; justify-content: center; min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem; border-radius: 999px; background: rgba(255,255,255,0.14); font-size: 0.72rem; font-weight: 700; vertical-align: 0.05em; }
+.pt-trayb.is-on .pt-traylabel em { background: rgba(20,18,16,0.2); }
+@media (max-width: 760px) {
+  .pt-trayb { flex-direction: column; gap: 0.25rem; min-height: 3.9rem; padding: 0.45rem 0.2rem; font-size: 0.72rem; }
+  .pt-traylabel em { margin-left: 0.25rem; min-width: 1.05rem; height: 1.05rem; font-size: 0.64rem; }
+}

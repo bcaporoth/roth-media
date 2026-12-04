@@ -40,7 +40,7 @@ export default function PortalNav({ email, isAdmin = false, isStaff = false, act
       : { key: "galleries", href: isAdmin ? "/portal?galleries=1" : "/portal", full: biz ? "Home" : "Galleries", short: biz ? "Home" : "Galleries", icon: biz ? "home" : "photos" },
     // "Your brand" left the client menu 2026-11-24 (Brandon: the brand palette
     // isn't needed right now). /portal/brand still works by link.
-    biz && { key: "days", href: "/portal?tab=shoots", full: "Shoot days", short: "Shoots", icon: "days", title: "The scripts we film from" },
+    biz && { key: "days", href: "/portal?tab=shoots", full: "Projects", short: "Projects", icon: "days", title: "Your projects and the scripts we film from" },
     !isAdmin && !isStaff && !biz && { key: "brief", href: "/portal/brief", full: "Your brief", short: "Brief", icon: "brief", title: "Your shoot brief — the questions I plan the day from" },
     // 2026-11-30: for a business client the Shop link opens the tappable
     // Services & prices list (Brandon: "push that in place of the current
