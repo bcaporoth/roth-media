@@ -339,6 +339,16 @@ export default async function PortalPage({ searchParams }) {
     );
   }
 
+  // Bills and quotes waiting on them (2026-12-04, Quick bill): the business
+  // home has its Agreements tab; everyone else gets them at the top of home.
+  if (adminConfigured && !isAdmin) {
+    const waiting = (await loadPortalAgreements(supabaseAdmin(), user.email).catch(() => [])).filter((x) => x.state === "todo" && x.href);
+    waiting.slice(0, 2).reverse().forEach((x) => {
+      const amt = /^\$[\d,.]+/.exec(x.detail || "")?.[0] || "";
+      todo.unshift({ who: "you", text: `${x.title}${amt ? `, ${amt}` : ""}: tap to ${x.go.toLowerCase()}`, href: x.href });
+    });
+  }
+
   // Their shoot days (the scripts) — shown on the calendar and as their own list.
   const personalDays = adminConfigured && !isAdmin ? await listDays(supabaseAdmin(), client.id, { forClient: true }).catch(() => null) : null;
 

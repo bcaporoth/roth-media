@@ -19,6 +19,7 @@ import { CALL, TYPES, TYPE_LABEL, STAGE_LABEL, intakeUrl, typeOf, latestBrief, I
 import { confirmTap } from "../lib/confirm-tap";
 import { callOf, callLabel, callLink } from "../lib/call";
 import CopyButton from "./CopyButton";
+import QuickBill from "./QuickBill";
 import AddressInput from "./AddressInput";
 import CalendlyBook from "./CalendlyBook";
 
@@ -299,6 +300,7 @@ export default function ClientProfile({ initial, emailReady }) {
             </section>
           )}
 
+          <QuickBill client={c} noEmail={isNoEmail(c.email)} />
           <section className="cprof-card cprof-mtab" id="quotes">
             <div className="cprof-cardhead"><h2>Quotes{quotes.length > 0 && <em className="cprof-count">{quotes.length}</em>}</h2>
               <a className="achip" href={quoteHref}>+ Build a quote</a>
