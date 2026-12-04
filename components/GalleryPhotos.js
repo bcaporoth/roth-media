@@ -515,14 +515,6 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
         )}
       </div>
 
-      <p className="gph-filing" aria-label="How this gallery is filed">
-        <span><strong>Gallery</strong> everything for {gallery.clientName || gallery.title}</span>
-        <span aria-hidden="true">›</span>
-        <span><strong>{ALBUM_ICON} Album</strong> one shoot or event</span>
-        <span aria-hidden="true">›</span>
-        <span><strong>{FOLDER_ICON} Folder</strong> one kind of thing: Reels, Photos…</span>
-        {items.length > 0 && <span className="gph-filing-how">Tap photos, then tap where they go.</span>}
-      </p>
 
       {items.length === 0 && days.length === 0 && (
         <p className="cover-picker-hint">No photos in this gallery yet.</p>
