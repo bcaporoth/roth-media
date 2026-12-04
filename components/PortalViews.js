@@ -496,7 +496,7 @@ const MENU_SECTIONS = [
 ];
 const MENU_HIDE = ["halfday", "fullday", "photos", "headshots", "lighting", "mics", "second", "highlight", "interview"];
 // What a line is called on the client's list (the quote builder keeps its own names).
-const MENU_NAME = { "project-small": "Small project", "project-big": "Big project", reel: "Extra reel", shortfilm: "Extra short film", photoset: "Photo set", coverage: "Extra hour on site", homevideo: "Inside the house", "house-all": "The whole house" };
+const MENU_NAME = { "project-small": "Small project", "project-big": "Big project", reel: "Extra reel", shortfilm: "Extra short film", photoset: "Photo set", coverage: "Extra hour on site", homevideo: "Inside the house", "house-all": "The whole property" };
 const MENU_NOTE = { coverage: "One more hour of filming" };
 const MENU_UNIT = { job: "per project", each: "each" };
 const MENU_NO_UNIT = ["halfday", "fullday", "project-small", "project-big"]; // "Small project $450" needs no "per session" after it

@@ -6,7 +6,7 @@ import { adminConfigured, supabaseAdmin } from "../../../lib/supabase-admin";
 import { stripe, stripeConfigured } from "../../../lib/stripe";
 import { recordBooking } from "../../../lib/booking";
 import { getQuoteByToken, patchQuote } from "../../../lib/quotes-server";
-import { aboutTime, lineLabel, money, quoteTotals, quoteExpired, quoteExpiry, QUOTE_DAYS } from "../../../lib/quotes";
+import { aboutTime, lineFull, lineInfo, lineLabel, money, quoteTotals, quoteExpired, quoteExpiry, QUOTE_DAYS } from "../../../lib/quotes";
 import "../../theme/walkin.css";
 import { creditsFor } from "../../../lib/walkin";
 
@@ -51,7 +51,7 @@ export default async function QuotePage({ params, searchParams }) {
         <div className="mx-done" role="status">
           <p className="mx-done-title">{money(q.paid || q.total)} paid{opt ? ` for ${opt.label}` : ""}. Thank you!</p>
           <p>A receipt is on its way to {q.email}. Brandon will be in touch to plan the shoot.</p>
-          {opt && <ul className="qo-done-list">{opt.lines.map((l, i) => <li key={i}>{lineLabel(l)}</li>)}</ul>}
+          {opt && <ul className="qo-done-list">{opt.lines.map((l, i) => <li key={i}>{lineInfo(l).title}</li>)}</ul>}
         </div>
       </LegalPage>
     );
@@ -74,7 +74,7 @@ export default async function QuotePage({ params, searchParams }) {
   const credit = (await creditsFor(db, q.email))[0] || null;
   const options = (q.options || []).map((o, i) => {
     const t = quoteTotals(o, { rate: q.rate });
-    return { i, label: o.label, total: t.total, canUse: Boolean(credit) && t.total - credit.amount >= 5, onSite: t.shootMin ? aboutTime(t.shootMin) : "", lines: o.lines.map(lineLabel) };
+    return { i, label: o.label, total: t.total, canUse: Boolean(credit) && t.total - credit.amount >= 5, onSite: t.shootMin ? aboutTime(t.shootMin) : "", lines: o.lines.map(lineFull), items: o.lines.map(lineInfo) };
   });
   const many = options.length > 1;
   return (

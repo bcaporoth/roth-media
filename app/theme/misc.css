@@ -383,6 +383,8 @@
 .mx-page .qo-price { font-family: var(--font-display), "Syne", sans-serif; font-weight: 600; font-size: 2.1rem; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
 .mx-page .qo-time { color: var(--dim); font-size: 0.86rem; }
 .mx-page .qo-lines { margin: 0.4rem 0 0.6rem; padding: 0 0 0 1.1rem; display: grid; gap: 0.3rem; color: var(--dim); font-size: 0.95rem; line-height: 1.45; }
+.mx-page .qo-lines li { color: inherit; }
+.mx-page .qo-what { display: block; margin-top: 0.1rem; font-size: 0.85rem; line-height: 1.4; opacity: 0.8; }
 .mx-page .qo-pick { margin-top: auto; padding-top: 0.6rem; border-top: 1px solid var(--line); font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700; color: var(--dim); }
 .mx-page .qo-opt.is-on .qo-pick { color: var(--gold); }
 .mx-page .qo-done-list { margin: 0.8rem 0 0; padding-left: 1.1rem; }

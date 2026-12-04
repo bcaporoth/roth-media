@@ -1059,3 +1059,8 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
   .qp-name { flex-basis: 100%; }
   .qp-change { margin-left: auto; }
 }
+
+/* 2026-12-04: "a little informational on what they're getting" under each
+   cart line and each price. */
+.qb-line-what, .qp-what { display: block; margin-top: 0.2rem; font-size: 0.82rem; font-weight: 400; line-height: 1.4; opacity: 0.72; }
+.qb-line-edit .qb-line-whatbox { grid-column: 1 / -1; }

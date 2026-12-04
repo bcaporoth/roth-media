@@ -4,7 +4,7 @@ import { stripe, stripeConfigured } from "../../../lib/stripe";
 import { adminConfigured, supabaseAdmin } from "../../../lib/supabase-admin";
 import { TEXT_VERSION, agreementText } from "../../../lib/agreements";
 import { getQuoteByToken, patchQuote } from "../../../lib/quotes-server";
-import { lineLabel, money, quoteTotals, quoteExpired, QUOTE_DAYS } from "../../../lib/quotes";
+import { lineFull, lineLabel, money, quoteTotals, quoteExpired, QUOTE_DAYS } from "../../../lib/quotes";
 import { clip } from "../../../lib/visitor";
 import { creditsFor } from "../../../lib/walkin";
 
@@ -51,7 +51,9 @@ export async function POST(request) {
     signed_name: signature, signed_at: now,
     signed_ip: (request.headers.get("x-forwarded-for") || "").split(",")[0].trim(),
     signed_ua: clip(request.headers.get("user-agent"), 200),
-    agreement_text: agreementText("shoot", { ...base, lines }),
+    // The agreement spells out what each line is; the short labels above
+    // stay for the receipt and the note.
+    agreement_text: agreementText("shoot", { ...base, lines: [...option.lines.map(lineFull), ...lines.slice(option.lines.length)] }),
     text_version: `${TEXT_VERSION}-quote`,
   };
   const { data: ag, error } = await db.from("agreements").insert(row).select("id, token").single();

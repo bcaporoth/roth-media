@@ -7,7 +7,7 @@
 // the panel at the bottom. Math in lib/quotes.js; saved via /api/admin/quotes.
 
 import { useEffect, useMemo, useState } from "react";
-import { aboutTime, groupBlocks, lineLabel, money, optionTotals, quoteTotals, quoteExpired, quoteExpiry, QUOTE_DAYS } from "../lib/quotes";
+import { aboutTime, groupBlocks, lineInfo, money, optionTotals, quoteTotals, quoteExpired, quoteExpiry, QUOTE_DAYS } from "../lib/quotes";
 import { confirmTap } from "../lib/confirm-tap";
 
 async function api(payload) {
@@ -25,7 +25,8 @@ const blankQuote = (prefill = {}) => ({
   from: prefill.from || "",
   credit: null,
 });
-const lineFrom = (b) => ({ block: b.id, name: b.name, unit: b.unit, qty: 1, shoot: b.shoot, edit: b.edit, flat: b.flat });
+// "Set your price" is his own reminder on a price with no number yet, never the client's.
+const lineFrom = (b) => ({ block: b.id, name: b.name, unit: b.unit, qty: 1, shoot: b.shoot, edit: b.edit, flat: b.flat, note: /set your price/i.test(b.note || "") ? "" : b.note || "" });
 const day = (d) => (d ? new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "");
 const enc = encodeURIComponent;
 // The date picker's "2026-12-06" → "Saturday, December 6", the words the client reads.
@@ -48,7 +49,7 @@ function Line({ l, block, rate, onChange, onRemove }) {
   return (
     <li className="qb-line">
       <div className="qb-line-top">
-        <span className="qb-line-name">{lineLabel(l)}</span>
+        <span className="qb-line-name">{lineInfo(l).title}{lineInfo(l).info && <small className="qb-line-what">{lineInfo(l).info}</small>}</span>
         <span className="qb-qty">
           <button type="button" className="achip" aria-label="One less" onClick={() => onChange({ ...l, qty: Math.max(0, +(l.qty - step).toFixed(2)) })}>−</button>
           <input type="number" min="0" step={step} value={l.qty} onChange={num("qty")} aria-label={`How many: ${l.name}`} />
@@ -62,6 +63,7 @@ function Line({ l, block, rate, onChange, onRemove }) {
       </div>
       {open && (
         <div className="qb-line-edit">
+          <label className="qb-line-whatbox"><span>What they get <small>they read this under the name</small></span><input value={l.note || ""} onChange={(e) => onChange({ ...l, note: e.target.value })} /></label>
           <label><span>Min on site</span><input type="number" min="0" value={l.shoot} onChange={num("shoot")} /></label>
           <label><span>Min editing</span><input type="number" min="0" value={l.edit} onChange={num("edit")} /></label>
           <label><span>Flat $</span><input type="number" min="0" value={l.flat} onChange={num("flat")} /></label>
@@ -171,6 +173,9 @@ function Settings({ settings, onSaved }) {
       <label className="cpn-f"><span>What it is <small>the words before a : are the button&apos;s name</small></span>
         <textarea rows={Math.max(2, Math.ceil(String(draft.name).length / 44))} value={draft.name} onChange={setD("name")} placeholder="Drone video" autoFocus={draft.isNew} />
       </label>
+      <label className="cpn-f"><span>What they get <small>a few words your client reads under the name</small></span>
+        <textarea rows={2} value={/set your price/i.test(draft.note || "") ? "" : draft.note || ""} onChange={(e) => setDraft((d) => ({ ...d, note: e.target.value }))} />
+      </label>
       {draft.byTime ? (
         <div className="qp-time">
           <label className="cpn-f"><span>Minutes on site</span><input type="number" min="0" inputMode="numeric" value={draft.shoot} onChange={setD("shoot")} /></label>
@@ -221,7 +226,7 @@ function Settings({ settings, onSaved }) {
           <p className="qp-title">{g.title}</p>
           {g.rows.map((b) => (openId === b.id ? <div key={b.id}>{editor()}</div> : (
             <button key={b.id} type="button" className="qp-row" onClick={() => openUp(b)}>
-              <span className="qp-name">{b.name}</span>
+              <span className="qp-name">{b.name}{b.note && !/set your price/i.test(b.note) && <small className="qp-what">{b.note}</small>}</span>
               <span className={"qp-price-tag" + (priceOf(b) ? "" : " is-none")}>{priceOf(b) ? money(priceOf(b)) : "No price yet"}</span>
               <span className="qp-change">{priceOf(b) ? "Change" : "Set a price"}</span>
             </button>

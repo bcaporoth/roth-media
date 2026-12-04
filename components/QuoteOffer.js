@@ -55,7 +55,7 @@ export default function QuoteOffer({ token, options, recommended = 0, picked = n
                 <span className="qo-name">{x.label}</span>
                 <span className="qo-price">{money(x.total)}</span>
                 {x.onSite && <span className="qo-time">{x.onSite} on site</span>}
-                <ul className="qo-lines">{x.lines.map((l, k) => <li key={k}>{l}</li>)}</ul>
+                <ul className="qo-lines">{(x.items || x.lines.map((l) => ({ title: l, info: "" }))).map((l, k) => <li key={k}>{l.title}{l.info && <small className="qo-what">{l.info}</small>}</li>)}</ul>
                 {many && <span className="qo-pick">{on ? "✓ Picked" : "Pick this one"}</span>}
               </button>
             );
