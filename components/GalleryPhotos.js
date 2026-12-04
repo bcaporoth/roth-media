@@ -445,9 +445,12 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
                 className={"gfiles-name" + (names[it.filename] ? " is-named" : "")}
                 disabled={busy}
                 onClick={() => startName1(it.filename)}
-                title={names[it.filename] ? `Rename (file: ${it.filename})` : "Give it a name"}
+                title={names[it.filename] ? `Rename (file: ${it.filename})` : `Give it a name clients will see (file: ${it.filename})`}
               >
-                <span aria-hidden="true">✎</span> {shown(it.filename)}
+                {/* 2026-12-03: an unnamed file says "Add a name", never its
+                    camera/export file name (DJI_0412…); clients see a name
+                    only when Brandon gave it one. */}
+                <span aria-hidden="true">✎</span> {names[it.filename] || "Add a name"}
               </button>
             )}
             {quick === it.filename ? (
