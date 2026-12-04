@@ -477,6 +477,10 @@ a.trow:hover strong { color: var(--clay); }
 .sm-bal-date input { min-height: 44px; padding: 0 0.7rem; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: inherit; font: inherit; color-scheme: dark; }
 .sm-bal-date .abtn, .sm-bal-date .achip { min-height: 44px; }
 .sm-bal-date .cform-error { flex-basis: 100%; margin: 0; }
+.sm-bal-date input[type="number"] { width: 8.5rem; }
+.sm-bal-left { flex-basis: 100%; margin: 0; font-size: 0.86rem; color: var(--ink-soft); }
+.sm-bal-save { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+@media (max-width: 560px) { .sm-bal-date label, .sm-bal-date input { width: 100%; } .sm-bal-date input[type="number"] { width: 100%; } }
 .sm-bal-nolink { font-size: 0.78rem; color: var(--ink-soft); max-width: 16rem; }
 .sm-total { font-size: 0.95rem; margin: 0; }
 .sm-total b { font-weight: 700; }
