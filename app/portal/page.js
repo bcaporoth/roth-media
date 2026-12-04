@@ -205,8 +205,8 @@ export default async function PortalPage({ searchParams }) {
   const sp = await searchParams;
   const next = safeNext(sp?.next);
   // Brandon's portal is the Studio: signing in lands there, not on the
-  // client gallery home. ?galleries=1 (the nav's Galleries link) still
-  // opens this page so he can see what a client sees.
+  // client gallery home. ?galleries=1 still opens this page by link (the
+  // top bar's Galleries word that pointed here came off 2026-12-04).
   const wantGalleries = sp?.galleries === "1";
   if (!portalConfigured) {
     return (

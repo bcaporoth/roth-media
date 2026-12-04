@@ -45,9 +45,12 @@ export default function PortalNav({ email, isAdmin = false, isStaff = false, act
   // One list of tabs, shown twice: in the top bar (desktop) and, on a phone,
   // as an app-style bar along the bottom with icons (app/theme/portal.css).
   const tabs = [
+    // Brandon's own top bar has no Galleries word (2026-12-04: "No need for
+    // the galleries button here because there's already a galleries button
+    // below it"). His Galleries is the first tab of the Command Center row.
     isStaff
       ? { key: "crew", href: "/portal/crew", full: "My projects", short: "Projects", icon: "crew" }
-      : { key: "galleries", href: isAdmin ? "/portal?galleries=1" : home(), full: client ? "Home" : "Galleries", short: client ? "Home" : "Galleries", icon: client ? "home" : "photos" },
+      : !isAdmin && { key: "galleries", href: home(), full: "Home", short: "Home", icon: "home" },
     // "Your brand" left the client menu 2026-11-24 (Brandon: the brand palette
     // isn't needed right now). /portal/brand still works by link.
     biz && { key: "days", href: home("tab=shoots"), full: "Projects", short: "Projects", icon: "days", title: "Your projects and the scripts we film from" },
@@ -110,15 +113,18 @@ export default function PortalNav({ email, isAdmin = false, isStaff = false, act
         ))}
       </nav>
     )}
-    <nav className="pnav-bottom" aria-label="Pages">
-      {/* Studio stays off the phone bar: Brandon has the floating "← Studio" pill (2026-11-09). */}
-      {tabs.filter((t) => t.key !== "admin").map((t) => (
-        <Link key={t.key} className={"pnav-bt" + (active === t.key ? " is-active" : "")} href={t.href} aria-current={active === t.key ? "page" : undefined}>
-          <span className="pnav-bt-ico"><Ico name={t.icon} /></span>
-          <span className="pnav-bt-label">{t.short}</span>
-        </Link>
-      ))}
-    </nav>
+    {/* Studio stays off the phone bar: Brandon has the floating "← Studio" pill
+        (2026-11-09), so he gets no bottom bar at all. */}
+    {!isAdmin && (
+      <nav className="pnav-bottom" aria-label="Pages">
+        {tabs.map((t) => (
+          <Link key={t.key} className={"pnav-bt" + (active === t.key ? " is-active" : "")} href={t.href} aria-current={active === t.key ? "page" : undefined}>
+            <span className="pnav-bt-ico"><Ico name={t.icon} /></span>
+            <span className="pnav-bt-label">{t.short}</span>
+          </Link>
+        ))}
+      </nav>
+    )}
     </>
   );
 }
