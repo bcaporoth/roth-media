@@ -901,6 +901,14 @@ export function PortalPremiere({
                     <DownIcon /> Download everything
                   </a>
                 )}
+                {/* Brandon only (2026-12-04): "let's just put a button in
+                    here first… the button to take us to edit". Clients never
+                    see it. */}
+                {isAdmin && (
+                  <a href={`/portal/admin/gallery/${gallery.id}`} className="cx-btn cx-btn--ghost cx-btn--lg">
+                    Edit gallery
+                  </a>
+                )}
               </div>
             </div>
           </header>
