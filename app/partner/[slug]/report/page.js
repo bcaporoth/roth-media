@@ -6,7 +6,7 @@ import PartnerJoined from "../../../../components/PartnerJoined";
 import { PARTNERS, PARTNERS_PARKED } from "../../../../lib/partners";
 import { monthStats, partnerAgreement, validToken, thisMonth, prevMonth, monthLabel } from "../../../../lib/partner-stats";
 
-export const metadata = { title: "Your report", robots: { index: false } };
+export const metadata = { title: PARTNERS_PARKED ? "Page not found" : "Your report", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 // The partner's live report — private link (?k=), always current.

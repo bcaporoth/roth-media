@@ -2,11 +2,8 @@ import Link from "next/link";
 import "./theme/misc.css";
 import SiteNav from "../components/SiteNav";
 import SiteFooter from "../components/SiteFooter";
-import { PACKAGES, money } from "../lib/packages";
 
 export const metadata = { title: "Page not found" };
-
-const wedFrom = Math.min(...PACKAGES.wedding.map((p) => p.price));
 
 function Arrow() {
   return (
@@ -17,6 +14,8 @@ function Arrow() {
 }
 
 // The Cinema 404 — any URL that doesn't exist (and any page that calls notFound()).
+// No prices here (2026-12-04, his no-prices-on-the-site rule): the Weddings and
+// Get a quote lines borrow the words already on those two pages.
 export default function NotFound() {
   return (
     <>
@@ -38,9 +37,9 @@ export default function NotFound() {
           <div className="cx-wrap cx-wrap--mid">
             <ul className="mx-doors">
               <li><Link href="/"><strong>Home</strong><span>Films &amp; photographs, start to finish</span><Arrow /></Link></li>
-              <li><Link href="/weddings"><strong>Weddings</strong><span><b>from {money(wedFrom)}</b></span><Arrow /></Link></li>
+              <li><Link href="/weddings"><strong>Weddings</strong><span>Weddings &amp; engagements · Twin Tiers</span><Arrow /></Link></li>
               <li><Link href="/#business"><strong>Business</strong><span><b>custom quote</b></span><Arrow /></Link></li>
-              <li><Link href="/quote"><strong>Get a quote</strong><span>Real prices in about a minute</span><Arrow /></Link></li>
+              <li><Link href="/quote"><strong>Get a quote</strong><span>Tell me what you need</span><Arrow /></Link></li>
             </ul>
           </div>
         </section>

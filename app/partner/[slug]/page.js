@@ -5,7 +5,7 @@ import PartnerAgreement from "../../../components/PartnerAgreement";
 import { PARTNERS, PARTNERS_PARKED } from "../../../lib/partners";
 import { stripeConfigured } from "../../../lib/stripe";
 
-export const metadata = { title: "Partner plan — sign up", robots: { index: false } };
+export const metadata = { title: PARTNERS_PARKED ? "Page not found" : "Partner plan — sign up", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 // A partner's private page: pick the plan, sign, pay — Brandon sends the link.

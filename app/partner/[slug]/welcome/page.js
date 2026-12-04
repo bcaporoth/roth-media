@@ -4,7 +4,7 @@ import { PARTNERS, PARTNERS_PARKED } from "../../../../lib/partners";
 import { recordBooking } from "../../../../lib/booking";
 import { stripe, stripeConfigured } from "../../../../lib/stripe";
 
-export const metadata = { title: "You're in", robots: { index: false } };
+export const metadata = { title: PARTNERS_PARKED ? "Page not found" : "You're in", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 // Stripe sends the partner here after paying. Records the signup (the
