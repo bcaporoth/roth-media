@@ -1,7 +1,7 @@
 import "../../theme/weddings.css";
 import { notFound } from "next/navigation";
 import PartnerLeadForm from "../../../components/PartnerLeadForm";
-import { PARTNERS } from "../../../lib/partners";
+import { PARTNERS, PARTNERS_PARKED } from "../../../lib/partners";
 import { videoUrl } from "../../../lib/media";
 import { partnerAgreement } from "../../../lib/partner-stats";
 
@@ -9,13 +9,14 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
-  const lead = PARTNERS[slug]?.lead;
+  const lead = PARTNERS_PARKED ? null : PARTNERS[slug]?.lead;
   return lead ? { title: { absolute: lead.brand }, description: lead.sub, robots: { index: false } } : {};
 }
 
 // Where a partner's ads land. Every sign-up is counted here (the report's
 // "leads"), tagged with the ad it came from, and Brandon is alerted.
 export default async function PartnerLeadPage({ params, searchParams }) {
+  if (PARTNERS_PARKED) notFound(); // switched off 2026-12-04, see lib/partners.js
   const { slug } = await params;
   const sp = await searchParams;
   const lead = PARTNERS[slug]?.lead;

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "../../../../lib/supabase-admin";
 import { validToken } from "../../../../lib/partner-stats";
+import { PARTNERS_PARKED } from "../../../../lib/partners";
 import { clip } from "../../../../lib/visitor";
 
 export const dynamic = "force-dynamic";
@@ -8,6 +9,7 @@ export const dynamic = "force-dynamic";
 // The partner's team marks a lead Joined (or undoes it) from their report
 // page. The private report link (?k=) is the key — no login.
 export async function POST(request) {
+  if (PARTNERS_PARKED) return NextResponse.json({ error: "This page is switched off for now." }, { status: 410 }); // 2026-12-04, see lib/partners.js
   const b = await request.json().catch(() => ({}));
   if (!validToken(String(b.slug || ""), b.k)) return NextResponse.json({ error: "This link doesn't work anymore — ask Brandon for a new one." }, { status: 401 });
   const db = supabaseAdmin();

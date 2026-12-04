@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { stripe, stripeConfigured } from "../../../../lib/stripe";
 import { adminConfigured, supabaseAdmin } from "../../../../lib/supabase-admin";
-import { partnerQuote, AGREEMENT_VERSION } from "../../../../lib/partners";
+import { partnerQuote, AGREEMENT_VERSION, PARTNERS_PARKED } from "../../../../lib/partners";
 import { money } from "../../../../lib/packages";
 import { clip } from "../../../../lib/visitor";
 
@@ -14,6 +14,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // monthly subscription (plus any one-time items). The card it saves also
 // pays for events later (agreement §3).
 export async function POST(request) {
+  if (PARTNERS_PARKED) return NextResponse.json({ error: "This page is switched off for now." }, { status: 410 }); // 2026-12-04, see lib/partners.js
   if (!stripeConfigured || !adminConfigured) return bad("Online signup isn't switched on yet — text Brandon at 845-549-4425.", 503);
   const b = await request.json().catch(() => ({}));
   const q = partnerQuote(String(b.slug || ""), { content: b.content, addons: Array.isArray(b.addons) ? b.addons.map(String) : [], code: b.code });

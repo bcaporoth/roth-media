@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import LegalPage from "../../../../components/LegalPage";
-import { PARTNERS } from "../../../../lib/partners";
+import { PARTNERS, PARTNERS_PARKED } from "../../../../lib/partners";
 import { recordBooking } from "../../../../lib/booking";
 import { stripe, stripeConfigured } from "../../../../lib/stripe";
 
@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic";
 // Stripe sends the partner here after paying. Records the signup (the
 // webhook does too — whichever lands first wins, the other is a no-op).
 export default async function PartnerWelcome({ params, searchParams }) {
+  if (PARTNERS_PARKED) notFound(); // switched off 2026-12-04, see lib/partners.js
   const { slug } = await params;
   const sp = await searchParams;
   const p = PARTNERS[slug];

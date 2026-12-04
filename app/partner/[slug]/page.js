@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import LegalPage from "../../../components/LegalPage";
 import PartnerSignup from "../../../components/PartnerSignup";
 import PartnerAgreement from "../../../components/PartnerAgreement";
-import { PARTNERS } from "../../../lib/partners";
+import { PARTNERS, PARTNERS_PARKED } from "../../../lib/partners";
 import { stripeConfigured } from "../../../lib/stripe";
 
 export const metadata = { title: "Partner plan — sign up", robots: { index: false } };
@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic";
 
 // A partner's private page: pick the plan, sign, pay — Brandon sends the link.
 export default async function PartnerPage({ params, searchParams }) {
+  if (PARTNERS_PARKED) notFound(); // switched off 2026-12-04, see lib/partners.js
   const { slug } = await params;
   const sp = await searchParams;
   const code = String(sp?.code || "").slice(0, 30);

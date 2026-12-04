@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import LegalPage from "../../../../components/LegalPage";
 import PartnerReportView from "../../../../components/PartnerReportView";
 import PartnerJoined from "../../../../components/PartnerJoined";
-import { PARTNERS } from "../../../../lib/partners";
+import { PARTNERS, PARTNERS_PARKED } from "../../../../lib/partners";
 import { monthStats, partnerAgreement, validToken, thisMonth, prevMonth, monthLabel } from "../../../../lib/partner-stats";
 
 export const metadata = { title: "Your report", robots: { index: false } };
@@ -11,6 +11,7 @@ export const dynamic = "force-dynamic";
 
 // The partner's live report — private link (?k=), always current.
 export default async function PartnerReport({ params, searchParams }) {
+  if (PARTNERS_PARKED) notFound(); // switched off 2026-12-04, see lib/partners.js
   const { slug } = await params;
   const sp = await searchParams;
   const p = PARTNERS[slug];

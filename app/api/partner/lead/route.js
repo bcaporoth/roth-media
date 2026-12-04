@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { adminConfigured, supabaseAdmin } from "../../../../lib/supabase-admin";
 import { resendConfigured, sendEmail } from "../../../../lib/resend";
 import { LEAD_ALERT_TO, LEAD_SMS_TO, leadAlertEmail } from "../../../../lib/studio-emails";
-import { PARTNERS } from "../../../../lib/partners";
+import { PARTNERS, PARTNERS_PARKED } from "../../../../lib/partners";
 import { reportUrl, partnerAgreement } from "../../../../lib/partner-stats";
 import { clip, visitorId } from "../../../../lib/visitor";
 
@@ -13,6 +13,7 @@ export const dynamic = "force-dynamic";
 // orientation. No leadsTo yet → it comes to Brandon with a one-tap forward.
 // Nothing goes to the lead.
 export async function POST(request) {
+  if (PARTNERS_PARKED) return NextResponse.json({ error: "This page is switched off for now." }, { status: 410 }); // 2026-12-04, see lib/partners.js
   const b = await request.json().catch(() => ({}));
   if (b.website) return NextResponse.json({ ok: true });
   const p = PARTNERS[String(b.slug || "")];
