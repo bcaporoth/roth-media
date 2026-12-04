@@ -75,6 +75,14 @@ a.trow:hover strong { color: var(--clay); }
 .trow-top .dchip { flex: none; }
 .trow-sub { font-size: 0.82rem; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .trow-next { font-size: 0.86rem; font-weight: 600; }
+/* Today → Owed to clients: the row on the left, "Mark done" on the right (2026-12-04). */
+.towed { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.5rem 0.8rem; }
+.towed-btn { min-height: 44px; padding: 0.35rem 1rem; border: 1px solid var(--line); border-radius: 999px; background-color: transparent; color: var(--ink-soft); font: inherit; font-size: 0.84rem; white-space: nowrap; cursor: pointer; transition: color 0.15s, border-color 0.15s, background-color 0.15s; }
+.towed-btn:hover, .towed-btn:focus-visible { color: var(--ink); border-color: var(--ink-soft); }
+.towed-btn.towed-go { border-color: var(--clay); color: var(--clay); font-weight: 600; }
+.towed-btn.towed-go:hover, .towed-btn.towed-go:focus-visible { background-color: var(--clay); color: #fff; }
+.towed-btn:disabled { opacity: 0.6; cursor: default; }
+.towed.is-done .trow strong, .towed.is-done .trow-sub { opacity: 0.6; }
 .today-numbers { margin: 0.2rem 0 0; font-size: 0.9rem; color: var(--ink-soft); }
 .today-numbers b { color: var(--ink); font-weight: 600; }
 @media (max-width: 640px) {

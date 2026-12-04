@@ -6,6 +6,7 @@
 
 import Link from "next/link";
 import CopyChip from "./CopyChip";
+import OwedToday from "./OwedToday";
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const money = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
@@ -24,7 +25,6 @@ function Block({ kick, count, href, more, children }) {
 }
 
 const LEADS_SHOWN = 5;
-const OWED_SHOWN = 4;
 
 export default function TodayBoard({ view }) {
   const { dayLabel, shoots, leads, owed, balances, numbers, notes = [], after = [], months = null, money: cash = null } = view;
@@ -143,34 +143,8 @@ export default function TodayBoard({ view }) {
         {leads.ok && !leads.followUps && <p className="today-hint">Follow-up reminders show here once you run <code>supabase/studio-2.sql</code> once.</p>}
       </Block>
 
-      {/* 3 — owed */}
-      <Block kick="Owed to clients" count={owed.ok ? owed.rows.length : 0} href="/portal/admin/shoots" more="Shoots">
-        {!owed.ok ? (
-          <p className="today-empty">Shows up once Shoots is set up.</p>
-        ) : owed.rows.length === 0 ? (
-          <p className="today-empty">Nothing owed. Every finished shoot is delivered.</p>
-        ) : (
-          <ul className="tlist">
-            {owed.rows.slice(0, OWED_SHOWN).map((o) => (
-              <li key={o.id}>
-                <Link className="trow" href={`/portal/admin/shoots?open=${o.id}`}>
-                  <span className="trow-top"><strong>{o.title}</strong></span>
-                  <span className="trow-sub">{[o.client, `shot ${o.shot}`].filter(Boolean).join(" · ")}</span>
-                  <span className="dchips">
-                    {o.parts.map((p) => <span key={p.text} className={"dchip" + (p.overdue ? " is-over" : "")}>{p.text}</span>)}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-        {owed.ok && owed.rows.length > OWED_SHOWN && (
-          <p className="today-note"><Link href="/portal/admin/shoots">{owed.rows.length - OWED_SHOWN} more on Shoots →</Link></p>
-        )}
-        {owed.ok && !owed.ready && owed.rows.length > 0 && (
-          <p className="today-hint">Due dates are worked out from each shoot&apos;s date. Run <code>supabase/studio-2.sql</code> once to tick deliveries off.</p>
-        )}
-      </Block>
+      {/* 3 — owed (a client piece: each row has a "Mark done" button) */}
+      <OwedToday owed={owed} />
 
       {/* 4 — balances */}
       <Block kick="Balances due" count={balances.ok ? balances.due.length : 0} href="/portal/admin/pay" more="Payments">
