@@ -963,7 +963,9 @@ export default function AdminUploader({ gallery = null, onDone = null, album = n
       )}
       <div>
         <label htmlFor={filesId}>
-          {folderMode ? (append ? "Folder *" : "Gallery folder *") : "Photos & videos *"}
+          {/* 2026-12-04: Brandon found the add-to-gallery box "confusing" and
+              "intimidating": it is now three plain steps, no folder upload. */}
+          {append ? "1. Pick your photos and videos" : folderMode ? "Gallery folder *" : "Photos & videos *"}
         </label>
         {/* The real inputs are invisible; the buttons are their labels, so a
             thumb has something 44px tall to hit. Both inputs are name="files"
@@ -1002,7 +1004,7 @@ export default function AdminUploader({ gallery = null, onDone = null, album = n
           <p className="au-client-hint">
             Keep this screen open until it finishes — switching apps pauses the upload. If it dies, come back, pick the same photos again, and it carries on where it stopped.
           </p>
-        ) : (
+        ) : append ? null : (
           <label className="au-foldermode">
             <input
               type="checkbox"
@@ -1019,7 +1021,7 @@ export default function AdminUploader({ gallery = null, onDone = null, album = n
       </div>
 
       <div className="au-album">
-        <label htmlFor={`${filesId}-album`}>Put these in</label>
+        <label htmlFor={`${filesId}-album`}>{append ? "2. Where do they go?" : "Put these in"}</label>
         {folderMode ? (
           <p className="au-client-hint">
             Folder mode: the subfolder names decide the album. Files sitting right in the
@@ -1057,24 +1059,17 @@ export default function AdminUploader({ gallery = null, onDone = null, album = n
             </div>
             <p className="au-client-hint">
               {albumPick === NO_ALBUM
-                ? "They go in the gallery without an album. You can tap them later and put them in one."
+                ? "They go in the gallery without an album. You can move them later."
                 : albumPick === NEW_ALBUM
                   ? "A new album in this gallery, with these files in it."
-                  : `They go in “${albumPick}”, after what's already there.`}
+                  : "You can move them later."}
             </p>
           </>
-        )}
-        {append && (
-          <p className="au-client-hint au-append-hint">
-            New files go after what&apos;s already in the gallery — same gallery, same
-            link. Nothing is ever overwritten: a file that shares a name with one
-            already there is added next to it.
-          </p>
         )}
       </div>
 
       <button type="submit" disabled={busy}>
-        {busy ? "Uploading…" : append ? "Add to this gallery →" : "Create gallery →"}
+        {busy ? "Uploading…" : append ? "3. Upload →" : "Create gallery →"}
       </button>
 
       {busy && (

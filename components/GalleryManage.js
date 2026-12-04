@@ -421,9 +421,6 @@ export default function GalleryManage({ gallery, open, onChanged, askDelete, def
               )}
               {addOpen && (
                 <div className="gmanage-add">
-                  <p className="cover-picker-hint">
-                    Same gallery, same link. Pick which album they go in; you can always move them later.
-                  </p>
                   <AdminUploader
                     gallery={{ id: g.id, title: g.title, shareToken: g.share_token }}
                     album={addAlbum}
