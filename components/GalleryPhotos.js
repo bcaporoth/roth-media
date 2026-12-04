@@ -510,7 +510,6 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
             <button type="button" className="gph-create-btn" disabled={busy} onClick={() => { setCreating(true); setNewAlbum(""); setMsg(""); }}>
               + Create a new album
             </button>
-            <span className="gph-create-how">Make the album, then make folders inside it, then add the photos and videos. Albums sort by date, newest on top.</span>
           </>
         )}
       </div>
