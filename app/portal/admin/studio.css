@@ -981,3 +981,21 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .gpage-tabs .gmanage-tab:hover { border-color: var(--shop-orange); }
 .gpage-tabs .gmanage-tab.is-on { background: var(--shop-orange); border-color: var(--shop-orange); color: #141210; }
 .gpage-tabs { border-top-color: var(--shop-edge); }
+
+/* Picked files, each with a Remove button, before uploading (2026-12-04).
+   Shop look: thin-edged rows, quiet pill to remove. */
+.admin-upload .au-picked-list { list-style: none; margin: 0.7rem 0 0; padding: 0; display: grid; gap: 0.35rem; max-height: 16rem; overflow-y: auto; }
+.admin-upload .au-picked-list li {
+  display: flex; align-items: center; gap: 0.75rem; min-height: 44px; padding: 0.35rem 0.4rem 0.35rem 0.85rem;
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent); border-radius: 12px;
+  background: color-mix(in srgb, currentColor 4%, transparent);
+}
+.admin-upload .au-picked-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.88rem; }
+.admin-upload .au-picked-size { flex: none; font-size: 0.78rem; opacity: 0.65; font-variant-numeric: tabular-nums; }
+.admin-upload .au-unpick, .admin-upload .au-unpick-all {
+  flex: none; min-height: 36px; padding: 0 0.9rem; border-radius: 999px; cursor: pointer;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent); background: transparent; color: inherit;
+  background-image: none; box-shadow: none; width: auto;
+  font: inherit; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.02em; text-transform: none;
+}
+.admin-upload .au-unpick:hover, .admin-upload .au-unpick-all:hover { border-color: #f57920; color: #f57920; }

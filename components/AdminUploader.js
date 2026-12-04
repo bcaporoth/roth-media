@@ -407,7 +407,19 @@ export default function AdminUploader({ gallery = null, onDone = null, album = n
   }, []);
   const countPicked = (form) => {
     const fs = [...new FormData(form).getAll("files")].filter((f) => f && f.size > 0);
-    setPicked(fs.length ? { count: fs.length, bytes: fs.reduce((a, f) => a + f.size, 0) } : null);
+    setPicked(fs.length ? { count: fs.length, bytes: fs.reduce((a, f) => a + f.size, 0), files: fs } : null);
+  };
+  // Take a picked file back out before uploading (2026-12-04, Brandon: "when
+  // the user makes a mistake, you can't take away a file"). A file input's
+  // list can't be edited in place, so the input gets a new list without it.
+  const unpick = (form, file) => {
+    form.querySelectorAll('input[type="file"][name="files"]').forEach((input) => {
+      const keep = file ? [...(input.files || [])].filter((f) => f !== file) : []; // no file = Remove all
+      const dt = new DataTransfer();
+      keep.forEach((f) => dt.items.add(f));
+      input.files = dt.files;
+    });
+    countPicked(form);
   };
   // Where the files go. Picked from the gallery's existing albums, a new
   // name, or none (top of the gallery). Folder mode ignores this: there the
@@ -999,7 +1011,30 @@ export default function AdminUploader({ gallery = null, onDone = null, album = n
           <span className="au-picked" aria-live="polite">
             {picked ? `${picked.count} file${picked.count === 1 ? "" : "s"} · ${fmtBytes(picked.bytes)}` : "Nothing picked yet"}
           </span>
+          {picked && picked.count > 1 && !busy && (
+            <button type="button" className="au-unpick-all" onClick={(e) => unpick(e.currentTarget.form, null)}>
+              Remove all
+            </button>
+          )}
         </div>
+        {picked && !busy && (
+          <ul className="au-picked-list">
+            {picked.files.map((f, i) => (
+              <li key={`${f.name}-${f.size}-${i}`}>
+                <span className="au-picked-name">{f.webkitRelativePath || f.name}</span>
+                <span className="au-picked-size">{fmtBytes(f.size)}</span>
+                <button
+                  type="button"
+                  className="au-unpick"
+                  aria-label={`Remove ${f.name}`}
+                  onClick={(e) => unpick(e.currentTarget.form, f)}
+                >
+                  Remove
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         {phone ? (
           <p className="au-client-hint">
             Keep this screen open until it finishes — switching apps pauses the upload. If it dies, come back, pick the same photos again, and it carries on where it stopped.
