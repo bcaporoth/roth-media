@@ -5,6 +5,7 @@ import Link from "next/link";
 import { DESIGN_ACCENTS } from "../lib/design";
 import { markAdminDevice } from "../lib/track";
 import ContactLinks from "./ContactLinks";
+import LineIcon from "./LineIcon";
 // Every Studio screen's extra styles — imported here once, for all of them.
 import "../app/portal/admin/studio.css";
 
@@ -79,6 +80,9 @@ export function tabFor(active) {
   return STUDIO_TABS.find((t) => t.key === active || (t.subs || []).some((s) => s.key === active)) || null;
 }
 
+// The small symbol beside each top tab's name (2026-12-04).
+const STAB_ICON = { galleries: "image", clients: "person", shoots: "camera", calendar: "calendar", inbox: "inbox", today: "sun", money: "dollar", more: "dots" };
+
 export function StudioTabs({ active, newCount = 0, lookOpen = false, onLook = null }) {
   const ref = useRef(null);
   const tab = tabFor(active);
@@ -103,12 +107,15 @@ export function StudioTabs({ active, newCount = 0, lookOpen = false, onLook = nu
             className={"stab" + (tab?.key === t.key ? " is-active" : "")}
             aria-current={tab?.key === t.key ? (t.key === active ? "page" : "true") : undefined}
           >
-            {t.label}
-            {t.key === "inbox" && newCount > 0 && (
-              <span className="stab-badge" aria-label={`${newCount} new`}>
-                {newCount}
-              </span>
-            )}
+            <LineIcon name={STAB_ICON[t.key]} size={16} className="stab-icon" />
+            <span className="stab-label">
+              {t.label}
+              {t.key === "inbox" && newCount > 0 && (
+                <span className="stab-badge" aria-label={`${newCount} new`}>
+                  {newCount}
+                </span>
+              )}
+            </span>
           </Link>
         ))}
       </nav>

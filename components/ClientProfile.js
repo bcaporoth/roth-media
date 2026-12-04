@@ -20,6 +20,7 @@ import { confirmTap } from "../lib/confirm-tap";
 import { callOf, callLabel, callLink } from "../lib/call";
 import CopyButton from "./CopyButton";
 import QuickBill from "./QuickBill";
+import LineIcon from "./LineIcon";
 import AddressInput from "./AddressInput";
 import CalendlyBook from "./CalendlyBook";
 
@@ -105,6 +106,18 @@ export default function ClientProfile({ initial, emailReady }) {
       setD({ ...d, messages: [r.item, ...d.messages] }); setPasting(false); setPaste({ text: "", date: "" }); say("Added");
     } catch (err) { fail(err); }
   }
+  // Quick delete on an agreement or bill row (2026-12-04, Brandon: "I should
+  // be able to quick delete from here"). It is voided, not erased: it leaves
+  // this list and their portal, and its link stops working. Paid ones stay.
+  async function deleteAgreement(a) {
+    const who = String(c.name || "").trim().split(/\s+/)[0] || "their";
+    if (!confirmTap(`Delete "${a.title}"? It leaves ${who === "their" ? "their" : who + "'s"} portal and the link stops working.${a.signed ? " They already signed this one." : ""}`)) return;
+    try {
+      await api("/api/admin/agreements", { void: true, id: a.id });
+      setD((x) => ({ ...x, agreements: (x.agreements || []).filter((y) => y.id !== a.id) }));
+      say("Deleted");
+    } catch (err) { fail(err); }
+  }
   async function deleteCall(call) {
     if (!confirmTap("Delete this call sheet?")) return;
     try { await api("/api/admin/clients", { action: "call-delete", id: call.id }); setD({ ...d, calls: d.calls.filter((x) => x.id !== call.id) }); } catch (err) { fail(err); }
@@ -181,7 +194,7 @@ export default function ClientProfile({ initial, emailReady }) {
           like the header, instead of randomly in the mid page"). */}
       <div className="pbook-kinds cprof-tabs" role="tablist" aria-label="This client">
         {[["shoots", "Projects", (d.days || []).length || null], ["paper", "Forms", d.messages.length + d.intakes.length + d.calls.length + (d.discovery ? 1 : 0) + signs.length || null], ["notes", "Notes", null], ["gals", "Galleries", d.galleries.length || null], ["money", "Quotes & payments", bookings.length + d.payments.length || null], ["settings", "Settings", null]].map(([k, label, n]) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} className={"ifilter" + (tab === k ? " is-on" : "")} onClick={() => setTab(k)}>{label}{n ? <em className="ifilter-n"> {n}</em> : null}</button>
+          <button key={k} type="button" role="tab" aria-selected={tab === k} className={"ifilter" + (tab === k ? " is-on" : "")} onClick={() => setTab(k)}><LineIcon name={TAB_ICON[k]} className="cprof-tabicon" /><span className="cprof-tablabel">{label}{n ? <em className="ifilter-n">{n}</em> : null}</span></button>
         ))}
       </div>
 
@@ -195,6 +208,55 @@ export default function ClientProfile({ initial, emailReady }) {
       )}
 
       <div className={"cprof-cols" + (tab === "paper" ? " is-paper" : tab === "notes" ? " is-notes" : tab === "gals" ? " is-gals" : tab === "money" ? " is-money" : " is-hidden")}>
+        {/* One section for everything that tells Brandon who they are
+            (2026-12-04, Brandon: "this needs to be placed at the top of this
+            page, in a section with the initial inquiry as well, plus their
+            brief"). Three plain rows in one card, first on Forms. */}
+        <section className="cprof-card cprof-top cprof-about" id="about">
+          <div className="cprof-cardhead"><h2>About {c.name.split(" ")[0] || "them"}</h2></div>
+          <div className="cprof-sub">
+            <div className="cprof-cardhead"><h3>Getting to know them</h3>
+              {!isNoEmail(c.email) && <a className="achip achip-primary" href={`/portal/admin/clients/${c.id}/intake?step=know`}>{d.discovery ? "Edit with them" : "Fill in with them"}</a>}
+            </div>
+            {d.discovery
+              ? <><p className="gcard-meta">Updated {fmt(d.discovery.updated_at || d.discovery.created_at)}</p><Answers item={d.discovery} title="Goals, struggles, interests" /></>
+              : <p className="gcard-meta">Their goals, what&apos;s been hard, and what they want. Fill it in together. It ends with booking your next meeting in Calendly.</p>}
+          </div>
+          {/* Only when they sent something (2026-12-04, Brandon: "this might
+              not even be necessary, no?"). Website inquiries land here by
+              themselves; an empty row is just noise. */}
+          {d.messages.length > 0 && (
+          <div className="cprof-sub">
+            <div className="cprof-cardhead"><h3>Initial inquiry{d.messages.length > 0 && <em className="cprof-count">{d.messages.length}</em>}</h3>
+              <button type="button" className="achip" onClick={() => setPasting(!pasting)}>{pasting ? "Cancel" : "+ Paste an old one"}</button>
+            </div>
+            {pasting && (
+              <form className="cprof-paste" onSubmit={addInquiry}>
+                <textarea rows={6} required placeholder="Paste what they sent — the old form, the text, the email…" value={paste.text} onChange={(e) => setPaste({ ...paste, text: e.target.value })} />
+                <div className="gcard-actions"><label className="gcard-meta">Sent on <input type="date" value={paste.date} onChange={(e) => setPaste({ ...paste, date: e.target.value })} /></label><button type="submit" className="abtn">Save</button></div>
+              </form>
+            )}
+            {d.messages.length === 0 && !pasting && <p className="gcard-meta">Nothing on file yet — paste in what they first sent, if you have it.</p>}
+            {d.messages.map((m, i) => <Answers key={m.id} item={m} title={`${m.summary || m.subject || m.kind} · ${fmt(m.created_at)}`} closed={i > 0} />)}
+          </div>
+          )}
+          <div className="cprof-sub">
+            <div className="cprof-cardhead"><h3>Their brief{d.intakes.length > 0 && <em className="cprof-count">{d.intakes.length}</em>}</h3>
+              <div className="gcard-actions">
+                {!isNoEmail(c.email) && <a className="achip" href={`/portal/admin/clients/${c.id}/intake?step=shoot`}>{d.intakes.length ? "Edit with them" : "Fill in with them"}</a>}
+                <button type="button" className="achip" onClick={() => intakeSent("copy")}>Copy intake link</button>
+                {c.phone && <button type="button" className="achip" onClick={() => intakeSent("sms")}>Text it</button>}
+                <button type="button" className="achip" onClick={() => intakeSent("mail")}>Email it</button>
+              </div>
+            </div>
+            {d.intakes.length === 0 && (
+              <p className="gcard-meta">{d.intakeSent ? `Link sent ${fmt(d.intakeSent.created_at)} — nothing back yet.` : "Nothing yet — send them the link. Their answers feed the call sheet and the day plan."}</p>
+            )}
+            {brief && <p className="gcard-meta">Updated {fmt(brief.updated_at)} · {d.intakes[0]?.utm?.by === "brandon" ? "you filled it in together" : "they can edit it from their portal"}.</p>}
+            {d.intakes.map((it, i) => <Answers key={it.id} item={it} title={`${TYPE_LABEL[typeOf(it.utm?.type)]} brief · ${fmt(it.updated_at || it.created_at)}${i > 0 ? " (older)" : ""}`} closed={i > 0} />)}
+          </div>
+        </section>
+
         {/* Everything that gets signed (the agreements table: plan, upkeep,
             shoot agreements, and a quote once it is signed). 2026-12-01,
             Brandon: "all things that end up getting signed go here". First on
@@ -212,51 +274,13 @@ export default function ClientProfile({ initial, emailReady }) {
                 <span className={"itag " + (a.tone === "done" ? "itag-booked" : a.tone === "part" ? "itag-contacted" : "")}>{a.status}</span>{" "}
                 <strong>{a.title}</strong> <span className="gcard-meta">· {a.detail}</span>{" "}
                 <a href={a.href} target="_blank" rel="noreferrer">Open</a>
+                {!a.paid && <button type="button" className="cprof-signdel" onClick={() => deleteAgreement(a)} aria-label={`Delete ${a.title}`}>Delete</button>}
               </li>
             ))}</ul>
           )}
         </section>
 
         <div className="cprof-col cprof-ref">
-          <section className="cprof-card">
-            <div className="cprof-cardhead"><h2>Initial inquiry{d.messages.length > 0 && <em className="cprof-count">{d.messages.length}</em>}</h2>
-              <button type="button" className="achip" onClick={() => setPasting(!pasting)}>{pasting ? "Cancel" : "+ Paste an old one"}</button>
-            </div>
-            {pasting && (
-              <form className="cprof-paste" onSubmit={addInquiry}>
-                <textarea rows={6} required placeholder="Paste what they sent — the old form, the text, the email…" value={paste.text} onChange={(e) => setPaste({ ...paste, text: e.target.value })} />
-                <div className="gcard-actions"><label className="gcard-meta">Sent on <input type="date" value={paste.date} onChange={(e) => setPaste({ ...paste, date: e.target.value })} /></label><button type="submit" className="abtn">Save</button></div>
-              </form>
-            )}
-            {d.messages.length === 0 && !pasting && <p className="gcard-meta">Nothing on file yet — paste in what they first sent, if you have it.</p>}
-            {d.messages.map((m, i) => <Answers key={m.id} item={m} title={`${m.summary || m.subject || m.kind} · ${fmt(m.created_at)}`} closed={i > 0} />)}
-          </section>
-
-          <section className="cprof-card">
-            <div className="cprof-cardhead"><h2>Getting to know them</h2>
-              {!isNoEmail(c.email) && <a className="achip achip-primary" href={`/portal/admin/clients/${c.id}/intake?step=know`}>{d.discovery ? "Edit with them" : "Fill in with them"}</a>}
-            </div>
-            {d.discovery
-              ? <><p className="gcard-meta">Updated {fmt(d.discovery.updated_at || d.discovery.created_at)}</p><Answers item={d.discovery} title="Goals, struggles, interests" /></>
-              : <p className="gcard-meta">Their goals, what&apos;s been hard, and what they want. Fill it in together. It ends with booking your next meeting in Calendly.</p>}
-          </section>
-
-          <section className="cprof-card">
-            <div className="cprof-cardhead"><h2>Their brief{d.intakes.length > 0 && <em className="cprof-count">{d.intakes.length}</em>}</h2>
-              <div className="gcard-actions">
-                {!isNoEmail(c.email) && <a className="achip" href={`/portal/admin/clients/${c.id}/intake?step=shoot`}>{d.intakes.length ? "Edit with them" : "Fill in with them"}</a>}
-                <button type="button" className="achip" onClick={() => intakeSent("copy")}>Copy intake link</button>
-                {c.phone && <button type="button" className="achip" onClick={() => intakeSent("sms")}>Text it</button>}
-                <button type="button" className="achip" onClick={() => intakeSent("mail")}>Email it</button>
-              </div>
-            </div>
-            {d.intakes.length === 0 && (
-              <p className="gcard-meta">{d.intakeSent ? `Link sent ${fmt(d.intakeSent.created_at)} — nothing back yet.` : "Nothing yet — send them the link. Their answers feed the call sheet and the day plan."}</p>
-            )}
-            {brief && <p className="gcard-meta">Updated {fmt(brief.updated_at)} · {d.intakes[0]?.utm?.by === "brandon" ? "you filled it in together" : "they can edit it from their portal"}.</p>}
-            {d.intakes.map((it, i) => <Answers key={it.id} item={it} title={`${TYPE_LABEL[typeOf(it.utm?.type)]} brief · ${fmt(it.updated_at || it.created_at)}${i > 0 ? " (older)" : ""}`} closed={i > 0} />)}
-          </section>
-
           <InspoCard client={c} save={saveClient} />
           <BrandCard client={c} initial={d.brand} emailReady={emailReady} say={say} fail={fail} copy={copy} />
           <PlanCard client={c} brand={d.brand} />
@@ -500,6 +524,9 @@ function CallSheet({ call, client, brief, open, onToggle, onDelete, onError }) {
 // After delivery, per gallery: Sent → Review asked → Friend code sent →
 // Rebook nudge. The next step is the one lit up; the words are Brandon's
 // approved pitch copy, opened in his own Messages/Mail; a tap stamps it.
+// The symbol beside each tab name (components/LineIcon.js).
+const TAB_ICON = { shoots: "camera", paper: "page", notes: "pencil", gals: "image", money: "dollar", settings: "sliders" };
+
 function AfterDelivery({ gallery: g, client: c, type, say, fail }) {
   const [stamps, setStamps] = useState({ referral_sent_at: g.referral_sent_at || null, rebook_nudged_at: g.rebook_nudged_at || null });
   const gg = { ...g, ...stamps };
