@@ -217,15 +217,6 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
     setRemoving(false);
     setMsg("");
   }
-  function selectFiles(files) {
-    setPicked((p) => {
-      const all = files.every((f) => p.has(f.filename));
-      const next = new Set(p);
-      for (const f of files) (all ? next.delete(f.filename) : next.add(f.filename));
-      return next;
-    });
-    setRemoving(false);
-  }
   function clear() {
     setPicked(new Set());
     setWhereDay(null);
@@ -483,7 +474,6 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
     </ul>
   );
 
-  const allFilesOf = (D) => D.folders.flatMap((F) => F.files);
 
   return (
     <div className="gph">
@@ -521,8 +511,6 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
 
       <div className="gph-scroll">
         {days.map((D, di) => {
-          const dayFiles = allFilesOf(D);
-          const dayAllOn = dayFiles.every((f) => picked.has(f.filename));
           const isTop = D.day === TOP;
           const dayR = isTop ? { kind: "top", day: TOP, folder: TOP } : { kind: "day", day: D.day, folder: TOP };
           return (
@@ -565,11 +553,6 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
                       {isTop && <small>clients see these as “More”</small>}
                     </h4>
                     <span className="gph-actions">
-                      {dayFiles.length > 0 && (
-                        <button type="button" className="achip" disabled={busy} onClick={() => selectFiles(dayFiles)}>
-                          {dayAllOn ? "Unselect all" : "Select all"}
-                        </button>
-                      )}
                       {/* 2026-12-04: open this album the way the client sees it (new tab). */}
                       {!isTop && !D.empty && (
                         <a className="achip gph-see" href={`/portal/gallery/${gallery.id}?album=${albumParam(D.day)}`} target="_blank" rel="noopener" title="Opens this album the way your client sees it, in a new tab">
