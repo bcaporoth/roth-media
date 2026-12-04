@@ -79,7 +79,7 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
   const [naming1, setNaming1] = useState(null); // filename whose name box is open
   const [name1, setName1] = useState("");
   const toolsBtn = (k, what) => (
-    <button type="button" className={"achip gph-more" + (tools === k ? " is-on" : "")} aria-expanded={tools === k} aria-label={`More for ${what}`} title="Copy link, rename, move up or down" onClick={() => setTools((t) => (t === k ? "" : k))}>
+    <button type="button" className={"achip gph-more" + (tools === k ? " is-on" : "")} aria-expanded={tools === k} aria-label={`More for ${what}`} title="More: move up or down, or delete when empty" onClick={() => setTools((t) => (t === k ? "" : k))}>
       {tools === k ? "Done" : "⋯"}
     </button>
   );
@@ -536,6 +536,7 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
                       {!isTop && <span className="gph-kind gph-kind-icon" role="img" aria-label="Album">{ALBUM_ICON}</span>}
                       <button type="button" className="gph-title-btn" title={isTop ? "Put these in an album" : "Click to rename this album"} disabled={busy} onClick={() => startRename(dayR, isTop ? "" : D.day)}>
                         {isTop ? "Not in an album" : D.day}
+                        <span className="gph-pen" aria-hidden="true">✎</span>
                       </button>{" "}
                       <em>{D.empty ? "empty" : plural(D.count, "file")}</em>
                       {!isTop && (dating === D.day ? (
@@ -555,6 +556,12 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
                           📅 {albumDates[D.day] ? fmtDay(albumDates[D.day]) : "Add date"}
                         </button>
                       ))}
+                      {/* 2026-12-04: the album's link sits right by its name. */}
+                      {!isTop && !D.empty && gallery.share_token && (
+                        <button type="button" className={"gph-link" + (copied === `d:${D.day}` ? " is-on" : "")} onClick={() => copyLink(`d:${D.day}`, D.day, null)} title="Copies a link that opens right on this album">
+                          {copied === `d:${D.day}` ? "Copied ✓" : "🔗 Copy link"}
+                        </button>
+                      )}
                       {isTop && <small>clients see these as “More”</small>}
                     </h4>
                     <span className="gph-actions">
@@ -584,21 +591,12 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
                           + New folder
                         </button>
                       )}
-                      {tools === `d:${D.day}` && (<>
-                      {!isTop && gallery.share_token && (
-                        <button type="button" className={"achip" + (copied === `d:${D.day}` ? " is-on" : "")} onClick={() => copyLink(`d:${D.day}`, D.day, null)} title="Copies a link that opens right on this album">
-                          {copied === `d:${D.day}` ? "Copied ✓" : "🔗 Copy link"}
-                        </button>
-                      )}
-                      <button type="button" className="achip" disabled={busy} onClick={() => startRename(dayR, isTop ? "" : D.day)}>
-                        {isTop ? "Put in an album…" : "Rename"}
-                      </button>
-                      {D.empty && (
+                      {/* Rename = tap the name; ⋯ only holds Delete on an empty album (2026-12-04). */}
+                      {D.empty && tools === `d:${D.day}` && (<>
                         <button type="button" className="achip achip-danger" disabled={busy} onClick={() => dropAlbum(D.day)}>Delete empty album</button>
-                      )}
 
                       </>)}
-                      {toolsBtn(`d:${D.day}`, isTop ? "photos not in an album" : D.day)}
+                      {D.empty && toolsBtn(`d:${D.day}`, D.day)}
                     </span>
                   </>
                 )}
@@ -631,7 +629,6 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
                 const loose = F.folder === TOP;
                 const showHead = !isTop && (!loose || D.folders.length > 1);
                 const fR = { kind: "folder", day: D.day, folder: F.folder };
-                const fAllOn = F.files.every((f) => picked.has(f.filename));
                 return (
                   <div key={F.folder || "·"} className={"gph-folder" + (loose ? " is-loose" : "")}>
                     {showHead && (
@@ -643,18 +640,20 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
                             <h5 className="gph-ftitle">
                               <button type="button" className="gph-title-btn" disabled={busy} title={loose ? "Put these in a folder" : "Click to rename this folder"} onClick={() => startRename(fR, loose ? "" : F.folder)}>
                                 {loose ? "Not in a folder" : `${FOLDER_ICON} ${F.folder}`}
+                                <span className="gph-pen" aria-hidden="true">✎</span>
                               </button>{" "}
                               <em>{plural(F.files.length, "file")}</em>
+                              {/* The folder's link sits right by its name (2026-12-04). */}
+                              {!loose && !isTop && F.files.length > 0 && gallery.share_token && (
+                                <button type="button" className={"gph-link" + (copied === `f:${D.day}›${F.folder}` ? " is-on" : "")} onClick={() => copyLink(`f:${D.day}›${F.folder}`, D.day, F.folder)} title="Copies a link that opens right on this folder">
+                                  {copied === `f:${D.day}›${F.folder}` ? "Copied ✓" : "🔗 Copy link"}
+                                </button>
+                              )}
                             </h5>
                             <span className="gph-actions gph-factions">
                               {n > 0 && !loose && !pickedFiles.every((f) => f.album === keyOf(D.day, F.folder)) && (
                                 <button type="button" className="achip gph-here" disabled={busy} onClick={() => moveTo(D.day, F.folder)}>
                                   Move {n} here
-                                </button>
-                              )}
-                              {F.files.length > 0 && (
-                                <button type="button" className="achip" disabled={busy} onClick={() => selectFiles(F.files)}>
-                                  {fAllOn ? "Unselect" : "Select"}
                                 </button>
                               )}
                               {!loose && (
@@ -663,14 +662,6 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
                                 </button>
                               )}
                               {tools === `f:${D.day}›${F.folder}` && (<>
-                              {!loose && !isTop && gallery.share_token && (
-                                <button type="button" className={"achip" + (copied === `f:${D.day}›${F.folder}` ? " is-on" : "")} onClick={() => copyLink(`f:${D.day}›${F.folder}`, D.day, F.folder)} title="Copies a link that opens right on this folder">
-                                  {copied === `f:${D.day}›${F.folder}` ? "Copied ✓" : "🔗 Link"}
-                                </button>
-                              )}
-                              <button type="button" className="achip" disabled={busy} onClick={() => startRename(fR, loose ? "" : F.folder)}>
-                                {loose ? "Make a folder…" : "Rename"}
-                              </button>
                               {F.empty && (
                                 <button type="button" className="achip achip-danger" disabled={busy} onClick={() => dropFolder(D.day, F.folder)}>Delete empty folder</button>
                               )}
@@ -681,7 +672,8 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
                                 </>
                               )}
                               </>)}
-                              {toolsBtn(`f:${D.day}›${F.folder}`, loose ? "photos not in a folder" : F.folder)}
+                              {/* ⋯ only when there's something in it: move up/down, or delete an empty folder. */}
+                              {(F.empty || D.folders.length > 1) && toolsBtn(`f:${D.day}›${F.folder}`, loose ? "photos not in a folder" : F.folder)}
                             </span>
                           </>
                         )}

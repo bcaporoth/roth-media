@@ -932,3 +932,10 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
   .gpage-tabs .gmanage-tabs { display: grid; grid-template-columns: 1fr 1fr; }
   .gpage-tabs .gmanage-tabs .achip { justify-content: center; }
 }
+/* Album/folder names: tap to rename (✎); the link sits beside the name (2026-12-04). */
+.gph-pen { margin-left: 0.35rem; font-size: 0.8em; opacity: 0.45; font-weight: 400; }
+.gph-title-btn { cursor: pointer; }
+.gph-title-btn:hover .gph-pen, .gph-title-btn:focus-visible .gph-pen { opacity: 0.9; }
+.gph-link { margin-left: 0.4rem; padding: 0.15rem 0.65rem; min-height: 32px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink-soft); font: inherit; font-size: 0.82rem; font-weight: 500; cursor: pointer; vertical-align: middle; }
+.gph-link:hover { color: var(--ink, inherit); border-color: currentColor; }
+.gph-link.is-on { color: #141414; background: #f4f4f2; border-color: #f4f4f2; }
