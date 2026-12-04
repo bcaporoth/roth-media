@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import PortalNav from "../../../../components/PortalNav";
 import StudioShell from "../../../../components/StudioShell";
 import StudioFooter from "../../../../components/StudioFooter";
@@ -20,8 +21,14 @@ const nextMonth = (m) => { const [y, mo] = m.split("-").map(Number); return mo =
 
 // Each partner's month: leads to work, the numbers for their report, and
 // the buttons to send it and to charge closing fees.
+// Parked 2026-12-04 (Brandon: "get rid of this… put on backburner, should
+// not have play in process right now"). Nothing is deleted: flip PARKED to
+// false and put the Partners line back in components/StudioShell.js.
+const PARKED = true;
+
 export default async function PartnersAdmin({ searchParams }) {
   const user = await requireAdminPage();
+  if (PARKED) redirect("/portal/admin/pay");
   const sp = await searchParams;
   const month = /^\d{4}-\d{2}$/.test(String(sp?.m || "")) ? sp.m : thisMonth();
   const newCount = await newLeadCount();

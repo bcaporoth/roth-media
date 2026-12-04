@@ -56,7 +56,11 @@ export const STUDIO_TABS = [
     subs: [
       { key: "pay", label: "Payments", href: "/portal/admin/pay" },
       { key: "quotes", label: "Quotes", href: "/portal/admin/quotes" },
-      { key: "partners", label: "Partners", href: "/portal/admin/partners" },
+      // Partners is parked (2026-12-04, Brandon: "get rid of this… not usable
+      // right now, put on backburner"). The page and its code are kept;
+      // /portal/admin/partners sends him to Payments. To bring it back, put
+      // this line back and flip PARKED in that page:
+      // { key: "partners", label: "Partners", href: "/portal/admin/partners" },
       { key: "coupons", label: "Coupons", href: "/portal/admin/coupons" },
     ],
   },

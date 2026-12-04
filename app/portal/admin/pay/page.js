@@ -6,7 +6,6 @@ import { requireAdminPage } from "../../../../lib/admin-guard";
 import { newLeadCount } from "../../../../lib/studio-data";
 import { OPEN_AMOUNT_LINK, RETAINER_RATE, payablePackages } from "../../../../lib/payments";
 import { money } from "../../../../lib/packages";
-import Link from "next/link";
 import BalanceList from "../../../../components/BalanceList";
 import { supabaseAdmin } from "../../../../lib/supabase-admin";
 import { BOOKING_COLS, splitBookings, usd } from "../../../../lib/money-view";
@@ -214,9 +213,6 @@ export default async function PayAdminPage({ searchParams }) {
           </li>
         </ul>
 
-        <p className="inbox-hint" style={{ marginTop: "1.2rem" }}>
-          Partner closing fees and event charges are on the <Link href="/portal/admin/partners">Partners tab →</Link>
-        </p>
       </StudioShell>
       <StudioFooter />
     </>

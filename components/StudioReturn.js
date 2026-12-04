@@ -35,8 +35,11 @@ export default function StudioReturn() {
 
   if (!href) return null;
   return (
-    <a className="studio-return" href={href} aria-label="Back to Command Center">
-      <span aria-hidden="true">←</span> Command Center
+    // 2026-12-04, Brandon: "the usual back to command center button, just make
+    // it back to Studio please." Only this pill; the place is still called
+    // the Command Center everywhere else.
+    <a className="studio-return" href={href} aria-label="Back to Studio">
+      <span aria-hidden="true">←</span> Studio
     </a>
   );
 }
