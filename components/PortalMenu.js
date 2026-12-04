@@ -25,15 +25,16 @@ const SHOWS = [["business", "Business"], ["wedding", "Weddings"], ["family", "Po
 const MAX = 99;
 const money = (n) => "$" + (Number.isInteger(n) ? n.toLocaleString("en-US") : n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 
-export default function PortalMenu({ sections, notes, lead = "business" }) {
+export default function PortalMenu({ sections, notes, lead = "business", switcher = false }) {
   const rows = useMemo(() => sections.flatMap((s) => s.rows), [sections]);
   const byKey = useMemo(() => Object.fromEntries(rows.map((r) => [r.key, r])), [rows]);
   const [list, setList] = useState({});
-  const [show, setShow] = useState(lead);
+  // No buttons (every client): the whole of their own list shows.
+  const [show, setShow] = useState(switcher ? lead : "all");
   const shows = SHOWS.filter(([k]) => k === "all" || sections.some((s) => s.group === k));
   const shown = show === "all" ? sections : sections.filter((s) => s.group === show);
   // The reel and ads notes only matter when business lines are on screen.
-  const shownNotes = show === "wedding" || show === "family" ? notes.slice(0, 1) : notes;
+  const shownNotes = shown.some((sec) => sec.group === "business") ? notes : notes.slice(0, 1);
   const pickShow = (k) => {
     setShow(k);
     try {
@@ -55,10 +56,10 @@ export default function PortalMenu({ sections, notes, lead = "business" }) {
       }
       setList(clean);
       const savedShow = window.localStorage.getItem(SHOW_KEY);
-      if (savedShow && SHOWS.some(([k]) => k === savedShow)) setShow(savedShow);
+      if (switcher && savedShow && SHOWS.some(([k]) => k === savedShow)) setShow(savedShow);
     } catch {}
     setReady(true);
-  }, [byKey]);
+  }, [byKey, switcher]);
 
   useEffect(() => {
     if (!ready) return;
@@ -110,10 +111,10 @@ export default function PortalMenu({ sections, notes, lead = "business" }) {
     <>
       <div className="pt-menu-head">
         <h2 id="pt-menu-h" className="cx-kick">Services &amp; prices</h2>
-        <p className="pt-menu-lede"><strong>{shown.some((sec) => sec.pick) ? "Pick a session, then tap any add-ons." : "Tap anything to add it to your list."}</strong> Your list and the total add up below.</p>
+        <p className="pt-menu-lede"><strong>{shown.some((sec) => sec.pick) ? "Pick a project, then tap any add-ons." : "Tap anything to add it to your list."}</strong> Your list and the total add up below.</p>
       </div>
 
-      {shows.length > 2 && (
+      {switcher && shows.length > 2 && (
         <div className="pt-show" role="group" aria-label="Choose what the list shows">
           <span className="pt-show-label">Show me</span>
           {shows.map(([k, label]) => (

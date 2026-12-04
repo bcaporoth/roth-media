@@ -939,3 +939,45 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .gph-link { margin-left: 0.4rem; padding: 0.15rem 0.65rem; min-height: 32px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink-soft); font: inherit; font-size: 0.82rem; font-weight: 500; cursor: pointer; vertical-align: middle; }
 .gph-link:hover { color: var(--ink, inherit); border-color: currentColor; }
 .gph-link.is-on { color: #141414; background: #f4f4f2; border-color: #f4f4f2; }
+
+/* ---------------------------------------------------------------------------
+   The Shop look on a gallery's page (2026-12-04, Brandon about the client
+   Shop: "I like the way that this page looks. Can you make things look kind
+   of synonymous?"). Same parts as app/theme/portal.css .pt-menu-sec /
+   .pt-pick / .pt-pick-add / .pt-show-btn: soft cards with a thin edge, small
+   orange letter-spaced titles, display-font names, and orange outline pills
+   for the main action in each row. Edges and fills come from currentColor so
+   the light look works too.
+   ------------------------------------------------------------------------- */
+.admin-shell { --shop-orange: #f57920; --shop-edge: color-mix(in srgb, currentColor 14%, transparent); --shop-edge-2: color-mix(in srgb, currentColor 22%, transparent); --shop-fill: color-mix(in srgb, currentColor 4%, transparent); }
+
+/* Cards: the page header and each album */
+.gpage-head, .gph-day { border: 1px solid var(--shop-edge); border-radius: 16px; background: linear-gradient(180deg, color-mix(in srgb, currentColor 6%, transparent), color-mix(in srgb, currentColor 2%, transparent)); box-shadow: 0 1px 0 rgba(255,255,255,0.05) inset, 0 6px 16px rgba(0,0,0,0.18); }
+.gph-day { padding: 1rem 1rem 0.9rem; gap: 0.75rem; }
+.gph-day.is-top, .gph-day.is-empty { border-style: dashed; }
+.gph-day > .gph-dayhead { background: transparent; position: static; padding: 0 0.1rem 0.7rem; border-bottom: 1px solid var(--shop-edge); }
+.gph-day .gph-title { font-family: var(--font-display), sans-serif; font-size: 1.15rem; font-weight: 600; letter-spacing: -0.01em; }
+.gph-kind { color: var(--shop-orange); }
+
+/* Folders: the Shop's rows (a soft box, no line down the left) */
+.gph-folder { padding: 0.75rem 0.8rem 0.8rem; border: 1px solid var(--shop-edge); border-left: 1px solid var(--shop-edge); border-radius: 12px; background: var(--shop-fill); transition: border-color 0.15s; }
+.gph-folder:hover { border-color: color-mix(in srgb, var(--shop-orange) 55%, transparent); }
+.gph-day.is-top .gph-folder, .gph-folder.is-loose:only-of-type { padding: 0; border: 0; background: none; }
+.gph-ftitle { font-family: var(--font-display), sans-serif; font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; }
+
+/* Main actions: orange outline pills that fill on hover (the Shop's "+ Add") */
+.admin-shell .achip.gph-add, .gph-create-btn { border: 1.5px solid var(--shop-orange); background: transparent; color: var(--shop-orange); font-weight: 700; box-shadow: none !important; background-image: none !important; transition: background 0.15s, color 0.15s; }
+.admin-shell .achip.gph-add:hover, .admin-shell .achip.gph-add.is-on, .gph-create-btn:hover { background: var(--shop-orange); color: #141210; }
+.gph-create-btn { min-height: 52px; }
+
+/* Quiet extras (See it, ⋯, Copy link, date): thin edge, no shine */
+.gph-actions .achip:not(.gph-add), .gph-factions .achip:not(.gph-add), .gpage-info .achip { border: 1px solid var(--shop-edge-2); background: transparent; background-image: none !important; box-shadow: none !important; }
+.gph-actions .achip:not(.gph-add):hover, .gph-factions .achip:not(.gph-add):hover, .gpage-info .achip:hover { border-color: var(--shop-orange); }
+.gph-link, .gph-date { border-color: var(--shop-edge-2); }
+.gph-link:hover, .gph-date:hover { border-color: var(--shop-orange); color: inherit; }
+
+/* Tabs in the header: the Shop's "Show me" chips, the open one orange */
+.gpage-tabs .gmanage-tab { border: 1.5px solid var(--shop-edge-2); background: var(--shop-fill); background-image: none !important; box-shadow: none !important; font-weight: 650; }
+.gpage-tabs .gmanage-tab:hover { border-color: var(--shop-orange); }
+.gpage-tabs .gmanage-tab.is-on { background: var(--shop-orange); border-color: var(--shop-orange); color: #141210; }
+.gpage-tabs { border-top-color: var(--shop-edge); }

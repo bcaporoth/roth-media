@@ -52,7 +52,7 @@ export default async function ShopPage() {
   return (
     <PortalFrame nav={nav} className="pt-brief pt-pricelist mx-page">
       <PortalTop who={who} page="Shop" />
-      <MenuSection menu={menu} lead={lead} />
+      <MenuSection menu={menu} lead={lead} preview={email === ADMIN_EMAIL} />
     </PortalFrame>
   );
 }

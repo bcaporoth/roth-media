@@ -8076,3 +8076,39 @@ body:has(.admin-shell) .portal-appbar .brand-chip { background: transparent; pad
   .sday.is-client .sday-rowbtn { grid-template-columns: auto 1.4rem minmax(0, 1fr); }
   .sday.is-client .sday-status { grid-column: 3; justify-self: start; }
 }
+
+/* ---------------------------------------------------------------------------
+   Fold arrows and script rows in the Shop look (2026-12-04, Brandon: "I
+   really don't like the dropdown menu look, specifically the orange circle
+   with the arrow. I like how streamlined everything looks here" — the client
+   Shop). Every fold (client page boxes, Shoots list, a project's script rows,
+   the Projects list) now shows one thin arrow with no circle behind it; it
+   turns down when the row is open. Rows get the Shop's soft box and an orange
+   edge on hover. The !important lines beat the older circle rules above,
+   which each set their own background.
+   ------------------------------------------------------------------------- */
+.cprof-toggle::before, .shoot-row::before, .shoot-row-link::before, .sday-rowbtn::before {
+  content: "" !important;
+  width: 0.95rem !important; height: 0.95rem !important; border-radius: 0 !important;
+  background: currentColor !important; opacity: 0.55;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 5l7 7-7 7' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat !important;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 5l7 7-7 7' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat !important;
+  transition: transform 0.15s, opacity 0.15s;
+}
+.cprof-toggle[aria-expanded="true"]::before, .shoot-row[aria-expanded="true"]::before, .sday-rowbtn[aria-expanded="true"]::before { opacity: 1; transform: rotate(90deg); }
+.cprof-toggle:hover::before, .shoot-row:hover::before, .shoot-row-link:hover::before, .sday-rowbtn:hover::before { opacity: 0.9; }
+@media (prefers-reduced-motion: reduce) { .cprof-toggle::before, .shoot-row::before, .sday-rowbtn::before { transition: none; } }
+
+/* Script rows: the Shop's row box */
+.sday-row { border: 1px solid color-mix(in srgb, currentColor 16%, transparent); border-radius: 12px; background: color-mix(in srgb, currentColor 4%, transparent); transition: border-color 0.15s, box-shadow 0.15s; }
+.sday-row:hover { border-color: rgba(245, 121, 32, 0.75); }
+.sday-row.is-open { border-color: #f57920; box-shadow: 0 0 0 1px #f57920 inset; }
+.sday-rowbtn { border-radius: 12px; }
+.sday-rowbtn:hover { background: transparent; }
+.cprof-toggle { border-color: color-mix(in srgb, currentColor 16%, transparent); background: color-mix(in srgb, currentColor 4%, transparent); }
+.cprof-toggle:hover, .cprof-toggle[aria-expanded="true"] { border-color: #f57920; }
+/* Shoots list rows too */
+.shoot { border: 1px solid color-mix(in srgb, currentColor 16%, transparent); border-radius: 12px; background: color-mix(in srgb, currentColor 4%, transparent); transition: border-color 0.15s, box-shadow 0.15s; }
+.shoot:hover { border-color: rgba(245, 121, 32, 0.75); }
+.shoot.is-open { border-color: #f57920; box-shadow: 0 0 0 1px #f57920 inset; }
+.shoot-row:hover { background: transparent; transform: none; }

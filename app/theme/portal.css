@@ -992,7 +992,7 @@ body:has(.pt-gal .lightbox) .pnav-bottom, body:has(.pt-gal .lightbox) .studio-re
 .pt-show-btn.is-on { background: #f57920; border-color: #f57920; color: #141210; }
 /* The three sessions: big choose-one cards across the top */
 .pt-sessions-wrap { display: grid; gap: 0.7rem; }
-.pt-sessions { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.pt-sessions { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; } /* small project · big project */
 .pt-session { display: flex; border-radius: 16px; border: 1.5px solid rgba(255,255,255,0.18); background: linear-gradient(180deg, rgba(255,255,255,0.07), rgba(255,255,255,0.02)); box-shadow: 0 6px 16px rgba(0,0,0,0.24); transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s; }
 .pt-session:hover { border-color: rgba(245,121,32,0.8); transform: translateY(-2px); box-shadow: 0 10px 22px rgba(0,0,0,0.32); }
 .pt-session.is-on { border-color: #f57920; box-shadow: 0 0 0 1.5px #f57920 inset, 0 6px 16px rgba(0,0,0,0.24); background: rgba(255,255,255,0.09); }

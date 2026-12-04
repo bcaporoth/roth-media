@@ -487,25 +487,24 @@ function GiftCards({ gifts, name }) {
 // its rows as three big cards. The filming-only day blocks and the lines with
 // no price yet are for Brandon's own quotes, so they stay off this list.
 const MENU_SECTIONS = [
-  { title: "Pick a session", pick: "session", ids: ["session-hour", "session-half", "session-full"] },
-  { title: "Add-ons", ids: ["reel", "shortfilm", "photoset", "drone", "coverage", "rush", "raw"], foot: "If what you add won't fit in your session's time, an extra hour is $125. That gets set in your quote." },
-  { title: "Ads & website", ids: ["ads", "website"] },
+  { title: "Pick a project", pick: "session", ids: ["project-small", "project-big"] },
+  { title: "Add-ons", ids: ["reel", "shortfilm", "photoset", "drone", "homevideo", "coverage", "rush", "raw"], foot: "If what you add won't fit in your project's time, an extra hour is $125. That gets set in your quote." },
+  { title: "Ads, posting & website", ids: ["ads", "posting", "website"] },
 ];
 const MENU_HIDE = ["halfday", "fullday", "photos", "headshots", "lighting", "mics", "second", "highlight", "interview"];
 // What a line is called on the client's list (the quote builder keeps its own names).
-const MENU_NAME = { "session-hour": "One Hour", "session-half": "Half Day", "session-full": "Full Day", reel: "Extra reel", shortfilm: "Extra short film", photoset: "Photo set", coverage: "Extra hour on site" };
+const MENU_NAME = { "project-small": "Small project", "project-big": "Big project", reel: "Extra reel", shortfilm: "Extra short film", photoset: "Photo set", coverage: "Extra hour on site" };
 const MENU_NOTE = { coverage: "One more hour of filming" };
 const MENU_UNIT = { job: "per project", each: "each" };
-const MENU_NO_UNIT = ["halfday", "fullday", "session-hour", "session-half", "session-full"]; // "Half Day $950" needs no "per session" after it
+const MENU_NO_UNIT = ["halfday", "fullday", "project-small", "project-big"]; // "Small project $450" needs no "per session" after it
 // Paid every month, not once (Brandon 2026-11-30: ads are "225 per project,
 // and that's what you'll pay per month").
-const MENU_MONTHLY = ["ads"];
+const MENU_MONTHLY = ["ads", "posting"];
 // Things you either want or don't (no "how many"): one tap on, one tap off.
 const MENU_SINGLE_UNITS = ["job", "site"];
 // Good to know, without anything about tiers.
 const MENU_NOTES = [
   "Your quote is built from this list. The price is in writing before we shoot.",
-  "A session is time held for you. The price is the same if we finish early.",
   "One round of changes on each reel.",
   "Unused reels don't carry over to the next month.",
   "Replying to comments and messages isn't included.",
@@ -540,7 +539,7 @@ function personalSections(order) {
 }
 // The rows are worked out here on the server; components/PortalMenu.js makes
 // them tappable and keeps the client's list and running total.
-export function MenuSection({ menu, lead = "business" }) {
+export function MenuSection({ menu, lead = "business", preview = false }) {
   const rate = Number(menu?.rate) || 0;
   const blocks = Array.isArray(menu?.blocks) ? menu.blocks : [];
   const priceOf = (b) => ((Number(b.shoot) || 0) + (Number(b.edit) || 0)) / 60 * rate + (Number(b.flat) || 0);
@@ -568,13 +567,20 @@ export function MenuSection({ menu, lead = "business" }) {
   const more = blocks.filter((b) => !used.has(b.id) && !MENU_HIDE.includes(b.id)).map(row);
   if (more.length) business.push({ title: "More", group: "business", rows: more, foot: "" });
   // Under "Everything", the client's own kind of work comes first.
-  const sections = lead === "family" ? [...personalSections(["family", "wedding"]), ...business]
+  // 2026-12-04, Brandon was afraid clients "will not understand what tab
+  // they're inside of": a wedding client left on Business wonders where the
+  // wedding prices went. So a client sees only their own kind of list, with
+  // no "Show me" buttons: business clients the business list, wedding and
+  // portrait clients the Weddings and Portraits lists. Brandon (preview)
+  // still gets the buttons so he can look at every list.
+  const all = lead === "family" ? [...personalSections(["family", "wedding"]), ...business]
     : lead === "wedding" ? [...personalSections(["wedding", "family"]), ...business]
     : [...business, ...personalSections(["wedding", "family"])];
+  const sections = preview ? all : all.filter((sec) => (lead === "business" ? sec.group === "business" : sec.group !== "business"));
   return (
     <section id="menu" className="cx-wrap pt-menu" aria-labelledby="pt-menu-h">
       <span id="plans" aria-hidden="true" />
-      <PortalMenu sections={sections.filter((sec) => sec.rows.length)} notes={MENU_NOTES} lead={["business", "wedding", "family"].includes(lead) ? lead : "business"} />
+      <PortalMenu sections={sections.filter((sec) => sec.rows.length)} notes={MENU_NOTES} switcher={preview} lead={["business", "wedding", "family"].includes(lead) ? lead : "business"} />
     </section>
   );
 }

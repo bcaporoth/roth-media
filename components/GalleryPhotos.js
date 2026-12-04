@@ -565,12 +565,12 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
                         </button>
                       )}
                       {(isTop || !D.folders.some((F) => F.folder !== TOP)) && (
-                        <button type="button" className="achip" disabled={busy} onClick={() => onAddTo?.(isTop ? TOP : D.day)}>
+                        <button type="button" className="achip gph-add" disabled={busy} onClick={() => onAddTo?.(isTop ? TOP : D.day)}>
                           + Add photos
                         </button>
                       )}
                       {!isTop && (
-                        <button type="button" className={"achip" + (addingFolder === D.day ? " is-on" : "")} disabled={busy} onClick={() => { setAddingFolder((a) => (a === D.day ? null : D.day)); setFolderName(""); }}>
+                        <button type="button" className={"achip gph-add" + (addingFolder === D.day ? " is-on" : "")} disabled={busy} onClick={() => { setAddingFolder((a) => (a === D.day ? null : D.day)); setFolderName(""); }}>
                           + New folder
                         </button>
                       )}
@@ -640,7 +640,7 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
                                 </button>
                               )}
                               {!loose && (
-                                <button type="button" className="achip" disabled={busy} onClick={() => onAddTo?.(keyOf(D.day, F.folder))}>
+                                <button type="button" className="achip gph-add" disabled={busy} onClick={() => onAddTo?.(keyOf(D.day, F.folder))}>
                                   + Add photos
                                 </button>
                               )}
