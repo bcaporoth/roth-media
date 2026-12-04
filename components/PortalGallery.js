@@ -290,75 +290,111 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
     exitSelect();
   };
 
-  // "Save this album": every photo in one album, no selecting. Phones get
-  // the share sheet with web-size JPEGs (same as Select); desktop downloads
-  // the originals one after another. Videos are left out, like Select.
-  const [albumBusy, setAlbumBusy] = useState(null); // { key, done, total, phase }
-  const [albumPending, setAlbumPending] = useState(null); // album key whose files await one more tap
-  const albumPendingRef = useRef(null); // { key, files }
+  // "Download all" (2026-12-04, Brandon: the Photos section had its own
+  // Download all but Videos didn't; he wanted ONE button up top that takes
+  // everything below it). It saves every photo AND film in what's on screen:
+  // all of it on "All", or just the open folder tab. Desktop downloads the
+  // originals one after another. Phones get the share sheet: web-size photos
+  // plus any film small enough to hold in memory; a bigger film is left out
+  // and the button says so (its own Save button downloads it).
+  const [allBusy, setAllBusy] = useState(null); // { done, total, phase }
+  const [allPending, setAllPending] = useState(false); // files await one more tap
+  const [allNote, setAllNote] = useState("");
+  const allPendingRef = useRef(null);
 
-  const saveAlbum = async (group) => {
-    if (albumBusy || bulk) return;
-    const key = group.key || "";
-    const held = albumPendingRef.current;
-    if (held && held.key === key) {
-      albumPendingRef.current = null;
-      setAlbumPending(null);
+  const fetchFilm = async (item) => {
+    const ac = new AbortController();
+    const res = await fetch(item.downloadUrl, { signal: ac.signal, cache: "no-store" });
+    if (!res.ok) throw new Error(`fetch ${res.status}`);
+    const total = Number(res.headers.get("content-length")) || 0;
+    if (!total || total > SHARE_MAX_BYTES) {
+      ac.abort();
+      return null; // too big to hold: left for its own Save button
+    }
+    const blob = await res.blob();
+    return new File([blob], item.saveName || item.filename, { type: blob.type || "video/mp4" });
+  };
+
+  const saveAll = async (list) => {
+    if (allBusy || bulk) return;
+    setAllNote("");
+    if (allPendingRef.current) {
+      const files = allPendingRef.current;
+      allPendingRef.current = null;
+      setAllPending(false);
       try {
-        await navigator.share({ files: held.files });
+        await navigator.share({ files });
       } catch {
         /* sheet closed — nothing to undo */
       }
       return;
     }
-    const chosen = group.entries.map(([it]) => it).filter((it) => it.kind !== "video");
-    if (!chosen.length) return;
-    const progress = (p) => setAlbumBusy({ key, ...p });
+    if (!list.length) return;
 
     if (touchShare) {
       let files = null;
       try {
-        progress({ done: 0, total: chosen.length, phase: "fetch" });
-        files = await fetchSelected(chosen, progress);
-        setAlbumBusy(null);
+        const photos = list.filter((it) => it.kind !== "video");
+        const films = list.filter((it) => it.kind === "video");
+        setAllBusy({ done: 0, total: list.length, phase: "fetch" });
+        const photoFiles = photos.length
+          ? await fetchSelected(photos, (p) => setAllBusy({ done: p.done, total: list.length, phase: "fetch" }))
+          : [];
+        const filmFiles = [];
+        let skipped = 0;
+        for (const film of films) {
+          const f = await fetchFilm(film);
+          if (f) filmFiles.push(f);
+          else skipped += 1;
+          setAllBusy({ done: photoFiles.length + filmFiles.length + skipped, total: list.length, phase: "fetch" });
+        }
+        files = [...photoFiles, ...filmFiles];
+        setAllBusy(null);
+        if (skipped) setAllNote(`${skipped} ${skipped === 1 ? "film is" : "films are"} too big to save together. Tap Save on ${skipped === 1 ? "it" : "each one"}.`);
+        if (!files.length) return;
         if (!navigator.canShare({ files })) throw new Error("no file share");
         await navigator.share({ files });
         return;
       } catch (err) {
-        setAlbumBusy(null);
+        setAllBusy(null);
         if (err?.name === "AbortError") return;
         if (err?.name === "NotAllowedError" && files) {
-          albumPendingRef.current = { key, files };
-          setAlbumPending(key);
+          allPendingRef.current = files;
+          setAllPending(true);
           return;
         }
+        // Anything else falls through to plain downloads below.
       }
     }
 
-    progress({ done: 0, total: chosen.length, phase: "download" });
-    for (let i = 0; i < chosen.length; i++) {
+    setAllBusy({ done: 0, total: list.length, phase: "download" });
+    for (let i = 0; i < list.length; i++) {
       const a = document.createElement("a");
-      a.href = chosen[i].downloadUrl;
+      a.href = list[i].downloadUrl;
       a.rel = "noopener";
       document.body.appendChild(a);
       a.click();
       a.remove();
-      progress({ done: i + 1, total: chosen.length, phase: "download" });
+      setAllBusy({ done: i + 1, total: list.length, phase: "download" });
       await new Promise((r) => setTimeout(r, 450));
     }
-    setAlbumBusy(null);
+    setAllBusy(null);
   };
 
-  const albumSaveLabel = (group) => {
-    const key = group.key || "";
-    const photos = group.entries.filter(([it]) => it.kind !== "video").length;
-    if (albumBusy && albumBusy.key === key)
-      return albumBusy.phase === "fetch"
-        ? `Preparing ${albumBusy.done}/${albumBusy.total}…`
-        : `Downloading ${albumBusy.done}/${albumBusy.total}…`;
-    if (albumPending === key) return `Tap to save ${photos}`;
-    return touchShare ? `Save all ${photos} to Photos` : `Download all ${photos}`;
+  const allLabel = (n) => {
+    if (allBusy)
+      return allBusy.phase === "fetch"
+        ? `Preparing ${allBusy.done}/${allBusy.total}…`
+        : `Downloading ${allBusy.done}/${allBusy.total}…`;
+    if (allPending) return `Tap to save ${n}`;
+    return touchShare ? `Save all ${n}` : `Download all ${n}`;
   };
+  // Held files belong to one tab's list: switching tabs drops them.
+  useEffect(() => {
+    allPendingRef.current = null;
+    setAllPending(false);
+    setAllNote("");
+  }, [tab, items]);
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 900px)");
@@ -564,6 +600,8 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
   };
 
   const photoCount = items.filter((it) => it.kind !== "video").length;
+  // Everything the open tab shows, in page order: what "Download all" takes.
+  const shownItems = shown.flatMap((g) => g.entries.map(([it]) => it));
 
   const bulkLabel = () => {
     if (bulk)
@@ -595,15 +633,31 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
           ))}
         </nav>
       )}
-      {photoCount > 1 && (
+      {(shownItems.length > 1 || photoCount > 1) && (
         <div className="pgal-toolbar">
           {!selectMode ? (
-            <button
-              className="pgal-tool-btn"
-              onClick={() => setSelectMode(true)}
-            >
-              Select photos
-            </button>
+            <>
+              {allNote && <span className="pgal-tool-count">{allNote}</span>}
+              {shownItems.length > 1 && (
+                <button
+                  type="button"
+                  className="pgal-tool-btn"
+                  onClick={() => saveAll(shownItems)}
+                  disabled={!!bulk}
+                  aria-busy={!!allBusy}
+                >
+                  {allLabel(shownItems.length)}
+                </button>
+              )}
+              {photoCount > 1 && (
+                <button
+                  className="pgal-tool-btn"
+                  onClick={() => setSelectMode(true)}
+                >
+                  Select photos
+                </button>
+              )}
+            </>
           ) : (
             <>
               <span className="pgal-tool-count">
@@ -642,18 +696,6 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
                     aria-label={`${albumAllSelected(group) ? "Clear" : "Select all"} photos in ${group.title}`}
                   >
                     {albumAllSelected(group) ? "Clear" : `Select all ${albumPhotos(group).length}`}
-                  </button>
-                )}
-                {!selectMode && group.entries.some(([it]) => it.kind !== "video") && (
-                  <button
-                    type="button"
-                    className="pgal-tool-btn pgal-section-save"
-                    onClick={() => saveAlbum(group)}
-                    disabled={!!bulk || (!!albumBusy && albumBusy.key !== (group.key || ""))}
-                    aria-busy={!!albumBusy && albumBusy.key === (group.key || "")}
-                    aria-label={`${albumSaveLabel(group)} from ${group.title}`}
-                  >
-                    {albumSaveLabel(group)}
                   </button>
                 )}
               </span>
