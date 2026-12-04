@@ -921,3 +921,7 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .gph-day.is-empty { border-style: dashed; }
 .gph-day { scroll-margin-top: 130px; }
 @media (max-width: 560px) { .gph-create-btn { flex: 1 1 100%; } }
+/* Album shoot date chip (2026-12-03): albums run newest first. */
+.gph-date { margin-left: 0.4rem; padding: 0.15rem 0.6rem; min-height: 32px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink-soft); font: inherit; font-size: 0.82rem; font-weight: 500; cursor: pointer; vertical-align: middle; }
+.gph-date:hover { color: var(--ink, inherit); border-color: currentColor; }
+.gph-date-input { margin-left: 0.4rem; min-height: 36px; padding: 0 0.6rem; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: inherit; font: inherit; font-size: 0.9rem; color-scheme: dark; vertical-align: middle; }

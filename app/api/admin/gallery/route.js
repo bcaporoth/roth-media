@@ -23,6 +23,7 @@ import { readDefaultLook, saveDefaultLook, newGalleryDesign } from "../../../../
 import sharp from "sharp";
 import { setOwner, sendAccessInvite } from "../../../../lib/album-access";
 import { SECTION_MAX, cleanPart, splitAlbum, joinAlbum } from "../../../../lib/albums";
+import { sortAlbumsByDate, albumDates, nyDay } from "../../../../lib/album-order";
 import { sendReady, readyRecipients } from "../../../../lib/ready-send";
 import {
   isUuid,
@@ -291,6 +292,10 @@ export async function POST(request) {
   // media: rows already there (same filename) are skipped and new ones land
   // after the current last position. That covers a retried finalize, a
   // resumed upload, and "Add files" on an existing album.
+  // Albums always run newest shoot first (lib/album-order.js). Best-effort:
+  // a failed re-sort never fails the change that triggered it.
+  const resort = async (galleryId) => { try { await sortAlbumsByDate(db, galleryId); } catch {} };
+
   if (body.action === "finalize") {
     const { galleryId, media, coverFilename } = body;
     if (!isUuid(galleryId) || !Array.isArray(media))
@@ -353,6 +358,7 @@ export async function POST(request) {
         await putDims(galleryId, dims);
       }
     } catch {}
+    if (plan.rows.length > 0) await resort(galleryId);
     return NextResponse.json({
       ok: true,
       added: plan.rows.length,
@@ -507,7 +513,7 @@ export async function POST(request) {
     const jpgName = (f) => f.replace(/\.[^.]+$/, "") + ".jpg";
     const [{ data: gallery }, { data: media }] = await Promise.all([
       db.from("galleries").select("id, cover_filename, design").eq("id", galleryId).maybeSingle(),
-      db.from("media").select("filename, kind, position, section").eq("gallery_id", galleryId)
+      db.from("media").select("filename, kind, position, section, created_at").eq("gallery_id", galleryId)
         .order("position", { ascending: true }),
     ]);
     if (!gallery) return NextResponse.json({ error: "Gallery not found" }, { status: 404 });
@@ -520,7 +526,7 @@ export async function POST(request) {
         thumbUrl: await signedUrl(photoKey(galleryId, "thumb", jpgName(m.filename))).catch(() => null),
       }))
     );
-    return NextResponse.json({ cover: gallery.cover_filename, dayCovers: resolveDesign(gallery.design).covers, folders: resolveDesign(gallery.design).folders, names: resolveDesign(gallery.design).names, items });
+    return NextResponse.json({ cover: gallery.cover_filename, dayCovers: resolveDesign(gallery.design).covers, folders: resolveDesign(gallery.design).folders, names: resolveDesign(gallery.design).names, albumDates: albumDates(media, gallery.design), items });
   }
 
   // Pick one day album's cover photo (or null to go back to its first photo).
@@ -539,21 +545,40 @@ export async function POST(request) {
     if (!g) return NextResponse.json({ error: "Gallery not found" }, { status: 404 });
     const design = resolveDesign(g.design);
     const folders = { ...design.folders };
+    const dates = { ...design.albumDates };
     if (body.action === "album-add") {
       if (!folders[day]) folders[day] = [];
+      if (!dates[day]) dates[day] = nyDay(); // made today; changeable
     } else {
       const { data: rows, error: readError } = await db.from("media").select("section").eq("gallery_id", galleryId);
       if (readError) return NextResponse.json({ error: readError.message }, { status: 500 });
       if ((rows || []).some((r) => r.section && splitAlbum(r.section).day === day))
         return NextResponse.json({ error: "That album still has photos in it. Move or remove them first." }, { status: 409 });
       delete folders[day];
+      delete dates[day];
     }
     const covers = { ...design.covers };
     if (body.action === "album-remove") delete covers[day];
-    const clean = resolveDesign({ ...design, folders, covers });
+    const clean = resolveDesign({ ...design, folders, covers, albumDates: dates });
     const { error } = await db.from("galleries").update({ design: clean }).eq("id", galleryId);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-    return NextResponse.json({ ok: true, folders: clean.folders });
+    return NextResponse.json({ ok: true, folders: clean.folders, albumDates: clean.albumDates });
+  }
+
+  // Change an album's shoot date (2026-12-03); albums re-sort newest first.
+  if (body.action === "album-date") {
+    const { galleryId } = body;
+    const day = cleanPart(body.day);
+    const date = String(body.date || "");
+    if (!isUuid(galleryId) || !day || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return NextResponse.json({ error: "Bad request" }, { status: 422 });
+    const { data: g } = await db.from("galleries").select("design").eq("id", galleryId).maybeSingle();
+    if (!g) return NextResponse.json({ error: "Gallery not found" }, { status: 404 });
+    const design = resolveDesign(g.design);
+    const clean = resolveDesign({ ...design, albumDates: { ...design.albumDates, [day]: date } });
+    const { error } = await db.from("galleries").update({ design: clean }).eq("id", galleryId);
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    await resort(galleryId);
+    return NextResponse.json({ ok: true, day, date });
   }
 
   if (body.action === "folder-add" || body.action === "folder-remove" || body.action === "folder-rename-saved") {
@@ -683,6 +708,7 @@ export async function POST(request) {
       .eq("gallery_id", galleryId)
       .in("filename", filenames);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    await resort(galleryId);
     return NextResponse.json({ ok: true, album, moved: count ?? filenames.length });
   }
 
@@ -697,6 +723,7 @@ export async function POST(request) {
     q = from === null ? q.is("section", null) : q.eq("section", from);
     const { error, count } = await q;
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    await resort(galleryId);
     return NextResponse.json({ ok: true, album: to, renamed: count ?? 0 });
   }
 
@@ -721,13 +748,16 @@ export async function POST(request) {
     // The day's chosen cover follows the new name.
     const { data: g } = await db.from("galleries").select("design").eq("id", galleryId).maybeSingle();
     const design = resolveDesign(g?.design);
-    if (design.covers[from] || design.folders[from]) {
+    if (design.covers[from] || design.folders[from] || design.albumDates[from]) {
       const covers = { ...design.covers };
       if (covers[from]) { covers[to] = covers[from]; delete covers[from]; }
       const folders = { ...design.folders };
       if (folders[from]) { folders[to] = [...(folders[to] || []), ...folders[from]]; delete folders[from]; }
-      await db.from("galleries").update({ design: resolveDesign({ ...design, covers, folders }) }).eq("id", galleryId);
+      const albumDates = { ...design.albumDates };
+      if (albumDates[from]) { albumDates[to] = albumDates[to] || albumDates[from]; delete albumDates[from]; }
+      await db.from("galleries").update({ design: resolveDesign({ ...design, covers, folders, albumDates }) }).eq("id", galleryId);
     }
+    await resort(galleryId);
     return NextResponse.json({ ok: true, day: to, renamed });
   }
 
@@ -757,6 +787,7 @@ export async function POST(request) {
       const failed = results.find((r) => r.error);
       if (failed) return NextResponse.json({ error: failed.error.message }, { status: 500 });
     }
+    await resort(galleryId);
     return NextResponse.json({ ok: true, moved: changes.length });
   }
 
@@ -815,7 +846,7 @@ export async function POST(request) {
     if (!galleryId) return NextResponse.json({ error: "Bad request" }, { status: 422 });
     // whitelists font/mode/accent; the day-album covers are kept as they are
     const { data: cur } = await db.from("galleries").select("design").eq("id", galleryId).maybeSingle();
-    const clean = resolveDesign({ ...(design || {}), covers: resolveDesign(cur?.design).covers, folders: resolveDesign(cur?.design).folders, names: resolveDesign(cur?.design).names });
+    const clean = resolveDesign({ ...(design || {}), covers: resolveDesign(cur?.design).covers, folders: resolveDesign(cur?.design).folders, names: resolveDesign(cur?.design).names, albumDates: resolveDesign(cur?.design).albumDates });
     const { error } = await db
       .from("galleries")
       .update({ design: clean })

@@ -41,6 +41,8 @@ async function api(payload) {
 }
 
 const TOP = ""; // no day — shows at the top of the gallery, no heading
+// "2026-12-03" → "Wed, Dec 3"
+const fmtDay = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const keyOf = (day, folder) => joinAlbum(day, folder) || TOP;
 
@@ -69,6 +71,9 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
   const [folderName, setFolderName] = useState("");
   // "+ Create a new album" box at the very top (2026-12-03).
   const [creating, setCreating] = useState(false);
+  // Each album's shoot date; albums run newest first (lib/album-order.js).
+  const [albumDates, setAlbumDates] = useState({});
+  const [dating, setDating] = useState(null); // album whose date box is open
   const [newAlbum, setNewAlbum] = useState("");
   const [names, setNames] = useState({}); // { filename: "Name people see" }
   const [naming1, setNaming1] = useState(null); // filename whose name box is open
@@ -101,6 +106,7 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
       setDayCovers(j.dayCovers || {});
       setSavedFolders(j.folders || {});
       setNames(j.names || {});
+      setAlbumDates(j.albumDates || {});
     } catch (e) {
       setMsg(e.message);
       setItems([]);
@@ -170,10 +176,9 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
   const emptyAlbums = Object.keys(savedFolders)
     .filter((day) => day && !days.some((D) => D.day === day))
     .reverse()
+    .sort((a, b) => (albumDates[b] || "").localeCompare(albumDates[a] || ""))
     .map((day) => ({ day, count: 0, empty: true, folders: (savedFolders[day] || []).map((f) => ({ folder: f, files: [], empty: true })) }));
   days.unshift(...emptyAlbums);
-  // Up/down arrows only swap albums that hold photos (that's the order clients see).
-  const realDays = days.filter((D) => !D.empty);
   const namedDays = days.filter((d) => d.day !== TOP);
   const folderCount = namedDays.reduce((n, d) => n + d.folders.filter((f) => f.folder !== TOP).length, 0);
   const n = picked.size;
@@ -233,12 +238,11 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
   function flatOrder(list) {
     return list.flatMap((D) => D.folders.map((F) => keyOf(D.day, F.folder)));
   }
-  function moveDay(i, dir) {
-    const j = i + dir;
-    if (j < 0 || j >= realDays.length) return;
-    const list = [...realDays];
-    [list[i], list[j]] = [list[j], list[i]];
-    run({ action: "album-order", order: flatOrder(list) }, () => "Albums reordered ✓");
+  // Albums sort themselves newest first; changing the date moves the album.
+  function saveDate(day, date) {
+    setDating(null);
+    if (!date || date === albumDates[day]) return;
+    run({ action: "album-date", day, date }, () => `“${day}” is dated ${fmtDay(date)} ✓ Albums run newest first.`);
   }
   function moveFolder(di, fi, dir) {
     const fj = fi + dir;
@@ -298,6 +302,7 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
     try {
       const j = await api({ action: "album-add", galleryId: gallery.id, day: name });
       setSavedFolders(j.folders || {});
+      if (j.albumDates) setAlbumDates((d) => ({ ...d, ...j.albumDates }));
       setCreating(false);
       setNewAlbum("");
       setMsg(`${ALBUM_ICON} “${name}” is made. Now tap + New folder on it to make folders inside, or + Add photos.`);
@@ -502,7 +507,7 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
             <button type="button" className="gph-create-btn" disabled={busy} onClick={() => { setCreating(true); setNewAlbum(""); setMsg(""); }}>
               + Create a new album
             </button>
-            <span className="gph-create-how">Make the album, then make folders inside it, then add the photos and videos.</span>
+            <span className="gph-create-how">Make the album, then make folders inside it, then add the photos and videos. Albums sort by date, newest on top.</span>
           </>
         )}
       </div>
@@ -539,6 +544,23 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
                         {isTop ? "Not in an album" : D.day}
                       </button>{" "}
                       <em>{D.empty ? "empty" : plural(D.count, "file")}</em>
+                      {!isTop && (dating === D.day ? (
+                        <input
+                          type="date"
+                          autoFocus
+                          className="gph-date-input"
+                          defaultValue={albumDates[D.day] || ""}
+                          aria-label={`Shoot date of ${D.day}`}
+                          disabled={busy}
+                          onChange={(e) => saveDate(D.day, e.target.value)}
+                          onBlur={() => setDating(null)}
+                          onKeyDown={(e) => { if (e.key === "Escape") setDating(null); }}
+                        />
+                      ) : (
+                        <button type="button" className="gph-date" disabled={busy} title="The shoot date. Albums run newest first. Tap to change." onClick={() => setDating(D.day)}>
+                          📅 {albumDates[D.day] ? fmtDay(albumDates[D.day]) : "Add date"}
+                        </button>
+                      ))}
                       {isTop && <small>clients see these as “More”</small>}
                     </h4>
                     <span className="gph-actions">
@@ -574,12 +596,7 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
                       {D.empty && (
                         <button type="button" className="achip achip-danger" disabled={busy} onClick={() => dropAlbum(D.day)}>Delete empty album</button>
                       )}
-                      {!D.empty && realDays.length > 1 && (
-                        <>
-                          <button type="button" className="achip" disabled={busy || realDays.indexOf(D) === 0} onClick={() => moveDay(realDays.indexOf(D), -1)} aria-label="Move album up">↑</button>
-                          <button type="button" className="achip" disabled={busy || realDays.indexOf(D) === realDays.length - 1} onClick={() => moveDay(realDays.indexOf(D), 1)} aria-label="Move album down">↓</button>
-                        </>
-                      )}
+
                       </>)}
                       {toolsBtn(`d:${D.day}`, isTop ? "photos not in an album" : D.day)}
                     </span>
