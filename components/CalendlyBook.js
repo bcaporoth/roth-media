@@ -17,8 +17,9 @@ const KINDS = [
   { id: "call", label: "Phone call · 15 min", url: CALENDLY },
 ];
 
-export default function CalendlyBook({ name = "", email = "", phone = "", address = "", sid = "", label = "Book a meeting", className = "achip achip-primary", onBooked }) {
-  const [open, setOpen] = useState(false);
+export default function CalendlyBook({ name = "", email = "", phone = "", address = "", sid = "", label = "Book a meeting", className = "achip achip-primary", onBooked, inline = false }) {
+  // inline: no button, Calendly is simply there (the Meeting tab on a client's page).
+  const [open, setOpen] = useState(inline);
   const [kind, setKind] = useState("plan");
   const pick = KINDS.find((k) => k.id === kind) || KINDS[0];
   const [booked, setBooked] = useState(false);
@@ -46,7 +47,7 @@ export default function CalendlyBook({ name = "", email = "", phone = "", addres
 
   return (
     <>
-      <button type="button" className={className} onClick={() => setOpen(!open)} aria-expanded={open}>{open ? "Close Calendly" : label}</button>
+      {!inline && <button type="button" className={className} onClick={() => setOpen(!open)} aria-expanded={open}>{open ? "Close Calendly" : label}</button>}
       {open && (
         <div className="cbook" role="region" aria-label={`Book a meeting with ${first}`}>
           <p className="cbook-head">{booked

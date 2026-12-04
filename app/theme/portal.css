@@ -1122,3 +1122,35 @@ body:has(.pt-gal .lightbox) .pnav-bottom, body:has(.pt-gal .lightbox) .studio-re
   .pt-trayb { flex-direction: column; gap: 0.25rem; min-height: 3.9rem; padding: 0.45rem 0.2rem; font-size: 0.72rem; }
   .pt-traylabel em { margin-left: 0.25rem; min-width: 1.05rem; height: 1.05rem; font-size: 0.64rem; }
 }
+
+/* ── Client home in the new colours (2026-12-04, Brandon, about the plain
+   client home: "this vibe isn't really matching our new colors and design").
+   The gold accent becomes the logo orange, boxes become the soft cards from
+   the Shop, and the white pill becomes one orange outline pill. Only the two
+   homes (.pt-home); gallery pages keep their own looks. ── */
+.pt-root:has(.pt-home) { --gold: #f57920; }
+.pt-home .pt-empty, .pt-home .pt-brief-card, .pt-home .pt-chatrow {
+  max-width: none; padding: 1.15rem 1.2rem; border: 1px solid rgba(255,255,255,0.14); border-radius: 16px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+  box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 6px 16px rgba(0,0,0,0.24);
+}
+.pt-home .pt-empty { margin-bottom: 1.4rem; color: rgba(244,244,242,0.82); }
+.pt-home .pt-brief-card { margin-bottom: 1.4rem; }
+.pt-home .pt-chatrow { margin-bottom: 1.4rem; }
+.pt-home .pt-chatrow .pt-note { font-size: 0.98rem; line-height: 1.55; color: var(--dim); }
+.pt-home .pt-chatrow .pt-biz-sechead { display: grid; gap: 0.35rem; }
+.pt-home .pt-chatrow .pt-biz-sechead > * { margin: 0; }
+.pt-home .pt-next-item { border-radius: 16px; border-color: rgba(255,255,255,0.14); background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02)); }
+.pt-home .pt-next-item.is-you { border-color: rgba(245,121,32,0.55); }
+.pt-home .pt-next-item.is-you .pt-next-who, .pt-home .pt-next-text:hover { color: #f57920; }
+.pt-home .pt-agree-item.is-todo { border-color: rgba(245,121,32,0.55); }
+.pt-home .pt-agree-status { color: #f57920; }
+.pt-home .pt-agree-item.is-done .pt-agree-status { color: #6fcf8d; }
+body:has(.pt-home) .pt-home .cx-btn--light {
+  background: transparent; background-image: none; box-shadow: none; border: 1.5px solid #f57920; color: #f57920;
+}
+body:has(.pt-home) .pt-home .cx-btn--light:hover { background: #f57920; color: #141210; }
+
+/* "See what she sees": Brandon's strip on a client's home (2026-12-04). */
+.pt-preview { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1.2rem; margin: 1rem 0 0; padding: 0.75rem 1rem; border-radius: 12px; border: 1px dashed #f57920; background: rgba(245,121,32,0.1); font-size: 0.94rem; line-height: 1.4; }
+.pt-page .pt-preview a { color: #f57920; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; white-space: nowrap; }

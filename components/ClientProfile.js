@@ -15,7 +15,7 @@ import { openContact } from "./ContactLinks";
 import { dueFor, STEPS, rebookText } from "../lib/after-delivery";
 import { referralText } from "../lib/referral-rules";
 import { usd } from "../lib/money-view";
-import { CALL, TYPES, TYPE_LABEL, STAGE_LABEL, intakeUrl, typeOf, latestBrief, INTAKE } from "../lib/intake";
+import { CALL, TYPES, TYPE_LABEL, intakeUrl, typeOf, latestBrief, INTAKE } from "../lib/intake";
 import { confirmTap } from "../lib/confirm-tap";
 import { callOf, callLabel, callLink } from "../lib/call";
 import CopyButton from "./CopyButton";
@@ -50,6 +50,9 @@ export default function ClientProfile({ initial, emailReady }) {
   }
   // One drawer open at a time: Projects · Forms (the "paper" tab in code) · Notes · Galleries · Quotes & payments
   // (the "money" tab in code; renamed on screen 2026-12-01, Brandon: "I don't even know what it means").
+  const [noteOpen, setNoteOpen] = useState(false); // quick info at the top: the two small edit boxes
+  const [phoneOpen, setPhoneOpen] = useState(false);
+  const [projCount, setProjCount] = useState(null); // what the Projects list really holds, once it has loaded
   const [tab, setTab] = useState("shoots"); // Projects first. The Calendar tab was removed 2026-11-30 (Brandon: "Start by removing the calendar")
   useEffect(() => {
     const h = typeof window !== "undefined" ? window.location.hash.slice(1) : "";
@@ -148,32 +151,45 @@ export default function ClientProfile({ initial, emailReady }) {
   const earlyCall = Boolean(inquiry) && ["new", "intake_sent", "intake"].includes(d.stage);
   const canBook = !isNoEmail(c.email);
   const signs = d.agreements || [];
+  // The three big tiles: where each one stands, in a few words.
+  // Bills and agreements not paid yet, plus what is still owed on a booking
+  // paid through the site (a wedding's second half).
+  const waitingCents = signs.reduce((n, a) => n + (a.owed || 0), 0) + bookings.reduce((n, b) => n + (b.owedCents || 0), 0);
+  const unsentGals = d.galleries.filter((g) => !g.shared && !g.ready_sent_at).length;
+  const nDays = projCount ?? (d.days || []).length;
+  const coreTabs = [
+    ["shoots", "Projects", nDays ? `${nDays} so far` : "None yet", false],
+    ["gals", "Galleries", !d.galleries.length ? "None yet" : unsentGals ? `${unsentGals} not sent yet` : `${d.galleries.length} sent`, unsentGals > 0],
+    ["money", "Quotes & payments", waitingCents ? `$${(waitingCents / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })} waiting` : "Nothing waiting", waitingCents > 0],
+  ];
 
   return (
     <div className="cprof">
       <div className="cprof-head cprof-head2">
         <div className="cprof-who">
-          <p className="cprof-wholine"><span className={`itag stage-${d.stage}`}>{STAGE_LABEL[d.stage]}</span> <span className="gcard-meta">client since {fmt(c.created_at)}</span></p>
-          {/* Tap the email to write, the number to call (2026-11-30, Brandon:
-              "so many different buttons, so we got to tidy things up"). */}
+          {/* Quick info on the person and their number (2026-12-04, Brandon,
+              about the stage tag and "client since": "this doesn't seem as
+              necessary. Maybe a quick info on the person or have their
+              number"). One line about them, then how to reach them. Tap the
+              number to call, the email to write. */}
+          {!c.notes && !noteOpen && <p className="cprof-desc"><button type="button" className="cprof-quickedit cprof-quickedit--first" onClick={() => setNoteOpen(true)}>+ Add a quick note about {c.name.split(" ")[0] || "them"}</button></p>}
+          {c.notes && !noteOpen && <p className="cprof-desc">{c.notes} <button type="button" className="cprof-quickedit" onClick={() => setNoteOpen(true)}>Edit</button></p>}
+          {noteOpen && <QuickForm label={`A quick note about ${c.name.split(" ")[0] || "them"}`} placeholder="Who they are, in a few words" start={c.notes || ""} onSave={(v) => { saveClient({ notes: v }); setNoteOpen(false); }} onCancel={() => setNoteOpen(false)} />}
+          {phoneOpen && <QuickForm label="Their number" placeholder="Their phone number" type="tel" start={c.phone || ""} onSave={(v) => { saveClient({ phone: v }); setPhoneOpen(false); }} onCancel={() => setPhoneOpen(false)} />}
           <p className="cprof-contactline">
+            {c.phone && <><a className="cprof-phone" href={`tel:${c.phone.replace(/[^\d+]/g, "")}`}>{c.phone}</a> · <a href={`sms:${c.phone.replace(/[^\d+]/g, "")}`}>Text</a> · </>}
+            {!c.phone && !phoneOpen && <><button type="button" className="cprof-quickedit cprof-quickedit--first" onClick={() => setPhoneOpen(true)}>+ Add their number</button> · </>}
             {isNoEmail(c.email) ? <em>no email yet</em> : <a href={`mailto:${c.email}`}>{c.email}</a>}
-            {c.phone && <> · <a href={`tel:${c.phone.replace(/[^\d+]/g, "")}`}>{c.phone}</a> · <a href={`sms:${c.phone.replace(/[^\d+]/g, "")}`}>Text</a></>}
           </p>
-          {c.notes && <p className="cprof-desc">{c.notes}</p>}
-          {/* The call step (lib/call.js): did they pick a time yet? Book a
-              meeting lives on this line now. The old row of three buttons
-              under the name is gone (2026-12-01, Brandon: "just in a weird
-              spot"): Build a quote is in Quotes & payments, the intake is in Forms. */}
-          {(bookedCall || earlyCall || canBook) && (
-            <div className="gcard-meta cprof-call">
-              {bookedCall
-                ? <span><strong>{callLabel(bookedCall)}</strong> · <a href="https://calendly.com/app/scheduled_events/user/me" target="_blank" rel="noreferrer">Open Calendly</a></span>
-                : earlyCall ? <span>No call booked yet.</span> : null}
-              {canBook && <CalendlyBook name={c.name} email={c.email} phone={c.phone} address={(d.addresses || [])[0]?.address || ((d.discovery?.fields || []).find(([k]) => k === "Where are you?") || [])[1] || ""} sid={(d.discovery || inquiry || {}).id || ""} className="achip" onBooked={() => setTimeout(() => window.location.reload(), 2500)} />}
-              {!bookedCall && earlyCall && <CopyButton className="achip" text={callLink(inquiry.id)} label="Copy their call link" />}
-            </div>
-          )}
+          {/* Their portal home, the way they see it. Only Brandon's own
+              sign-in can open it (app/portal/page.js checks). Book a meeting
+              moved down to the small row with Forms, Notes and Settings
+              (2026-12-04, Brandon: "throw this into the bottom with forms and
+              notes and settings"); a call that is already booked still shows here. */}
+          <div className="gcard-meta cprof-call">
+            <a className="achip achip-primary" href={`/portal?as=${c.id}`}>See what {c.name.split(" ")[0] || "they"} sees</a>
+            {bookedCall && <span><strong>{callLabel(bookedCall)}</strong></span>}
+          </div>
         </div>
       </div>
       {needsDay && planFrom && (
@@ -192,8 +208,21 @@ export default function ClientProfile({ initial, emailReady }) {
 
       {/* Tabs are the page's header row (2026-11-15, Brandon: "toward the top,
           like the header, instead of randomly in the mid page"). */}
-      <div className="pbook-kinds cprof-tabs" role="tablist" aria-label="This client">
-        {[["shoots", "Projects", (d.days || []).length || null], ["paper", "Forms", d.messages.length + d.intakes.length + d.calls.length + (d.discovery ? 1 : 0) + signs.length || null], ["notes", "Notes", null], ["gals", "Galleries", d.galleries.length || null], ["money", "Quotes & payments", bookings.length + d.payments.length || null], ["settings", "Settings", null]].map(([k, label, n]) => (
+      {/* Easy mode (2026-12-04, Brandon: "my most important things are the
+          core things that drive the business: delivering galleries, starting
+          projects, getting paid"). Those three are big tiles with one line on
+          where each stands; Forms, Notes and Settings sit small underneath. */}
+      <div className="cprof-core" role="tablist" aria-label="The main three">
+        {coreTabs.map(([k, label, sub, hot]) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} className={"cprof-corebtn" + (tab === k ? " is-on" : "")} onClick={() => setTab(k)}>
+            <LineIcon name={TAB_ICON[k]} size={20} className="cprof-tabicon" />
+            <span className="cprof-corename">{label}</span>
+            <span className={"cprof-coresub" + (hot ? " is-hot" : "")}>{sub}</span>
+          </button>
+        ))}
+      </div>
+      <div className="pbook-kinds cprof-tabs cprof-tabs--more" role="tablist" aria-label="More about this client">
+        {[["paper", "Forms", d.messages.length + d.intakes.length + d.calls.length + (d.discovery ? 1 : 0) + signs.length || null], ["notes", "Notes", null], ["settings", "Settings", null], ["meet", "Meeting", null]].map(([k, label, n]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} className={"ifilter" + (tab === k ? " is-on" : "")} onClick={() => setTab(k)}><LineIcon name={TAB_ICON[k]} className="cprof-tabicon" /><span className="cprof-tablabel">{label}{n ? <em className="ifilter-n">{n}</em> : null}</span></button>
         ))}
       </div>
@@ -203,7 +232,24 @@ export default function ClientProfile({ initial, emailReady }) {
           Command Center's own Calendar. */}
       {tab === "shoots" && (
         <div className="cprof-tabbody">
-          <ClientShoots client={c} type={type} brief={brief} days={d.days} onFail={fail} />
+          <ClientShoots client={c} type={type} brief={brief} days={d.days} onFail={fail} onCount={setProjCount} />
+        </div>
+      )}
+
+      {/* Meeting: Calendly with their name and email already in. */}
+      {tab === "meet" && (
+        <div className="cprof-tabbody">
+          <section className="cprof-card" id="meeting">
+            <div className="cprof-cardhead"><h2>Book a meeting</h2>
+              {!bookedCall && earlyCall && <CopyButton className="achip" text={callLink(inquiry.id)} label="Copy their call link" />}
+            </div>
+            {bookedCall
+              ? <p className="gcard-meta"><strong>{callLabel(bookedCall)}</strong> · <a href="https://calendly.com/app/scheduled_events/user/me" target="_blank" rel="noreferrer">Open Calendly</a></p>
+              : earlyCall ? <p className="gcard-meta">No call booked yet.</p> : null}
+            {canBook
+              ? <CalendlyBook name={c.name} email={c.email} phone={c.phone} address={(d.addresses || [])[0]?.address || ((d.discovery?.fields || []).find(([k]) => k === "Where are you?") || [])[1] || ""} sid={(d.discovery || inquiry || {}).id || ""} inline onBooked={() => setTimeout(() => window.location.reload(), 2500)} />
+              : <p className="gcard-meta">Add their email in Settings first. Calendly sends the invite there.</p>}
+          </section>
         </div>
       )}
 
@@ -303,7 +349,9 @@ export default function ClientProfile({ initial, emailReady }) {
           </section>
 
           <section className="cprof-card cprof-deliv cprof-gtab" id="galleries">
-            <div className="cprof-cardhead"><h2>Galleries{d.galleries.length > 0 && <em className="cprof-count">{d.galleries.length}</em>}</h2></div>
+            <div className="cprof-cardhead"><h2>Galleries{d.galleries.length > 0 && <em className="cprof-count">{d.galleries.length}</em>}</h2>
+              <a className="achip achip-primary" href={`/portal/admin?client=${c.id}`}>+ New gallery</a>
+            </div>
             {d.galleries.length === 0 ? <p className="gcard-meta">None yet.</p> : (
               <ul className="cprof-list cprof-gals">{d.galleries.map((g) => (
                 <li key={g.id + (g.shared ? "-s" : "")} className="cprof-gal">
@@ -367,17 +415,8 @@ export default function ClientProfile({ initial, emailReady }) {
               </>
             )}
           </section>
-          {d.referral?.ready && (
-            <section className="cprof-card cprof-deliv cprof-mtab" id="referral">
-              <div className="cprof-cardhead"><h2>Friend code</h2></div>
-              <p className="gcard-meta cprof-referral">
-                <strong>Give $100, get $100:</strong> their friend code {d.referral.code ? <code>{d.referral.code}</code> : <em>arrives when they book</em>}
-                {d.referral.sent.length ? ` · referred ${d.referral.sent.length} ${d.referral.sent.length === 1 ? "person" : "people"}` : ""}
-                {d.referral.sent.filter((r) => r.reward === "credit" && !r.used_at).length ? ` · unused credit ${d.referral.sent.filter((r) => r.reward === "credit" && !r.used_at).map((r) => r.reward_code).join(", ")}` : ""}
-                {d.referral.got ? ` · referred by ${d.referral.got.referrer_name || d.referral.got.referrer_email}` : ""}
-              </p>
-            </section>
-          )}
+          {/* The Friend code card sat here. 2026-12-04, Brandon: "get rid of
+              friend code for now." The referral program itself still runs. */}
         </div>
       </div>
 
@@ -429,6 +468,18 @@ export default function ClientProfile({ initial, emailReady }) {
       </section>
       )}
     </div>
+  );
+}
+
+// One small box and a Save button, for the quick info at the top of the page.
+function QuickForm({ label, placeholder, type = "text", start = "", onSave, onCancel }) {
+  const [v, setV] = useState(start);
+  return (
+    <form className="cprof-quickform" onSubmit={(e) => { e.preventDefault(); onSave(v.trim()); }}>
+      <input type={type} value={v} onChange={(e) => setV(e.target.value)} placeholder={placeholder} aria-label={label} autoFocus />
+      <button type="submit" className="abtn">Save</button>
+      <button type="button" className="achip" onClick={onCancel}>Cancel</button>
+    </form>
   );
 }
 
@@ -525,7 +576,7 @@ function CallSheet({ call, client, brief, open, onToggle, onDelete, onError }) {
 // Rebook nudge. The next step is the one lit up; the words are Brandon's
 // approved pitch copy, opened in his own Messages/Mail; a tap stamps it.
 // The symbol beside each tab name (components/LineIcon.js).
-const TAB_ICON = { shoots: "camera", paper: "page", notes: "pencil", gals: "image", money: "dollar", settings: "sliders" };
+const TAB_ICON = { shoots: "camera", paper: "page", notes: "pencil", gals: "image", money: "dollar", settings: "sliders", meet: "calendar" };
 
 function AfterDelivery({ gallery: g, client: c, type, say, fail }) {
   const [stamps, setStamps] = useState({ referral_sent_at: g.referral_sent_at || null, rebook_nudged_at: g.rebook_nudged_at || null });

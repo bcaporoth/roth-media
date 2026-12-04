@@ -400,7 +400,7 @@ function DeliveryButtons({ s, d, clock }) {
 // rows, show as rows in the same list.
 const scopeOf = (kind) => (needsScripts(kind) ? "Business" : "Personal");
 const PERSONAL_NAME = { wedding: "Wedding", engagement: "Engagement", family: "Portraits" };
-export function ClientShoots({ client, type = "wedding", brief = null, days = [], onFail }) {
+export function ClientShoots({ client, type = "wedding", brief = null, days = [], onFail, onCount = null }) {
   const pulled = useMemo(() => briefToShoot(brief), [brief]);
   const sh = useShoots();
   const { data, error, flash, refresh } = sh;
@@ -435,19 +435,24 @@ export function ClientShoots({ client, type = "wedding", brief = null, days = []
     ...myProjects.map((pr) => ({ key: "p" + pr.id, date: "", when: "Many days", name: pr.title, scope: scopeOf(pr.kind), href: `/portal/admin/projects/${pr.id}` })),
   ].sort((a, b) => (a.date === b.date ? 0 : !a.date ? -1 : !b.date ? 1 : a.date < b.date ? 1 : -1));
 
+  // The Projects tile above this list shows how many there are.
+  const count = data ? rows.length : null;
+  useEffect(() => { if (count !== null) onCount?.(count); }, [count, onCount]);
+
+  // No card and no second "Projects" title: the big Projects tile right above
+  // already says it (2026-12-04, Brandon: "we can get rid of the projects
+  // card if we have the other button up top there, no?"). Just the button
+  // that starts one, then the list.
   return (
-    <section className="cprof-card cprof-shoots">
-      <div className="cprof-cardhead"><h2>Projects{data && rows.length > 0 && <em className="cprof-count">{rows.length}</em>}</h2>
-        <span className="gcard-actions">
-          <button type="button" className="abtn" aria-expanded={adding} onClick={() => setAdding((v) => !v)} disabled={!data}>{adding ? "Close" : "+ New project"}</button>
-        </span>
+    <section className="cprof-shoots cprof-bare" aria-label="Projects">
+      <div className="cprof-barehead">
+        <button type="button" className="abtn" aria-expanded={adding} onClick={() => setAdding((v) => !v)} disabled={!data}>{adding ? "Close" : "+ New project"}</button>
       </div>
       {flash && <p className="clients-flash">{flash}</p>}
       {error && <p className="cform-error">{error}</p>}
       {days === null && <p className="sm-sqlhint">Shoot days (the scripts) aren&apos;t set up yet — run <code>supabase/shoot-days.sql</code> once in the Supabase SQL editor.</p>}
       {!data && !error && <p className="gcard-meta">Loading…</p>}
       {data && adding && <NewProject client={client} type={type} pulled={pulled} onFail={onFail} />}
-      {data && rows.length === 0 && !adding && <p className="gcard-meta">Nothing here yet. Tap + New project.</p>}
       {data && rows.length > 0 && (
         <ul className="proj-list">
           {rows.map((r) => {

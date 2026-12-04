@@ -42,12 +42,28 @@ const dateFmt = (d) =>
     timeZone: "UTC",
   });
 
-async function getClientData() {
-  const supabase = await createSupabaseServer();
-  const {
+async function getClientData(asId = "") {
+  let supabase = await createSupabaseServer();
+  let {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { user: null };
+
+  // "See what she sees" (2026-12-04, Brandon: "allow me and only me to see
+  // the client view with the touch of a button"). /portal?as=<client id>
+  // shows that client's home. Only when the person really signed in is
+  // Brandon; for anyone else the ?as= is ignored. Looking only: nothing is
+  // saved or marked as read on the client's behalf.
+  let preview = null;
+  if (asId && adminConfigured && user.email?.toLowerCase() === ADMIN_EMAIL && /^[0-9a-f-]{36}$/i.test(asId)) {
+    const db = supabaseAdmin();
+    const { data: who } = await db.from("clients").select("id, name, email").eq("id", asId).maybeSingle();
+    if (who?.email) {
+      supabase = db;
+      user = { ...user, email: who.email };
+      preview = { id: who.id, name: who.name || "" };
+    }
+  }
 
   const { data: client } = await supabase
     .from("clients")
@@ -67,7 +83,7 @@ async function getClientData() {
       ? (async () => {
           const db = supabaseAdmin();
           let b = await loadBrand(db, client.id).catch(() => null);
-          if (b?.ready && !b.palette) {
+          if (b?.ready && !b.palette && !preview) {
             const { data: w } = await db.from("submissions").select("utm").eq("kind", "welcome").eq("email", user.email.toLowerCase()).limit(1).maybeSingle();
             if ((w?.utm?.services || []).includes("business")) {
               await ensureBrand(db, { id: client.id, name: client.name || "", email: user.email }).catch(() => {});
@@ -149,6 +165,7 @@ async function getClientData() {
     payments: payments || [],
     hostedGalleries,
     palette,
+    preview,
   };
 }
 
@@ -195,8 +212,11 @@ export default async function PortalPage({ searchParams }) {
     );
   }
 
-  const { user, client, galleries, payments, hostedGalleries, palette } =
-    await getClientData();
+  const { user, client, galleries, payments, hostedGalleries, palette, preview } =
+    await getClientData(typeof sp?.as === "string" ? sp.as : "");
+  // While Brandon looks at a client's home, links that stay on it keep the ?as=.
+  const asId = preview ? preview.id : "";
+  const keepAs = (items) => { if (asId) items.forEach((t) => { if (t.href?.startsWith("/portal?")) t.href = t.href.replace("/portal?", `/portal?as=${asId}&`); }); return items; };
 
   if (user && next) redirect(next);
   if (user && !wantGalleries && adminConfigured && user.email?.toLowerCase() === ADMIN_EMAIL) redirect("/portal/admin");
@@ -318,7 +338,8 @@ export default async function PortalPage({ searchParams }) {
     if (upcoming) todo.push({ who: "soon", text: `${upcoming.title} — ${new Date(upcoming.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}${upcoming.scripts ? ` · ${upcoming.scripts} script${upcoming.scripts === 1 ? "" : "s"} to read` : ""}`, href: `/portal/days/${upcoming.id}` });
     return (
       <PortalBusinessHome
-        nav={<PortalNav email={user.email} active={["menu", "plans"].includes(sp?.tab) ? "shop" : sp?.tab === "shoots" ? "days" : "galleries"} brand extra={projectLinks} />}
+        nav={<PortalNav email={user.email} active={["menu", "plans"].includes(sp?.tab) ? "shop" : sp?.tab === "shoots" ? "days" : "galleries"} brand extra={projectLinks} asId={asId} />}
+        preview={preview}
         name={palette.data?.business?.name || client.name}
         hostedGalleries={hostedGalleries || []}
         galleries={galleries}
@@ -336,7 +357,7 @@ export default async function PortalPage({ searchParams }) {
         menu={menu}
         formTodo={formTodo}
         tab={typeof sp?.tab === "string" ? sp.tab : "gallery"}
-        next={todo}
+        next={keepAs(todo)}
         clientName={client.name || ""}
         clientId={client.id}
         place={place}
@@ -359,7 +380,8 @@ export default async function PortalPage({ searchParams }) {
 
   return (
     <PortalHome
-      nav={<PortalNav email={user.email} isAdmin={isAdmin} active="galleries" extra={projectLinks} />}
+      nav={<PortalNav email={user.email} isAdmin={isAdmin} active="galleries" extra={projectLinks} asId={asId} />}
+      preview={preview}
       firstName={firstName}
       hostedGalleries={hostedGalleries || []}
       galleries={galleries}

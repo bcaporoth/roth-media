@@ -246,6 +246,7 @@ export function PortalHome({
   days = null, // their shoot days (null = table not set up / not loaded)
   place = "", // their newest address — new shoot days start there
   waiting = [], // bills and quotes waiting on them → pay cards at the top
+  preview = null, // Brandon looking at this client's home: { id, name }
 }) {
   const hasHosted = hostedGalleries.length > 0;
   const hasLinks = galleries.length > 0;
@@ -255,6 +256,7 @@ export function PortalHome({
   return (
     <PortalFrame nav={nav} className="pt-home">
       <Reveal />
+      <PreviewBar preview={preview} />
       <header className="cx-wrap pt-head">
         <p className="cx-kick">Client Portal</p>
         <h1 className="cx-h1">Hi, {firstName}.</h1>
@@ -282,14 +284,16 @@ export function PortalHome({
       <NotesCard clientName={clientName} />
 
       {brief !== null && (
-        <section className="cx-wrap pt-brief-card cx-reveal" aria-label="Your shoot brief">
-          <p className="cx-kick">Your shoot brief</p>
-          <p className="pt-note">
-            {brief
-              ? "The questions I plan your day from — locations, the one shot you can't miss, outfits. Change anything, any time."
-              : "Five minutes on the questions I plan your day from. Fill it in once; come back and change it any time."}
-          </p>
-          <Link href="/portal/brief" className="cx-btn cx-btn--light">{brief ? "Open my brief" : "Fill in my brief"} <Arrow /></Link>
+        <section className="cx-wrap cx-reveal" aria-label="Your shoot brief">
+          <div className="pt-brief-card">
+            <p className="cx-kick">Your shoot brief</p>
+            <p className="pt-note">
+              {brief
+                ? "The questions I plan your day from — locations, the one shot you can't miss, outfits. Change anything, any time."
+                : "Five minutes on the questions I plan your day from. Fill it in once; come back and change it any time."}
+            </p>
+            <Link href="/portal/brief" className="cx-btn cx-btn--light">{brief ? "Open my brief" : "Fill in my brief"} <Arrow /></Link>
+          </div>
         </section>
       )}
 
@@ -331,7 +335,9 @@ export function PortalBusinessHome({
   menu = null,
   tab = "gallery",
   formTodo = null, // { text, href }: a form they still have to fill in
+  preview = null, // Brandon looking at this client's home: { id, name }
 }) {
+  const asQs = preview ? `&as=${preview.id}` : "";
   const hasHosted = hostedGalleries.length > 0;
   const hasLinks = galleries.length > 0;
   const albums = hostedGalleries.length + galleries.length;
@@ -366,6 +372,7 @@ export function PortalBusinessHome({
   return (
     <PortalFrame nav={nav} className="pt-home pt-biz pt-biz--simple">
       <Reveal />
+      <PreviewBar preview={preview} />
       <header className="cx-wrap pt-head">
         <p className="cx-kick">Your business portal</p>
         <h1 className="cx-h1 cx-h1--long">{name}</h1>
@@ -378,7 +385,7 @@ export function PortalBusinessHome({
       <nav className="cx-wrap pt-traywrap" aria-label="Your portal">
         <div className="pt-tray">
           {TABS.map(([k, label, icon, n]) => (
-            <Link key={k} href={`/portal?tab=${k}`} scroll={false} className={"pt-trayb" + (at === k ? " is-on" : "")} aria-current={at === k ? "page" : undefined}>
+            <Link key={k} href={`/portal?tab=${k}${asQs}`} scroll={false} className={"pt-trayb" + (at === k ? " is-on" : "")} aria-current={at === k ? "page" : undefined}>
               <LineIcon name={icon} size={18} className="pt-trayicon" />
               <span className="pt-traylabel">{label}{n ? <em>{n}</em> : null}</span>
             </Link>
@@ -608,6 +615,21 @@ export function MenuSection({ menu, lead = "business", preview = false }) {
   );
 }
 
+// "See what she sees": the strip Brandon gets at the top of a client's home
+// while he is looking at it from the Command Center. Clients never get it.
+function PreviewBar({ preview }) {
+  if (!preview) return null;
+  const first = (preview.name || "").trim().split(/\s+/)[0] || "this client";
+  return (
+    <div className="cx-wrap">
+      <p className="pt-preview" role="status">
+        <span><strong>You are seeing what {first} sees.</strong> Only you can open this.</span>
+        <a href={`/portal/admin/clients/${preview.id}`}>Back to {first}&apos;s page</a>
+      </p>
+    </div>
+  );
+}
+
 // What the button on a waiting bill says: the amount when it is only a
 // payment ("Pay $175"), otherwise the usual words ("Read and sign").
 const goLabel = (x) => (x.state === "todo" && x.amount && (x.kind === "invoice" || /^Signed/.test(x.status || "")) ? `Pay ${x.amount}` : x.go);
@@ -716,12 +738,14 @@ function NextStrip({ items }) {
 // links in older emails (/portal#notes) still land somewhere useful.
 function NotesCard() {
   return (
-    <section id="notes" className="cx-wrap pt-notes pt-chatrow" aria-labelledby="pt-notes-h">
-      <div className="pt-biz-sechead">
-        <h2 id="pt-notes-h" className="cx-kick">Chat with Brandon</h2>
-        <p className="pt-note">Got a question, a date or an idea? Send Brandon a message. He answers in the same place.</p>
+    <section id="notes" className="cx-wrap pt-notes" aria-labelledby="pt-notes-h">
+      <div className="pt-chatrow">
+        <div className="pt-biz-sechead">
+          <h2 id="pt-notes-h" className="cx-kick">Chat with Brandon</h2>
+          <p className="pt-note">Got a question, a date or an idea? Send Brandon a message. He answers in the same place.</p>
+        </div>
+        <Link className="cx-btn cx-btn--light pt-biz-btn" href="/portal/chat">Open chat <Arrow /></Link>
       </div>
-      <Link className="cx-btn cx-btn--light cx-btn--lg pt-biz-btn" href="/portal/chat">Open chat <Arrow /></Link>
     </section>
   );
 }

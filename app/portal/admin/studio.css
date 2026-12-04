@@ -472,6 +472,11 @@ a.trow:hover strong { color: var(--clay); }
 .is-paid .sm-bal-due { color: var(--sm-good); }
 .sm-bal-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: flex-end; align-items: center; }
 .sm-bal-actions .achip { text-decoration: none; }
+.sm-bal-date { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem 0.6rem; padding-top: 0.6rem; border-top: 1px solid var(--line); }
+.sm-bal-date label { display: grid; gap: 0.25rem; font-size: 0.82rem; }
+.sm-bal-date input { min-height: 44px; padding: 0 0.7rem; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: inherit; font: inherit; color-scheme: dark; }
+.sm-bal-date .abtn, .sm-bal-date .achip { min-height: 44px; }
+.sm-bal-date .cform-error { flex-basis: 100%; margin: 0; }
 .sm-bal-nolink { font-size: 0.78rem; color: var(--ink-soft); max-width: 16rem; }
 .sm-total { font-size: 0.95rem; margin: 0; }
 .sm-total b { font-weight: 700; }
@@ -1004,17 +1009,39 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
    to add it, tap again for one more. Shop look: soft tiles, orange when on. */
 .qbill-taps { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 0.5rem; margin-top: 0.4rem; }
 .qbill-tap {
-  position: relative; display: grid; gap: 0.15rem; justify-items: start; text-align: left; min-height: 64px; width: 100%;
-  padding: 0.6rem 0.8rem; border-radius: 12px; cursor: pointer; color: inherit; font: inherit;
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; min-height: 64px; width: 100%;
+  border-radius: 12px; color: inherit;
   border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
-  background: color-mix(in srgb, currentColor 4%, transparent); background-image: none; box-shadow: none;
-  transition: border-color .15s, background .15s;
+  background-color: color-mix(in srgb, currentColor 4%, transparent);
+  transition: border-color .15s, background-color .15s;
 }
+/* While one box is open, the others keep their own height (no tall empty boxes). */
+.qbill-taps:has(.qbill-tap.is-open) { align-items: start; }
 .qbill-tap:hover { border-color: #f57920; }
-.qbill-tap.is-on { border-color: #f57920; background: color-mix(in srgb, #f57920 14%, transparent); }
-.qbill-name { font-size: 0.86rem; font-weight: 600; line-height: 1.25; padding-right: 1.8rem; }
+.qbill-tap.is-on { border-color: #f57920; background-color: color-mix(in srgb, #f57920 14%, transparent); }
+/* The box itself: tap it to add the price. */
+.qbill-tapmain {
+  display: grid; gap: 0.15rem; justify-items: start; align-content: center; text-align: left; min-height: 62px; min-width: 0;
+  padding: 0.6rem 0.2rem 0.6rem 0.8rem; margin: 0; border: 0; border-radius: 12px; cursor: pointer; color: inherit; font: inherit;
+  background-color: transparent; background-image: none; box-shadow: none;
+}
+.qbill-tap:not(:has(.qbill-more)) .qbill-tapmain { grid-column: 1 / -1; padding-right: 2.4rem; }
+.qbill-name { font-size: 0.86rem; font-weight: 600; line-height: 1.25; }
 .qbill-price { font-size: 0.95rem; font-weight: 700; color: #f57920; font-variant-numeric: tabular-nums; }
-.qbill-n { position: absolute; top: 0.45rem; right: 0.5rem; font-style: normal; font-size: 0.72rem; font-weight: 700; padding: 0.1rem 0.45rem; border-radius: 999px; background: #f57920; color: #141210; }
+.qbill-n { position: absolute; top: 0.4rem; right: 0.45rem; pointer-events: none; font-style: normal; font-size: 0.72rem; font-weight: 700; padding: 0.1rem 0.45rem; border-radius: 999px; background-color: #f57920; color: #141210; }
+/* The small arrow: opens what they get. Words only, nothing to change. */
+.qbill-more {
+  display: grid; place-items: end center; width: 2.6rem; min-height: 44px; padding: 0 0 0.7rem; margin: 0; border: 0; border-radius: 12px; cursor: pointer;
+  color: color-mix(in srgb, currentColor 60%, transparent); background-color: transparent; background-image: none; box-shadow: none;
+}
+.qbill-more:hover, .qbill-more[aria-expanded="true"] { color: #f57920; }
+.qbill-more svg { transition: transform .15s; }
+.qbill-more[aria-expanded="true"] svg { transform: rotate(180deg); }
+.qbill-what {
+  grid-column: 1 / -1; list-style: none; margin: 0 0.8rem; padding: 0.55rem 0 0.7rem; display: grid; gap: 0.25rem;
+  border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  font-size: 0.8rem; line-height: 1.35; color: color-mix(in srgb, currentColor 78%, transparent);
+}
 .qbill-cart { margin-top: 0.9rem; display: grid; gap: 0.6rem; }
 .qbill-cart ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
 .qbill-cart li { display: flex; align-items: center; gap: 0.75rem; min-height: 44px; padding: 0.3rem 0.4rem 0.3rem 0.85rem; border-radius: 12px; border: 1px solid color-mix(in srgb, currentColor 16%, transparent); }
@@ -1129,3 +1156,40 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 @media (min-width: 761px) and (max-width: 960px) {
   .cprof-tabs .ifilter { flex-direction: column; gap: 0.2rem; padding-top: 0.45rem; padding-bottom: 0.45rem; }
 }
+
+/* Client page, easy mode (2026-12-04): the three things that drive the
+   business are big tiles (Projects, Galleries, Quotes & payments) with one
+   line on where each stands; Forms, Notes and Settings are the small row. */
+.cprof-core { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; max-width: 860px; margin: 1rem 0 0.6rem; }
+.cprof-corebtn { display: grid; justify-items: start; align-content: start; gap: 0.3rem; min-height: 5.4rem; padding: 0.9rem 1rem; border-radius: 16px; border: 1px solid var(--line); background: rgba(127, 127, 127, 0.08); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color 0.15s, background 0.15s, transform 0.15s; }
+.cprof-corebtn:hover { border-color: #f57920; transform: translateY(-1px); }
+.cprof-corebtn:focus-visible { outline: 2px solid #f57920; outline-offset: 2px; }
+.cprof-corebtn.is-on, .cprof-corebtn.is-on:hover { background: var(--ink); color: var(--bone); border-color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 18px -10px rgba(0, 0, 0, 0.65); }
+.cprof-corename { font-size: 1.04rem; font-weight: 600; line-height: 1.15; }
+.cprof-coresub { font-size: 0.84rem; line-height: 1.2; color: var(--ink-soft); }
+.cprof-corebtn.is-on .cprof-coresub { color: inherit; opacity: 0.72; }
+.cprof-coresub.is-hot { color: #f57920; font-weight: 600; }
+.cprof-corebtn.is-on .cprof-coresub.is-hot { color: #b6500a; opacity: 1; }
+.cprof-tabs.cprof-tabs--more { margin-top: 0; }
+.cprof-tabs--more .ifilter { min-height: 2.2rem; font-size: 0.86rem; }
+@media (max-width: 760px) {
+  .cprof-core { gap: 0.4rem; }
+  .cprof-corebtn { justify-items: center; text-align: center; min-height: 6rem; padding: 0.7rem 0.3rem; }
+  .cprof-corename { font-size: 0.86rem; text-wrap: balance; }
+  .cprof-coresub { font-size: 0.72rem; }
+  /* Four small ones across: Forms · Notes · Settings · Meeting. */
+  .cprof-tabs.cprof-tabs--more { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .cprof-tabs--more .ifilter { min-height: 3.4rem; font-size: 0.8rem; }
+}
+@media (prefers-reduced-motion: reduce) { .cprof-corebtn { transition: none; } .cprof-corebtn:hover { transform: none; } }
+
+/* Client page top: quick info and their number (2026-12-04). */
+.cprof-contactline .cprof-phone { font-size: 1.15rem; font-weight: 600; }
+.cprof-quickedit { margin-left: 0.4rem; padding: 0.3rem 0.2rem; border: 0; background: none; color: #f57920; font: inherit; font-size: 0.86rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.cprof-quickedit.cprof-quickedit--first { margin-left: 0; padding-left: 0; font-size: 0.95rem; }
+.cprof-quickform { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.2rem 0; max-width: 34rem; }
+.cprof-quickform input { flex: 1 1 14rem; min-width: 0; min-height: 2.75rem; padding: 0.5rem 0.8rem; border-radius: 12px; border: 1px solid var(--line); background: rgba(127, 127, 127, 0.1); color: var(--ink); font: inherit; font-size: 1rem; }
+.cprof-quickform input:focus-visible { outline: 2px solid #f57920; outline-offset: 1px; }
+/* Projects under its tile: no card, just the button and the list. */
+.cprof-shoots.cprof-bare { display: grid; gap: 0.9rem; padding: 0; max-width: 860px; }
+.cprof-barehead { display: flex; flex-wrap: wrap; gap: 0.6rem; }

@@ -49,6 +49,11 @@ export async function GET(request) {
   const overdue = open.filter((l) => l.overdue);
   let bal = { due: [], unclear: [] };
   try { bal = await balancesToSend(db); } catch {}
+  // A booking with no day on file used to be in here every single morning.
+  // 2026-12-04, Brandon: "this needs to stop… not get the emails sent to me
+  // every day." He can set the day on the payment row now (Money → Payments,
+  // or the client's page); until he does, it is a Monday-only reminder.
+  if (new Date().toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "long" }) !== "Monday") bal.unclear = [];
   // Sneak peeks and finished work still owed to clients. The explicit column
   // list makes this query fail (and the block stay out) until studio-2.sql
   // has been run — nothing else in the brief depends on it.
@@ -101,7 +106,7 @@ export async function GET(request) {
     ...gbpNudge,
     ...(reviews.length ? [`PARTNER REVIEW (${reviews.length}):`, ...reviews] : []),
     ...(bal.due.length ? [`WEDDING BALANCES TO SEND (${bal.due.length}). Text or email each couple their link:`, ...bal.due.map(balanceLine)] : []),
-    ...(bal.unclear.length ? [`Balances with a date I can't read (${bal.unclear.length}). Check the date and send when it's 14 days out:`, ...bal.unclear.map((r) => `${r.name} — $${r.owed.toLocaleString("en-US")} · date on file: "${r.event || "none"}"\nLink: ${r.link}`)] : []),
+    ...(bal.unclear.length ? [`Balances with a date I can't read (${bal.unclear.length}). Set the date on the payment (Money, then Payments) and this goes away:`, ...bal.unclear.map((r) => `${r.name} — $${r.owed.toLocaleString("en-US")} · date on file: "${r.event || "none"}"\nLink: ${r.link}`)] : []),
     ...(owed.length ? [`OWED TO CLIENTS (${owed.length}${owedOverdue.length ? `, ${owedOverdue.length} overdue` : ""}). Most urgent first:`, ...owed.slice(0, OWED_MAX).map(owedLine), ...(owed.length > OWED_MAX ? [`+ ${owed.length - OWED_MAX} more`] : []), "Tick them off: https://rothmediaco.com/portal/admin/shoots"] : []),
     ...(open.length ? [`${open.length} open lead${open.length > 1 ? "s" : ""}${overdue.length ? `, ${overdue.length} overdue` : ""}. Hottest first:`, ...[...overdue, ...open.filter((l) => !l.overdue)].slice(0, 15).map(line)] : []),
   ].join("\n\n");

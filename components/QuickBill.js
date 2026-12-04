@@ -11,6 +11,7 @@
 import { useEffect, useState } from "react";
 import { groupBlocks, optionTotals } from "../lib/quotes";
 import CopyButton from "./CopyButton";
+import PriceTile, { shortName } from "./PriceTile";
 
 async function post(path, payload) {
   const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
@@ -19,8 +20,6 @@ async function post(path, payload) {
   return json;
 }
 const dollars = (n) => "$" + Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 2 });
-// "Small project: up to 4 hours…" → "Small project" on the button.
-const shortName = (name) => String(name || "").split(":")[0].trim();
 
 export default function QuickBill({ client, noEmail = false }) {
   const [menu, setMenu] = useState(null); // { rate, blocks } from the quote builder's price list
@@ -74,11 +73,7 @@ export default function QuickBill({ client, noEmail = false }) {
               <p className="qp-title">{g.title}</p>
               <div className="qbill-taps">
                 {g.rows.map((b) => (
-                  <button key={b.id} type="button" className={"qbill-tap" + (picked[b.id] ? " is-on" : "")} onClick={() => tap(b.id)} title={b.name}>
-                    <span className="qbill-name">{shortName(b.name)}</span>
-                    <span className="qbill-price">{dollars(priceOf(b))}</span>
-                    {picked[b.id] > 0 && <em className="qbill-n">×{picked[b.id]}</em>}
-                  </button>
+                  <PriceTile key={b.id} b={b} price={dollars(priceOf(b))} n={picked[b.id] || 0} onAdd={() => tap(b.id)} />
                 ))}
               </div>
             </div>

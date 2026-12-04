@@ -7,6 +7,7 @@
 // the panel at the bottom. Math in lib/quotes.js; saved via /api/admin/quotes.
 
 import { useEffect, useMemo, useState } from "react";
+import PriceTile from "./PriceTile";
 import { aboutTime, groupBlocks, lineInfo, money, optionTotals, quoteTotals, quoteExpired, quoteExpiry, QUOTE_DAYS } from "../lib/quotes";
 import { confirmTap } from "../lib/confirm-tap";
 
@@ -41,7 +42,10 @@ function statusOf(q) {
   return { key: "sent", label: `${q.viewedAt ? "Opened" : "Sent"} · ${left} day${left === 1 ? "" : "s"} left` };
 }
 
-function Line({ l, block, rate, onChange, onRemove }) {
+// A line in the cart: the name, what they get, how many, Remove. No price
+// boxes (2026-12-04, Brandon: "No adjusting of price at all."). He can still
+// change the words they read under the name, for this quote only.
+function Line({ l, rate, onChange, onRemove }) {
   const [open, setOpen] = useState(false);
   const num = (k) => (e) => onChange({ ...l, [k]: Math.max(0, Number(e.target.value) || 0) });
   const step = l.block === "coverage" || l.block === "photos" ? 0.5 : 1;
@@ -57,17 +61,13 @@ function Line({ l, block, rate, onChange, onRemove }) {
         </span>
       </div>
       <div className="qb-line-meta">
-        <span>{each ? `${money(each)} each` : "No price yet: tap Change"}</span>
-        <button type="button" className="qb-link" onClick={() => setOpen((v) => !v)}>{open ? "Done" : "Change"}</button>
+        <span>{money(each)} each</span>
+        <button type="button" className="qb-link" onClick={() => setOpen((v) => !v)}>{open ? "Done" : "Change the words"}</button>
         <button type="button" className="qb-link" onClick={onRemove}>Remove</button>
       </div>
       {open && (
         <div className="qb-line-edit">
           <label className="qb-line-whatbox"><span>What they get <small>they read this under the name</small></span><input value={l.note || ""} onChange={(e) => onChange({ ...l, note: e.target.value })} /></label>
-          <label><span>Min on site</span><input type="number" min="0" value={l.shoot} onChange={num("shoot")} /></label>
-          <label><span>Min editing</span><input type="number" min="0" value={l.edit} onChange={num("edit")} /></label>
-          <label><span>Flat $</span><input type="number" min="0" value={l.flat} onChange={num("flat")} /></label>
-          {block && (block.shoot !== l.shoot || block.edit !== l.edit || block.flat !== l.flat) && <small>Only changes this quote. Your usual: {block.shoot}/{block.edit} min{block.flat ? `, ${money(block.flat)}` : ""}.</small>}
         </div>
       )}
     </li>
@@ -76,7 +76,6 @@ function Line({ l, block, rate, onChange, onRemove }) {
 
 // 2026-12-04, Brandon: "Even this part's kind of complex." Prices are tap
 // tiles now (tap again = one more), like Quick bill on the client page.
-const shortName = (name) => String(name || "").split(":")[0].trim();
 function OptionCard({ o, i, rate, blocks, recommended, many, onChange, onRecommend, onCopyPrev }) {
   const t = optionTotals(o, rate);
   const blockOf = (id) => blocks.find((b) => b.id === id);
@@ -103,11 +102,7 @@ function OptionCard({ o, i, rate, blocks, recommended, many, onChange, onRecomme
             {g.rows.map((b) => {
               const n = o.lines.filter((l) => l.block === b.id).reduce((a, l) => a + l.qty, 0);
               return (
-                <button key={b.id} type="button" className={"qbill-tap" + (n ? " is-on" : "")} onClick={() => add(b.id)} title={b.name}>
-                  <span className="qbill-name">{shortName(b.name)}</span>
-                  <span className="qbill-price">{money(priceOf(b))}</span>
-                  {n > 0 && <em className="qbill-n">×{n}</em>}
-                </button>
+                <PriceTile key={b.id} b={b} price={money(priceOf(b))} n={n} onAdd={() => add(b.id)} />
               );
             })}
           </div>
@@ -117,7 +112,7 @@ function OptionCard({ o, i, rate, blocks, recommended, many, onChange, onRecomme
       {o.lines.length === 0 && <p className="gcard-meta">Nothing yet. Tap a price above. Tap it again for one more.</p>}
       <ul className="qb-lines">
         {o.lines.map((l, k) => (
-          <Line key={`${l.block}-${k}`} l={l} block={blockOf(l.block)} rate={rate}
+          <Line key={`${l.block}-${k}`} l={l} rate={rate}
             onChange={(nl) => onChange({ ...o, lines: o.lines.map((x, j) => (j === k ? nl : x)) })}
             onRemove={() => onChange({ ...o, lines: o.lines.filter((_, j) => j !== k) })} />
         ))}
@@ -131,122 +126,18 @@ function OptionCard({ o, i, rate, blocks, recommended, many, onChange, onRecomme
   );
 }
 
-// 2026-12-04, Brandon on the old grid of boxes: "I still can't see the text
-// completely in here. I also don't see any buttons in this area." Each price
-// is a card now: the whole name shows, tap it to change it, Save.
-function Settings({ settings, onSaved }) {
-  const [openId, setOpenId] = useState(null); // the price that is open, or "rate"
-  const [draft, setDraft] = useState(null); // a copy of it while he edits
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState("");
-  const [gone, setGone] = useState([]);
-  const rate = Number(settings.rate) || 0;
-  const priceOf = (b, r = rate) => optionTotals({ lines: [{ ...b, qty: 1 }] }, r).total;
-  const openUp = (b) => { setMsg(""); setOpenId(b.id); setDraft({ ...b, byTime: Boolean(b.shoot || b.edit) }); };
-  const shut = () => { setOpenId(null); setDraft(null); };
-  const setD = (k) => (e) => setDraft((d) => ({ ...d, [k]: k === "name" || k === "unit" ? e.target.value : e.target.value === "" ? "" : Math.max(0, Number(e.target.value) || 0) }));
-
-  async function push(nextRate, blocks, removed, done) {
-    setBusy(true); setMsg("");
-    try {
-      const j = await api({ action: "settings", rate: nextRate, blocks, removed });
-      onSaved(j.settings); setGone(removed); shut(); setMsg(done);
-    } catch (e) { setMsg(e.message); }
-    finally { setBusy(false); }
-  }
-  function save() {
-    if (openId === "rate") return push(draft.rate, settings.blocks, gone, "Saved ✓");
-    const { byTime, isNew, ...b } = draft;
-    const clean = { ...b, name: String(b.name || "").trim() || "New price", shoot: byTime ? Number(b.shoot) || 0 : 0, edit: byTime ? Number(b.edit) || 0 : 0, flat: Number(b.flat) || 0 };
-    const blocks = isNew ? [...settings.blocks, clean] : settings.blocks.map((x) => (x.id === clean.id ? clean : x));
-    return push(rate, blocks, gone, "Saved ✓");
-  }
-  function remove() {
-    if (draft.isNew) return shut();
-    if (!confirmTap(`Take "${shortName(draft.name)}" off your price list?`)) return;
-    return push(rate, settings.blocks.filter((x) => x.id !== draft.id), [...gone, draft.id], "Removed ✓");
-  }
-  const addNew = () => { setMsg(""); const id = `b${Math.random().toString(16).slice(2, 8)}`; setOpenId(id); setDraft({ id, name: "", unit: "each", shoot: 0, edit: 0, flat: "", note: "", byTime: false, isNew: true }); };
-
-  const editor = () => (
-    <div className="qp-edit">
-      <label className="cpn-f"><span>What it is <small>the words before a : are the button&apos;s name</small></span>
-        <textarea rows={Math.max(2, Math.ceil(String(draft.name).length / 44))} value={draft.name} onChange={setD("name")} placeholder="Drone video" autoFocus={draft.isNew} />
-      </label>
-      <label className="cpn-f"><span>What they get <small>a few words your client reads under the name</small></span>
-        <textarea rows={2} value={/set your price/i.test(draft.note || "") ? "" : draft.note || ""} onChange={(e) => setDraft((d) => ({ ...d, note: e.target.value }))} />
-      </label>
-      {draft.byTime ? (
-        <div className="qp-time">
-          <label className="cpn-f"><span>Minutes on site</span><input type="number" min="0" inputMode="numeric" value={draft.shoot} onChange={setD("shoot")} /></label>
-          <label className="cpn-f"><span>Minutes editing</span><input type="number" min="0" inputMode="numeric" value={draft.edit} onChange={setD("edit")} /></label>
-          <label className="cpn-f"><span>Plus a set price</span><span className="cpn-inline">$<input className="cpn-num" type="number" min="0" inputMode="numeric" value={draft.flat} onChange={setD("flat")} /></span></label>
-          <p className="gcard-meta">At {money(rate)} an hour that comes to <strong>{money(priceOf(draft))}</strong>. <button type="button" className="qb-link" onClick={() => setDraft((d) => ({ ...d, byTime: false }))}>Use one set price instead</button></p>
-        </div>
-      ) : (
-        <label className="cpn-f qp-price"><span>Price</span>
-          <span className="cpn-inline">$<input className="cpn-num" type="number" min="0" inputMode="numeric" value={draft.flat} onChange={setD("flat")} /> for one <input className="qp-unit" value={draft.unit} onChange={setD("unit")} aria-label="One what" /></span>
-        </label>
-      )}
-      <div className="gcard-actions">
-        <button type="button" className="abtn" onClick={save} disabled={busy}>{busy ? "Saving…" : "Save"}</button>
-        <button type="button" className="achip" onClick={shut}>Cancel</button>
-        {!draft.byTime && <button type="button" className="qb-link" onClick={() => setDraft((d) => ({ ...d, byTime: true }))}>Price it by time</button>}
-        {!draft.isNew && <button type="button" className="qb-link qp-remove" onClick={remove} disabled={busy}>Remove</button>}
-      </div>
-    </div>
-  );
-
-  return (
-    <div className="qb-settings">
-      <p className="gcard-meta">Tap a price to change it. This is the list behind your quote buttons, Quick bill, and the price list your clients see. A quote you already sent never changes.</p>
-      {msg && <p className="ix-flash" role="status">{msg}</p>}
-      <div className="qp-group">
-        <p className="qp-title">Your hourly rate</p>
-        {openId === "rate" ? (
-          <div className="qp-edit">
-            <label className="cpn-f qp-price"><span>Shooting and editing</span>
-              <span className="cpn-inline">$<input className="cpn-num" type="number" min="25" inputMode="numeric" value={draft.rate} onChange={(e) => setDraft({ rate: e.target.value })} /> an hour</span>
-            </label>
-            <div className="gcard-actions">
-              <button type="button" className="abtn" onClick={save} disabled={busy}>{busy ? "Saving…" : "Save"}</button>
-              <button type="button" className="achip" onClick={shut}>Cancel</button>
-            </div>
-          </div>
-        ) : (
-          <button type="button" className="qp-row" onClick={() => { setMsg(""); setOpenId("rate"); setDraft({ rate: String(rate) }); }}>
-            <span className="qp-name">Shooting and editing, by the hour</span>
-            <span className="qp-price-tag">{money(rate)}</span>
-            <span className="qp-change">Change</span>
-          </button>
-        )}
-      </div>
-      {groupBlocks(settings.blocks).map((g) => (
-        <div key={g.title} className="qp-group">
-          <p className="qp-title">{g.title}</p>
-          {g.rows.map((b) => (openId === b.id ? <div key={b.id}>{editor()}</div> : (
-            <button key={b.id} type="button" className="qp-row" onClick={() => openUp(b)}>
-              <span className="qp-name">{b.name}{b.note && !/set your price/i.test(b.note) && <small className="qp-what">{b.note}</small>}</span>
-              <span className={"qp-price-tag" + (priceOf(b) ? "" : " is-none")}>{priceOf(b) ? money(priceOf(b)) : "No price yet"}</span>
-              <span className="qp-change">{priceOf(b) ? "Change" : "Set a price"}</span>
-            </button>
-          )))}
-        </div>
-      ))}
-      {draft?.isNew ? editor() : <div><button type="button" className="achip qp-new" onClick={addNew}>+ Add a price</button></div>}
-    </div>
-  );
-}
-
+// "Your prices" (the list where each price could be changed) is off this page
+// since 2026-12-04. Brandon: "seems like it has two of the same things here…
+// I didn't necessarily want an entire section… No adjusting of price at all."
+// The prices live in lib/quotes.js DEFAULT_BLOCKS (and the saved settings row).
 export default function QuoteBuilder({ initial = [], settings: initialSettings, prefill = null, asked = [] }) {
   const [list, setList] = useState(initial);
-  const [settings, setSettings] = useState(initialSettings);
+  const [settings] = useState(initialSettings);
   const [q, setQ] = useState(() => blankQuote(prefill || {}));
   const [open, setOpen] = useState(Boolean(prefill) || initial.length === 0);
   const [shown, setShown] = useState(1); // choices on screen: one to start, up to three
   const [more, setMore] = useState(false); // phone, business
   const [dayIso, setDayIso] = useState(""); // the date picker's value; q.when holds the words
-  const [showSettings, setShowSettings] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [made, setMade] = useState(null);
@@ -417,12 +308,6 @@ export default function QuoteBuilder({ initial = [], settings: initialSettings, 
         </ul>
       )}
 
-      <h2 className="cpn-h">Your prices</h2>
-      {showSettings ? (
-        <Settings settings={settings} onSaved={setSettings} />
-      ) : (
-        <button type="button" className="achip" onClick={() => setShowSettings(true)}>Show your prices ({settings.blocks.length})</button>
-      )}
     </div>
   );
 }

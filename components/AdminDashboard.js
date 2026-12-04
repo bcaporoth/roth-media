@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import AdminUploader from "./AdminUploader";
 import { isNoEmail } from "../lib/no-email";
@@ -30,6 +30,13 @@ function initials(title) {
 
 export default function AdminDashboard({ galleries }) {
   const [uploaderOpen, setUploaderOpen] = useState(false);
+  // "+ New gallery" on a client's page lands here with ?client=<id>: the form
+  // opens by itself with that client already picked (2026-12-04).
+  const [presetClient, setPresetClient] = useState("");
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("client") || "";
+    if (id) { setPresetClient(id); setUploaderOpen(true); }
+  }, []);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("newest");
   const [copiedId, setCopiedId] = useState(null);
@@ -122,7 +129,7 @@ export default function AdminDashboard({ galleries }) {
               automatically, videos get a preview frame, and you get a share
               link anyone can open.
             </p>
-            <AdminUploader />
+            <AdminUploader presetClient={presetClient} />
           </section>
         )}
 

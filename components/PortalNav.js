@@ -29,7 +29,10 @@ const Ico = ({ name }) => (
   </svg>
 );
 
-export default function PortalNav({ email, isAdmin = false, isStaff = false, active = "", extra = null, brand = false }) {
+export default function PortalNav({ email, isAdmin = false, isStaff = false, active = "", extra = null, brand = false, asId = "" }) {
+  // asId: Brandon is looking at this client's home ("See what she sees").
+  // The links that stay on the home keep it.
+  const home = (qs = "") => "/portal" + (asId ? `?as=${asId}${qs ? `&${qs}` : ""}` : qs ? `?${qs}` : "");
   const cls = (key) => (active === key ? "pnav-link is-active" : "pnav-link");
   const biz = brand && !isAdmin && !isStaff;
   // One list of tabs, shown twice: in the top bar (desktop) and, on a phone,
@@ -37,17 +40,17 @@ export default function PortalNav({ email, isAdmin = false, isStaff = false, act
   const tabs = [
     isStaff
       ? { key: "crew", href: "/portal/crew", full: "My projects", short: "Projects", icon: "crew" }
-      : { key: "galleries", href: isAdmin ? "/portal?galleries=1" : "/portal", full: biz ? "Home" : "Galleries", short: biz ? "Home" : "Galleries", icon: biz ? "home" : "photos" },
+      : { key: "galleries", href: isAdmin ? "/portal?galleries=1" : home(), full: biz ? "Home" : "Galleries", short: biz ? "Home" : "Galleries", icon: biz ? "home" : "photos" },
     // "Your brand" left the client menu 2026-11-24 (Brandon: the brand palette
     // isn't needed right now). /portal/brand still works by link.
-    biz && { key: "days", href: "/portal?tab=shoots", full: "Projects", short: "Projects", icon: "days", title: "Your projects and the scripts we film from" },
+    biz && { key: "days", href: home("tab=shoots"), full: "Projects", short: "Projects", icon: "days", title: "Your projects and the scripts we film from" },
     !isAdmin && !isStaff && !biz && { key: "brief", href: "/portal/brief", full: "Your brief", short: "Brief", icon: "brief", title: "Your shoot brief — the questions I plan the day from" },
     // 2026-11-30: for a business client the Shop link opens the tappable
     // Services & prices list (Brandon: "push that in place of the current
     // one"). The old Shop held the old packages (Full Day $1,100…), which no
     // longer match his price list. Wedding and portrait clients keep their Shop.
     !isAdmin && !isStaff && (biz
-      ? { key: "shop", href: "/portal?tab=menu", full: "Shop", short: "Shop", icon: "shop", title: "Everything I offer, with prices. Tap to build your list" }
+      ? { key: "shop", href: home("tab=menu"), full: "Shop", short: "Shop", icon: "shop", title: "Everything I offer, with prices. Tap to build your list" }
       : { key: "shop", href: "/portal/shop", full: "Shop", short: "Shop", icon: "shop", title: "Packages and extras you can book — your cart, pay, or ask" }),
     // "Your calendar" left the client menu 2026-11-30 (Brandon doesn't want a
     // calendar for clients); booking a call took its place.

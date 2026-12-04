@@ -385,7 +385,7 @@ function readResume(key) {
 // header passes its name; "" = top of the gallery, no album).
 const NO_ALBUM = "__none";
 const NEW_ALBUM = "__new";
-export default function AdminUploader({ gallery = null, onDone = null, album = null }) {
+export default function AdminUploader({ gallery = null, onDone = null, album = null, presetClient = "" }) {
   const append = Boolean(gallery && gallery.id);
   const resumeKey = append ? `${RESUME_KEY}:${gallery.id}` : RESUME_KEY;
   const [busy, setBusy] = useState(false);
@@ -443,11 +443,16 @@ export default function AdminUploader({ gallery = null, onDone = null, album = n
   useEffect(() => {
     if (append) return;
     api({ action: "clients" })
-      .then((r) => setClients(r.clients || []))
+      .then((r) => {
+        setClients(r.clients || []);
+        // Came from a client's page: that client is already picked.
+        const c = presetClient ? (r.clients || []).find((x) => x.id === presetClient) : null;
+        if (c) { setClientPick(c.id); setClientEmail(c.email); setClientName(c.name || ""); }
+      })
       .catch(() => {
         /* roster unavailable — typing still works */
       });
-  }, [append]);
+  }, [append, presetClient]);
 
   const pickClient = (value) => {
     setClientPick(value);
