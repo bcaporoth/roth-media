@@ -5252,6 +5252,19 @@ a.svc-cta:hover {
 .cqr-side .abtn { text-decoration: none; }
 .cqr-url { font-family: ui-monospace, Menlo, monospace; font-size: 0.85rem; }
 @media (max-width: 700px) { .cqr { grid-template-columns: 1fr; } .cqr-code { max-width: 280px; } }
+/* 2026-12-05: the QR page is just the code. Everything else folds under it. */
+.cqr.cqr-calm { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 1.1rem; margin-top: 1.2rem; }
+.cqr-calm .cqr-code { width: min(100%, 420px); max-width: none; }
+.cqr-say { max-width: 30rem; margin: 0; text-align: center; color: var(--ink-soft); font-size: 0.95rem; line-height: 1.5; }
+.cqr-more { width: 100%; max-width: 46rem; margin-top: 0.6rem; border: 1px solid var(--line); border-radius: 16px; }
+.cqr-more > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 0.6rem; min-height: 48px; padding: 0.6rem 1.1rem; font-weight: 600; }
+.cqr-more > summary::-webkit-details-marker { display: none; }
+.cqr-more > summary::after { content: ""; flex: none; width: 8px; height: 8px; margin-left: auto; margin-right: 4px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: translateY(-2px) rotate(45deg); opacity: 0.7; transition: transform 0.2s; }
+.cqr-more[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+.cqr-more > summary:focus-visible { outline: 2px solid var(--clay); outline-offset: 2px; }
+.cqr-more-body { display: grid; gap: 0.9rem; padding: 0 1.1rem 1.1rem; }
+.cqr-more-body .astats { margin: 0.2rem 0 0.4rem; }
+.cqr-more-body .abtn { text-decoration: none; }
 
 /* Payments (admin) */
 .paylist { list-style: none; display: grid; gap: 0.5rem; margin-top: 1.2rem; }

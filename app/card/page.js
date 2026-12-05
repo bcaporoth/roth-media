@@ -62,6 +62,11 @@ export default function CardPage() {
             <CardLink className="cx-btn cx-btn--light cx-btn--xl cx-btn--block" href="/card/vcard" event="card_save_contact">
               Save my contact
             </CardLink>
+            {/* 2026-12-05, Brandon: after the scan they need a button "so they
+                can input their information and create their own client profile". */}
+            <CardLink className="cx-btn cx-btn--ghost cx-btn--xl cx-btn--block" href="/card/profile" event="card_profile">
+              Create my profile
+            </CardLink>
             <div className="mx-card-trio">
               <CardLink className="cx-btn cx-btn--ghost" href={`tel:+1${tel}`} event="card_call">Call</CardLink>
               <CardLink className="cx-btn cx-btn--ghost" href={`sms:+1${tel}`} event="card_text">Text</CardLink>

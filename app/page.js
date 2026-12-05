@@ -187,17 +187,21 @@ export default function CinemaHome() {
 
           <div className="cin-bento">
             <div className="cin-bento-wide cin-rise">
+              {/* 2026-12-05, Brandon: "I am very proud of my Miller Road Corning
+                  (music) video… Let's use that video as a business video." It
+                  took the Women's Powerlifting Club slot (that reel has no
+                  sound yet). The file name leaves the address out. */}
+              <Player
+                src={videoUrl("/reels/real-estate-listing-film.mp4")}
+                poster="/reels/real-estate-listing-film-poster.jpg"
+                title="Real estate listing"
+                sub="Home tour with drone · Corning, NY"
+              />
               <Player
                 src={videoUrl("/reels/croft-lumber-flash-film.mp4")}
                 poster="/reels/croft-lumber-flash-film-poster.jpg"
                 title="Croft Lumber"
                 sub="Flash Film · Sayre, PA"
-              />
-              <Player
-                src={videoUrl("/reels/womens-powerlifting-club.mp4")}
-                poster="/reels/womens-powerlifting-club-poster.jpg"
-                title="Women’s Powerlifting Club"
-                sub="Gym promo"
               />
             </div>
             <div className="cin-bento-tall cin-rise">

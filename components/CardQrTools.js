@@ -5,7 +5,7 @@ import QRCode from "qrcode";
 
 // QR downloads for the business card: a big PNG for print shops and
 // Canva, an SVG that stays sharp at any size, and the print-ready card.
-export default function CardQrTools({ url, svg }) {
+export default function CardQrTools({ url, svg, stats = [] }) {
   const [copied, setCopied] = useState(false);
 
   async function downloadPng() {
@@ -41,34 +41,41 @@ export default function CardQrTools({ url, svg }) {
   }
 
   return (
-    <div className="cqr">
+    <div className="cqr cqr-calm">
       <div className="cqr-code" dangerouslySetInnerHTML={{ __html: svg }} aria-label={`QR code for ${url}`} role="img" />
-      <div className="cqr-side">
-        <h2>Your QR code</h2>
-        <p className="inbox-hint">
-          Scans open your digital business card: save your contact, call, text, get a quote, or
-          book a call. Every scan is counted in Stats as &ldquo;QR code (business card)&rdquo;.
-        </p>
-        <p className="cqr-url">{url.replace("https://", "")}</p>
-        <div className="gcard-actions">
-          <button type="button" className="abtn" onClick={downloadPng}>Download PNG</button>
-          <button type="button" className="abtn abtn-ghost" onClick={downloadSvg}>Download SVG</button>
-          <button type="button" className={"achip" + (copied ? " is-done" : "")} onClick={copy}>
-            {copied ? "Copied ✓" : "Copy link"}
-          </button>
+      <p className="cqr-say">
+        They point their phone camera at this. It opens your card page, where they can save your
+        contact or create their own profile.
+      </p>
+      <details className="cqr-more">
+        <summary>Scan counts and downloads</summary>
+        <div className="cqr-more-body">
+          <div className="astats">
+            {stats.map(([n, label]) => (
+              <div key={label} className="astat">
+                <strong>{n}</strong>
+                <span>{label}</span>
+              </div>
+            ))}
+          </div>
+          <p className="cqr-url">{url.replace("https://", "")}</p>
+          <div className="gcard-actions">
+            <button type="button" className="abtn" onClick={downloadPng}>Download PNG</button>
+            <button type="button" className="abtn abtn-ghost" onClick={downloadSvg}>Download SVG</button>
+            <button type="button" className={"achip" + (copied ? " is-done" : "")} onClick={copy}>
+              {copied ? "Copied ✓" : "Copy link"}
+            </button>
+          </div>
+          <div className="gcard-actions">
+            <a className="abtn abtn-ghost" href="/card?src=preview" target="_blank" rel="noreferrer">
+              Preview the card page ↗
+            </a>
+            <a className="abtn abtn-ghost" href="/portal/admin/card/print" target="_blank" rel="noreferrer">
+              Print-ready business card ↗
+            </a>
+          </div>
         </div>
-        <div className="gcard-actions">
-          <a className="abtn abtn-ghost" href="/card?src=preview" target="_blank" rel="noreferrer">
-            Preview the card page ↗
-          </a>
-          <a className="abtn abtn-ghost" href="/portal/admin/card/print" target="_blank" rel="noreferrer">
-            Print-ready business card ↗
-          </a>
-        </div>
-        <p className="inbox-hint">
-          Tip: text your card link to anyone who asks — it works the same as scanning.
-        </p>
-      </div>
+      </details>
     </div>
   );
 }

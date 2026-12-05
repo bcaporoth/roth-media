@@ -11,7 +11,7 @@ import { CARD_QR_URL } from "../../../../lib/site";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Card & QR — Studio",
+  title: "Your QR code — Studio",
   robots: { index: false },
 };
 
@@ -35,29 +35,20 @@ export default async function CardAdminPage() {
     color: { dark: "#191612", light: "#ffffff" },
   });
 
+  // 2026-12-05, Brandon: "there was a lot of stuff jumping out at me". The
+  // code is the page now; the counts and downloads fold away under it.
+  const stats = [
+    [scans30.count ?? 0, "Scans · 30 days"],
+    [scansAll.count ?? 0, "Scans · all time"],
+    [cardLeads.count ?? 0, "Leads from the card"],
+    [photoSaves.count ?? 0, "Card saved to Photos"],
+  ];
+
   return (
     <>
-      <PortalNav email={user.email} isAdmin active="admin" />
-      <StudioShell active="card" newCount={newCount} kick="Studio" title="Card & QR">
-        <div className="astats">
-          <div className="astat">
-            <strong>{scans30.count ?? 0}</strong>
-            <span>Scans · 30 days</span>
-          </div>
-          <div className="astat">
-            <strong>{scansAll.count ?? 0}</strong>
-            <span>Scans · all time</span>
-          </div>
-          <div className="astat">
-            <strong>{cardLeads.count ?? 0}</strong>
-            <span>Leads from the card</span>
-          </div>
-          <div className="astat">
-            <strong>{photoSaves.count ?? 0}</strong>
-            <span>Card saved to Photos</span>
-          </div>
-        </div>
-        <CardQrTools url={CARD_QR_URL} svg={svg} />
+      <PortalNav email={user.email} isAdmin active="qr" />
+      <StudioShell active="card" newCount={newCount} kick="Studio" title="Your QR code">
+        <CardQrTools url={CARD_QR_URL} svg={svg} stats={stats} />
       </StudioShell>
       <StudioFooter />
     </>

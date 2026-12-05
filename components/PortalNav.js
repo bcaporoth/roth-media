@@ -83,6 +83,16 @@ export default function PortalNav({ email, isAdmin = false, isStaff = false, act
             </Link>
           </li>
         ))}
+        {/* One tap to his QR code from any page, phones too (2026-12-05: "I
+            also just need an easier way to get to that QR code"). Not a
+            .pnav-tab, so the phone bar keeps it. */}
+        {isAdmin && (
+          <li className="pnav-qr">
+            <Link className={cls("qr")} href="/portal/admin/card" title="Your QR code, to show someone" aria-current={active === "qr" ? "page" : undefined}>
+              QR code
+            </Link>
+          </li>
+        )}
         {extra}
         <li className="pnav-me">
           <Link
