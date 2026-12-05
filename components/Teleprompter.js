@@ -9,8 +9,8 @@
 //   Scripts   — hook, every Say line (Do as the cue), the close.
 //
 // Size, speed, margins, mirror (for a beam-splitter glass), cues and the
-// 3-2-1 countdown are remembered per device. Tap the words to pause; while
-// it runs the controls tuck away. Keys: space play/pause · ↑↓ speed ·
+// 3-2-1 countdown are remembered per device. Tap the words to pause; the
+// controls tuck away the moment play is pressed. Keys: space play/pause · ↑↓ speed ·
 // + − size · ←→ line back/forward · M mirror · Esc close.
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -105,16 +105,10 @@ export default function Teleprompter({ title, items, onClose }) {
     return () => { document.removeEventListener("visibilitychange", onVis); lock?.release().catch(() => {}); document.body.style.overflow = ""; };
   }, []);
 
-  // Controls tuck away a moment after it starts rolling.
-  useEffect(() => {
-    if (!playing) return;
-    const t = setTimeout(() => setPanel(false), 1800);
-    return () => clearTimeout(t);
-  }, [playing]);
-
   const start = useCallback(() => {
     const el = box.current;
     if (el && el.scrollTop >= el.scrollHeight - el.clientHeight - 1) { pos.current = 0; el.scrollTop = 0; } // at the end: from the top
+    setPanel(false); // one tap on play and the controls are gone, countdown included (they used to sit there ~4s, so play got tapped twice, 2026-12-04)
     if (prefs.countdown && el && el.scrollTop < 4) setCount(3);
     else setPlaying(true);
   }, [prefs.countdown]);
