@@ -8,7 +8,7 @@ import { newLeadCount } from "../../../../lib/studio-data";
 import { listAllScripts } from "../../../../lib/scripts-server";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Scripts — Command Center", robots: { index: false } };
+export const metadata = { title: "Scripts — Studio", robots: { index: false } };
 
 // Command Center → Shoots → Scripts (2026-12-02, Brandon: "create something
 // for ourselves like a spreadsheet … that houses their script"). Every script
@@ -20,7 +20,7 @@ export default async function ScriptsPage() {
   return (
     <>
       <PortalNav email={user.email} isAdmin active="admin" />
-      <StudioShell active="scripts" newCount={newCount} kick="Command Center" title="Scripts" wide>
+      <StudioShell active="scripts" newCount={newCount} kick="Studio" title="Scripts" wide>
         <ScriptsSheet initial={rows} />
       </StudioShell>
       <StudioFooter />

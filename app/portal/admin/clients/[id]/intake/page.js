@@ -11,7 +11,7 @@ import { briefsByType, clientType, TYPES } from "../../../../../../lib/intake";
 import { isNoEmail } from "../../../../../../lib/no-email";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Intake — Command Center", robots: { index: false } };
+export const metadata = { title: "Intake — Studio", robots: { index: false } };
 
 // Command Center → client → "Fill in intake" (2026-11-24, Brandon: "sitting
 // down with them … make it very easily accessible for me to view and fill out
@@ -52,7 +52,7 @@ export default async function ClientIntakePage({ params, searchParams }) {
     return (
       <PortalFrame nav={nav} className="pt-brief mx-page">
         <PortalTop
-          who={{ kick: "Command Center · Intake", title: client.name || client.email }}
+          who={{ kick: "Studio · Intake", title: client.name || client.email }}
           page={`Get to know ${first}`}
           lede={<>Everything you need to quote them: their goals, what&apos;s been hard, what they want, budget, and the next meeting. Tap what fits, type the rest. Nothing is required. <strong>It saves by itself</strong> and no emails go out. <a href={back}>Back to {first}&apos;s profile</a></>}
         />
@@ -72,7 +72,7 @@ export default async function ClientIntakePage({ params, searchParams }) {
   return (
     <PortalFrame nav={nav} className="pt-brief mx-page">
       <PortalTop
-        who={{ kick: "Command Center · Intake", title: client.name || client.email }}
+        who={{ kick: "Studio · Intake", title: client.name || client.email }}
         page={`Shoot questions with ${first}`}
         lede={<>For one specific shoot: shots, location, brand files. Nothing is required. <strong>It saves by itself as you type</strong>. No emails go out. <a href={`${here}?step=know`}>Getting to know them</a> · <a href={back}>Back to {first}&apos;s profile</a></>}
       />

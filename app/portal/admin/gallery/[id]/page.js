@@ -10,7 +10,7 @@ import { r2Configured, signedUrl, photoKey } from "../../../../../lib/r2";
 import { newLeadCount } from "../../../../../lib/studio-data";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Gallery — Command Center", robots: { index: false } };
+export const metadata = { title: "Gallery — Studio", robots: { index: false } };
 
 // Studio → one gallery's own page. The dashboard card is a glance; this is
 // where you actually work on it: rename, albums, cover, design, sending.

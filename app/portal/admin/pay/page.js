@@ -18,7 +18,7 @@ import { isNoEmail } from "../../../../lib/no-email";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Payments — Command Center",
+  title: "Payments — Studio",
   robots: { index: false },
 };
 
@@ -103,7 +103,7 @@ export default async function PayAdminPage({ searchParams }) {
   return (
     <>
       <PortalNav email={user.email} isAdmin active="admin" />
-      <StudioShell active="pay" newCount={newCount} kick="Command Center" title="Payments">
+      <StudioShell active="pay" newCount={newCount} kick="Studio" title="Payments">
         <div className="atoolbar">
           <a className="abtn" href="https://dashboard.stripe.com/payments" target="_blank" rel="noreferrer">
             Stripe payments ↗

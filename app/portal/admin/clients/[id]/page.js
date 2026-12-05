@@ -21,7 +21,7 @@ import { AGREEMENT_KINDS, money as agMoney, offerExpired } from "../../../../../
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "Client — Command Center", robots: { index: false } };
+export const metadata = { title: "Client — Studio", robots: { index: false } };
 
 // One client, everything the site knows about them: intake answers, call
 // sheets, shoots, galleries, payments, messages. Joined by email.
@@ -137,7 +137,7 @@ export default async function ClientPage({ params }) {
   return (
     <>
       <PortalNav email={user.email} isAdmin active="admin" />
-      <StudioShell active="clients" newCount={newCount} kick="Command Center · Clients" title={client.name || client.email}>
+      <StudioShell active="clients" newCount={newCount} kick="Studio · Clients" title={client.name || client.email}>
         <ClientProfile initial={data} emailReady={resendConfigured} />
       </StudioShell>
       <StudioFooter />

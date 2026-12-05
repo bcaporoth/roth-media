@@ -66,7 +66,7 @@ export default function PortalNav({ email, isAdmin = false, isStaff = false, act
     // calendar for clients); booking a call took its place.
     !isAdmin && !isStaff && { key: "call", href: "/portal/call", full: "Book a call", short: "Call", icon: "call", title: "Pick a time for a call with Brandon" },
     !isAdmin && !isStaff && { key: "chat", href: "/portal/chat", full: "Chat", short: "Chat", icon: "chat", title: "Chat with Brandon: questions, dates, ideas" },
-    isAdmin && { key: "admin", href: "/portal/admin/inbox", full: "Command Center", short: "Command", icon: "studio" },
+    isAdmin && { key: "admin", href: "/portal/admin/inbox", full: "Studio", short: "Studio", icon: "studio" },
   ].filter(Boolean);
   return (
     <>

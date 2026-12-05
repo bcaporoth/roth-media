@@ -9,7 +9,7 @@ import { loadPeople, loadWords, loadPicks } from "../../../../lib/nurture-server
 import "../../../theme/nurture.css";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Follow-ups — Command Center", robots: { index: false } };
+export const metadata = { title: "Follow-ups — Studio", robots: { index: false } };
 
 // Command Center → Inbox → Follow-ups (lib/nurture.js): who is on which set
 // of emails, what is due or past due, and the words. Nothing sends by itself.
@@ -25,7 +25,7 @@ export default async function FollowUpsPage() {
   return (
     <>
       <PortalNav email={user.email} isAdmin active="admin" />
-      <StudioShell active="followups" newCount={newCount} kick="Command Center" title="Follow-ups">
+      <StudioShell active="followups" newCount={newCount} kick="Studio" title="Follow-ups">
         <FollowUps initialPeople={people} initialWords={words} picks={picks} />
       </StudioShell>
       <StudioFooter />
