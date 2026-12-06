@@ -132,7 +132,8 @@ export default function CinemaHome() {
 
           <div className="cin-hero-grid">
             <div className="cin-hero-title">
-              <p className="cin-kick">Media and ads for local businesses · Twin Tiers</p>
+              {/* 2026-12-05, Brandon: take "and ads" off the line above the headline too. */}
+              <p className="cin-kick">Media for local businesses · Twin Tiers</p>
               <h1>
                 <span className="cin-mask"><span>Content that converts.</span></span>
                 <span className="cin-mask"><span>Not just views.</span></span>
