@@ -27,8 +27,17 @@ import AddressInput from "./AddressInput";
 const ShootPanel = dynamic(() => import("./ShootsBoard").then((m) => m.ShootPanel), { ssr: false, loading: () => <p className="gcard-meta">Loading prep…</p> });
 import { confirmTap } from "../lib/confirm-tap";
 import { needsScripts } from "../lib/shoot-guides";
+import { baselineScripts } from "../lib/baseline-day";
 import Emph from "./Emph";
+import HookPicker from "./HookPicker";
 import { PlanShootForm, PlanShootEdit } from "./PlanShoot";
+
+// 2026-12-05, Brandon, looking at the tools row: "the other tell claude button
+// can be hidden for now" (he had "Bring in from the content plan" picked).
+// Hidden, not deleted: Tell Claude what to film, Write the Pinned Three and
+// Bring in from the content plan. Flip to true to bring them back.
+const CLAUDE_TOOLS = false;
+const GOTO_TITLES = baselineScripts({}).map((s) => s.title); // his go-to scripts, by name (Playbook → Go-to scripts)
 
 async function api(payload) {
   const res = await fetch("/api/days", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
@@ -64,8 +73,9 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
   const [adding, setAdding] = useState(false);
   const [addError, setAddError] = useState("");
   // "" | plan | import | send. An empty day opens on "Tell Claude what to film".
-  const [tool, setTool] = useState(() => (role === "brandon" && !(initial.scripts || []).length ? "plan" : ""));
-  const [more, setMore] = useState(false); // Brandon's less-used tools, folded away
+  const [tool, setTool] = useState(""); // "" | plan | import | send | template: the box open under the tools row
+  const [showShots, setShowShots] = useState(false); // the day's shot list, from the tools row
+  const [sendLink, setSendLink] = useState(null); // the client's link, made once per visit (SendBox)
   // One page for the whole day (2026-11-16): Scripts | Prep & details. Prep is
   // the calendar shoot's lists, times, notes and delivery — Studio only.
   // A wedding / portrait day is a flow and poses, no scripts (lib/shoot-guides.js
@@ -75,13 +85,14 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
   const [pane, setPane] = useState(() => (flowOnly ? "prep" : "scripts"));
   // Bare-bones (2026-11-30, Brandon: "we just have to bare-bones start… right
   // now it just feels like it's blown out"). For Brandon a project page is a
-  // name, a date and one list: scripts, or flow and poses. "Show all tools"
-  // brings the whole page back (kept on this device); nothing was deleted.
-  const [full, setFull] = useState(false);
-  useEffect(() => { try { if (window.localStorage.getItem("rm_day_full_v1") === "1") setFull(true); } catch {} }, []);
-  const bare = role === "brandon" && !full;
-  const toggleFull = () => { const next = !full; setFull(next); try { window.localStorage.setItem("rm_day_full_v1", next ? "1" : "0"); } catch {} };
-  const view = bare ? (flowOnly ? "prep" : "scripts") : pane; // no tabs on the bare page
+  // name, a date and one list: scripts, or flow and poses.
+  // 2026-12-05, Brandon: "the show all tools and back to simple page… I'd
+  // rather just have a small condensed section at the base." So there is one
+  // page, always the simple one, and the tools sit in one small row at the
+  // bottom (.sday-foot). The old full page (stats, tabs, per-card extras) has
+  // no switch any more; its tools that still matter are chips in that row.
+  const bare = role === "brandon";
+  const view = flowOnly ? "prep" : pane;
   const projTag = initial.shoot_kind && !needsScripts(initial.shoot_kind) ? "Personal" : "Business";
   useEffect(() => { if (typeof window !== "undefined" && window.location.hash === "#prep") setPane("prep"); }, []);
   // A link from the Scripts sheet (#scr-<id>) opens that script and brings it into view.
@@ -137,12 +148,16 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
   }
   // His go-to scripts for a new business (Playbook → Go-to scripts), put on
   // this project by hand. They used to fill a first project on their own.
-  async function addGoto() {
+  // 2026-12-05, Brandon: "This should probably just become a dropdown of
+  // scripts, so I can just click one instead of it just installing a bunch."
+  // The button opens a short list; a tap adds that one script.
+  const [gotoOpen, setGotoOpen] = useState(false);
+  async function addGoto(title) {
     setBusy(true); setAddError("");
     try {
-      const r = await api({ action: "goto-add", dayId: day.id });
+      const r = await api({ action: "goto-add", dayId: day.id, title });
       setScripts(r.day.scripts || []);
-      say(r.added ? `${r.added} go-to script${r.added === 1 ? "" : "s"} added` : "They are already on this project");
+      say(r.added ? `Added: ${title}` : "That one is already on this project");
     } catch (e) { setAddError(e.message || String(e)); } finally { setBusy(false); }
   }
   async function move(id, dir) {
@@ -238,10 +253,18 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
     setBusy(true);
     try { const r = await api({ action: "plan-import", dayId: day.id, itemIds }); setDay(r.day); setScripts(r.day.scripts); setTool(""); say(`${r.added} brought in from the content plan`); } catch (e) { fail(e); } finally { setBusy(false); }
   }
+  // Returns true when it went, so the Send box can say so and stay open.
   async function sendDay(note) {
     setBusy(true);
-    try { const r = await api({ action: "day-send", dayId: day.id, note }); setTool(""); say(`Sent to ${r.to}`); } catch (e) { fail(e); } finally { setBusy(false); }
+    try { const r = await api({ action: "day-send", dayId: day.id, note }); say(`Sent to ${r.to}`); return true; } catch (e) { fail(e); return false; } finally { setBusy(false); }
   }
+  // A chip in the tools row: open its box under the row (tap again to close).
+  const boxRef = useRef(null);
+  const pick = (name) => {
+    const next = tool === name ? "" : name;
+    setTool(next);
+    if (next) setTimeout(() => boxRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 60);
+  };
   // `remount` reloads the editor with the new copy (Claude's draft, the other
   // person's version); a plain autosave keeps the editor as it is.
   const [bump, setBump] = useState({});
@@ -332,27 +355,13 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
           fold away underneath. On an empty project the plan is the first step. */}
       {!hasScripts && clientExtras}
 
-      {me === "brandon" && day.shoot_id && !flowOnly && !bare && (
-        <div className="pbook-kinds cprof-tabs sday-panes" role="tablist" aria-label="This day">
-          <button type="button" role="tab" aria-selected={pane === "scripts"} className={"ifilter" + (pane === "scripts" ? " is-on" : "")} onClick={() => setPane("scripts")}>Scripts{scripts.length ? <em className="ifilter-n"> {scripts.length}</em> : null}</button>
-          <button type="button" role="tab" aria-selected={pane === "prep"} className={"ifilter" + (pane === "prep" ? " is-on" : "")} onClick={() => setPane("prep")}>Prep &amp; details</button>
-        </div>
-      )}
       {me === "brandon" && day.shoot_id && view === "prep" && <ShootPanel shootId={day.shoot_id} bare={bare} />}
 
       <div className={"sday-scripts" + ((view === "prep" && me === "brandon" && day.shoot_id) || lite ? " is-hidden" : "")}>
-      <div className="sday-tools">
-        {scripts.length > 0 && <button type="button" className="abtn" onClick={() => setFilming(0)}>{me === "brandon" ? "▶ Film mode" : "▶ Read them one by one"}</button>}
-        {me === "brandon" && <button type="button" className={"achip" + (tool === "send" ? " is-on" : "")} onClick={() => setTool(tool === "send" ? "" : "send")} disabled={!scripts.length}>✉ Send to {day.client?.name?.split(" ")[0] || "client"}</button>}
-        {me === "brandon" && <button type="button" className={"achip sday-tellbtn" + (tool === "plan" ? " is-on" : "")} aria-expanded={tool === "plan"} onClick={() => setTool(tool === "plan" ? "" : "plan")}>✦ Tell Claude what to film</button>}
-        {printHref && <a className="achip" href={printHref} target="_blank" rel="noreferrer">🖨 Print</a>}
-        {me === "brandon" && aiReady && <button type="button" className="achip" onClick={() => { if (!scripts.some((s) => /^Pinned #[123]\b/.test(s.title || "")) || confirmTap("Rewrite the three Pinned posts with Claude from their brand page? It keeps what's good and fills in what's thin.")) writePinned(); }} disabled={busy}>✦ Write the Pinned Three</button>}
-        {me === "brandon" && <button type="button" className={"achip" + (more ? " is-on" : "")} aria-expanded={more} onClick={() => setMore(!more)}>⋯ More</button>}
-      </div>
-      {me === "brandon" && more && (
-        <div className="sday-tools sday-more">
-          <button type="button" className={"achip" + (tool === "import" ? " is-on" : "")} onClick={() => setTool(tool === "import" ? "" : "import")}>Import from content plan</button>
-          {deleteDayTools}
+      {me === "client" && (
+        <div className="sday-tools">
+          {scripts.length > 0 && <button type="button" className="abtn" onClick={() => setFilming(0)}>▶ Read them one by one</button>}
+          {printHref && <a className="achip" href={printHref} target="_blank" rel="noreferrer">🖨 Print</a>}
         </div>
       )}
       {prog && (
@@ -362,9 +371,6 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
           <p className="gcard-meta">Claude is writing. Each card takes about half a minute. Keep this page open.</p>
         </div>
       )}
-      {!bare && tool === "plan" && <PlanDayBox aiReady={aiReady} busy={busy} onGo={planDay} onCancel={() => setTool("")} existing={scripts.length} />}
-      {!bare && tool === "import" && <ImportBox dayId={day.id} busy={busy} onGo={importPlan} onCancel={() => setTool("")} onError={fail} />}
-      {!bare && tool === "send" && <SendBox day={day} emailReady={emailReady} busy={busy} onGo={sendDay} onCancel={() => setTool("")} />}
       {filming !== null && order[filming] && (
         <FilmMode
           order={order}
@@ -448,23 +454,44 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
         {/* Only T-charts from here on (2026-11-08); the style is picked inside it. */}
         {me === "brandon" && <div className="sday-add">
           <button type="button" className="abtn" onClick={() => addScript("tchart")}>{bare ? "+ Add a script" : "+ Add a T-chart"}</button>
-          {projTag === "Business" && scripts.filter((x) => /^(Pinned #[123]\b|Baseline:)/.test(x.title || "")).length < 4 && <button type="button" className="achip" onClick={addGoto} disabled={busy}>+ Use my go-to scripts</button>}
-          {!bare && <button type="button" className={"abtn" + (tool === "template" ? " is-on" : "")} aria-expanded={tool === "template"} onClick={() => setTool(tool === "template" ? "" : "template")}>+ Use a shot list</button>}
+          {projTag === "Business" && <button type="button" className={"achip goto-btn" + (gotoOpen ? " is-open" : "")} aria-expanded={gotoOpen} onClick={() => setGotoOpen(!gotoOpen)}>+ Use a go-to script</button>}
+          {projTag === "Business" && gotoOpen && (
+            <ul className="goto-menu" aria-label="Your go-to scripts">
+              {GOTO_TITLES.map((t) => { const on = scripts.some((x) => x.title === t); return (
+                <li key={t}><button type="button" className="goto-pick" onClick={() => addGoto(t)} disabled={busy || on}><span>{t}</span><em>{on ? "On this project ✓" : "Add"}</em></button></li>
+              ); })}
+            </ul>
+          )}
           {addError && <p className="cform-error" role="alert" style={{ width: "100%", margin: 0 }}>{addError}</p>}
         </div>}
-        {tool === "template" && <ShotTemplatePicker busy={busy} onPick={addTemplate} onCancel={() => setTool("")} />}
-
-        {/* The whole day as one tickable list, grouped by what the camera is on. */}
-        {me === "brandon" && !bare && <ShotList scripts={order} onTick={tickShot} onOpenCard={jumpToShot} />}
+        {/* The whole day as one tickable list, grouped by what the camera is on (tools row → Shot list). */}
+        {me === "brandon" && showShots && <ShotList scripts={order} onTick={tickShot} onOpenCard={jumpToShot} />}
       </section>
       </div>
       {hasScripts && clientExtras && <div className="sday-after">{clientExtras}</div>}
-      {/* The way back to everything, and Delete where the bare page has no More menu. */}
+      {/* Brandon's tools: one small row at the base of the page. A chip opens its box right under the row. */}
       {me === "brandon" && (
-        <div className="sday-tools sday-more sday-foot">
-          <button type="button" className="achip" onClick={toggleFull}>{full ? "Back to the simple page" : "Show all tools"}</button>
-          {(bare || flowOnly) && deleteDayTools}
-        </div>
+        <section className="sday-foot" aria-label="Tools for this project">
+          <p className="sday-foot-h">Tools</p>
+          <div className="sday-tools sday-foot-row">
+            {!flowOnly && <button type="button" className={"achip" + (tool === "send" ? " is-on" : "")} aria-expanded={tool === "send"} onClick={() => pick("send")} disabled={!scripts.length}>✉ Send to {day.client?.name?.trim().split(/\s+/)[0] || "your client"}</button>}
+            {scripts.length > 0 && <button type="button" className="achip" onClick={() => setFilming(0)}>▶ Film mode</button>}
+            {printHref && <a className="achip" href={printHref} target="_blank" rel="noreferrer">🖨 Print</a>}
+            {CLAUDE_TOOLS && !flowOnly && <button type="button" className={"achip" + (tool === "plan" ? " is-on" : "")} aria-expanded={tool === "plan"} onClick={() => pick("plan")}>✦ Tell Claude what to film</button>}
+            {CLAUDE_TOOLS && !flowOnly && aiReady && projTag === "Business" && <button type="button" className="achip" onClick={() => { if (!scripts.some((s) => /^Pinned #[123]\b/.test(s.title || "")) || confirmTap("Rewrite the three Pinned posts with Claude from their brand page? It keeps what's good and fills in what's thin.")) writePinned(); }} disabled={busy}>✦ Write the Pinned Three</button>}
+            {CLAUDE_TOOLS && !flowOnly && <button type="button" className={"achip" + (tool === "import" ? " is-on" : "")} aria-expanded={tool === "import"} onClick={() => pick("import")}>Bring in from the content plan</button>}
+            {!flowOnly && <button type="button" className={"achip" + (tool === "template" ? " is-on" : "")} aria-expanded={tool === "template"} onClick={() => pick("template")}>+ Use a shot list</button>}
+            {scripts.length > 0 && <button type="button" className={"achip" + (showShots ? " is-on" : "")} aria-pressed={showShots} onClick={() => { const on = !showShots; setShowShots(on); if (on) { setPane("scripts"); setTimeout(() => document.querySelector(".sday .shotlist, .sday .slist")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60); } }}>Shot list</button>}
+            {day.shoot_id && !flowOnly && <button type="button" className={"achip" + (pane === "prep" ? " is-on" : "")} aria-pressed={pane === "prep"} onClick={() => { const to = pane === "prep" ? "scripts" : "prep"; setPane(to); setTimeout(() => window.scrollTo({ top: 0, behavior: "smooth" }), 40); }}>{pane === "prep" ? "Back to the scripts" : "Gear and prep lists"}</button>}
+            {deleteDayTools}
+          </div>
+          <div ref={boxRef}>
+            {tool === "send" && <SendBox day={day} scripts={order} emailReady={emailReady} busy={busy} made={sendLink} setMade={setSendLink} onGo={sendDay} onCancel={() => setTool("")} onSay={say} />}
+            {tool === "plan" && <PlanDayBox aiReady={aiReady} busy={busy} onGo={planDay} onCancel={() => setTool("")} existing={scripts.length} />}
+            {tool === "import" && <ImportBox dayId={day.id} busy={busy} onGo={importPlan} onCancel={() => setTool("")} onError={fail} />}
+            {tool === "template" && <ShotTemplatePicker busy={busy} onPick={addTemplate} onCancel={() => setTool("")} />}
+          </div>
+        </section>
       )}
     </div>
   );
@@ -817,7 +844,7 @@ function ScriptEditor({ script, day, role, who, aiReady, onChange, onRemove, rem
         </div>
       )}
 
-      {kind === "tchart" && <TChartEditor simple={bare} body={body} setBody={setBody} onPrompt={() => setPrompting(true)} extra={<label className="scr-field scr-mins"><span>Minutes on set (setup and takes)</span><input type="number" min={0} max={720} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} /></label>} />}
+      {kind === "tchart" && <TChartEditor simple={bare} hooks={role === "brandon"} body={body} setBody={setBody} onPrompt={() => setPrompting(true)} extra={<label className="scr-field scr-mins"><span>Minutes on set (setup and takes)</span><input type="number" min={0} max={720} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} /></label>} />}
       {prompting && <Teleprompter title={title || (bare ? "Script" : "T-chart")} items={promptItems(kind, cleanBody(body))} onClose={() => setPrompting(false)} />}
       {kind === "questions" && <QuestionsEditor body={body} setBody={setBody} />}
       {kind === "questions" && <div className="scr-grid"><Field label="Notes for the day" v={body.notes} on={(v) => set("notes", v)} rows={2} ph="Where this happens, who answers, anything to set up first" wide /></div>}
@@ -826,6 +853,7 @@ function ScriptEditor({ script, day, role, who, aiReady, onChange, onRemove, rem
       <div className="scr-grid">
         <Field label="What it's for" v={body.goal} on={(v) => set("goal", v)} rows={2} ph="One sentence: trust, proof, craving, teaching, or selling one thing." />
         <Field label="The hook — first words / first thing on screen" v={body.hook} on={(v) => set("hook", v)} rows={2} ph="The exact words. For a reel it lands in under 2 seconds." />
+        <HookPicker current={body.hook} onPick={(v) => set("hook", v)} />
         <Field label={NEEDS_LABEL[kind] || "What to have ready"} v={lines(body.needs)} on={(v) => set("needs", v.split("\n"))} rows={3} ph={kind === "recipe" ? "One per line, with amounts:\n2 cups GF flour blend\n1 tsp xanthan gum\nOven at 375°F" : "One per line"} wide />
       </div>
 
@@ -868,6 +896,7 @@ function ScriptEditor({ script, day, role, who, aiReady, onChange, onRemove, rem
 
       <div className="scr-grid">
         <Field label="Call to action — the closing line" v={body.cta} on={(v) => set("cta", v)} rows={2} ph="One ask." wide />
+        <HookPicker kind="cta" current={body.cta} onPick={(v) => set("cta", v)} />
       </div>
       {/* The extras: folded away unless something's already in them. */}
       <details className="scr-more" open={moreOpen}>
@@ -1064,19 +1093,75 @@ function ImportBox({ dayId, busy, onGo, onCancel, onError }) {
 }
 
 // ✉ Send: emails the owner a button that opens this day in their portal.
-function SendBox({ day, emailReady, busy, onGo, onCancel }) {
+// The scripts as plain text, for a text message or a DM (no sign-in needed to read it).
+function dayAsText(day, scripts) {
+  return [day.title, ...scripts.map((s, i) => {
+    const b = cleanBody(s.body);
+    const rows = promptItems(s.kind, b).map((it) => (it.scene ? `\n[${it.scene}]` : it.say)).filter(Boolean);
+    return `${i + 1}. ${s.title || "Script"}\n${rows.join("\n")}`;
+  })].join("\n\n");
+}
+
+// The link is made when the box opens (/api/days day-link) and kept for the
+// visit: a client who can sign in gets the sign-in page, one with no login
+// yet gets a choose-a-password page; both land on this day's scripts.
+// Nothing goes out until he taps Email it, or pastes or texts it himself.
+const linkJobs = new Map(); // day id → the request in flight, so two opens share one link
+const getDayLink = (dayId) => {
+  if (!linkJobs.has(dayId)) linkJobs.set(dayId, api({ action: "day-link", dayId }).finally(() => linkJobs.delete(dayId)));
+  return linkJobs.get(dayId);
+};
+function SendBox({ day, scripts = [], emailReady, busy, made, setMade, onGo, onCancel, onSay = () => {} }) {
   const [note, setNote] = useState("");
+  const [msg, setMsg] = useState("");
+  const [sent, setSent] = useState("");
+  const [copied, setCopied] = useState("");
+  const n = scripts.length;
+  const first = (day.client?.name || "").trim().split(/\s+/)[0] || "your client";
   const email = day.client?.email || "";
   const none = !email || /@no-email\.rothmediaco\.invalid$/.test(email);
+  const [tries, setTries] = useState(0);
+  useEffect(() => {
+    if (made || none) return;
+    let off = false;
+    setMsg("");
+    getDayLink(day.id).then((r) => { if (!off) setMade({ url: r.url, kind: r.kind, words: r.words }); }).catch((e) => { if (!off) setMsg(e.message || "Could not make the link."); });
+    return () => { off = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tries]);
+  const copy = async (text, what) => {
+    try { await navigator.clipboard.writeText(text); setCopied(what); setTimeout(() => setCopied(""), 2500); } catch { window.prompt("Copy this:", text); }
+  };
+  const phone = String(day.client?.phone || "").replace(/[^\d+]/g, "");
+  const sms = made && phone ? `sms:${phone}&body=${encodeURIComponent(made.words)}` : "";
   return (
-    <div className="sday-box">
-      <p className="gcard-meta">{none ? "They have no email on file yet — add one on their profile first." : `Emails ${day.client?.name || email} a button that opens this day in their portal (you get a copy).`}</p>
-      <label className="sday-boxlabel">A line in your words (optional)<textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Have a read before Thursday — swap anything you'd say differently." /></label>
-      <div className="gcard-actions">
-        <button type="button" className="abtn" disabled={busy || none || !emailReady} onClick={() => onGo(note)}>{busy ? "Sending…" : "Send"}</button>
-        <button type="button" className="achip" onClick={onCancel}>Cancel</button>
-        {!emailReady && <span className="gcard-meta">Email isn't set up on this server.</span>}
+    <div className="sday-box sday-send">
+      <div className="sday-send-top">
+        <strong>Send {first} {n === 1 ? "this script" : `these ${n} scripts`}</strong>
+        <button type="button" className="rm-linkbtn" onClick={onCancel}>Close</button>
       </div>
+      {none ? (
+        <p className="gcard-meta">{first === "your client" ? "They have" : `${first} has`} no email on file yet. Add one on their profile first. Their page opens with their email.</p>
+      ) : !made ? (
+        <p className="gcard-meta" role="status">{msg ? <>{msg} <button type="button" className="rm-linkbtn" onClick={() => setTries((t) => t + 1)}>Try again</button></> : "Making the link…"}</p>
+      ) : (
+        <>
+          <p className="sendp-words">{made.words}</p>
+          <div className="gcard-actions">
+            <button type="button" className={"achip achip-primary" + (copied === "words" ? " is-done" : "")} onClick={() => copy(made.words, "words")}>{copied === "words" ? "Copied ✓" : "Copy message + link"}</button>
+            <button type="button" className={"achip" + (copied === "link" ? " is-done" : "")} onClick={() => copy(made.url, "link")}>{copied === "link" ? "Copied ✓" : "Copy just the link"}</button>
+            {sms && <a className="achip" href={sms}>Text it</a>}
+          </div>
+          <p className="gcard-meta">{made.kind === "invite" ? `${first} has no password yet. The link lets them choose one, then opens these scripts. It works for 14 days.` : `${first} already has a password. The link takes them to sign in, then opens these scripts.`}</p>
+          <label className="sday-boxlabel">Or email it. A line in your words (optional)<textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Have a read before Thursday. Swap anything you'd say differently." /></label>
+          <div className="gcard-actions">
+            <button type="button" className="abtn" disabled={busy || !emailReady} onClick={async () => { setSent(""); if (await onGo(note)) setSent(`Sent to ${email}. You are copied on it.`); }}>{busy ? "Sending…" : sent ? "Email it again" : `Email it to ${first}`}</button>
+            {!emailReady && <span className="gcard-meta">Email isn&apos;t set up on this server.</span>}
+            {sent && <span className="gcard-meta" role="status"><strong>{sent}</strong></span>}
+          </div>
+          <p className="gcard-meta">No sign-in at all? <button type="button" className="rm-linkbtn" onClick={() => copy(dayAsText(day, scripts), "text")} disabled={!n}>{copied === "text" ? "Copied ✓" : "Copy the scripts as plain text"}</button> and paste them anywhere.</p>
+        </>
+      )}
     </div>
   );
 }

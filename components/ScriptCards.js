@@ -18,6 +18,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SEE_TAGS, SEE_LABEL, STYLES, NEEDS_LABEL, blankLine, blankScene, blankQuestion, sceneLines, tchartSecs, saysSame, linksIn } from "../lib/scripts";
 import { confirmTap } from "../lib/confirm-tap";
+import HookPicker from "./HookPicker";
 import { emphParts, partsToMarks, EMPH_RED } from "../lib/emphasis";
 
 function Grow({ value, onChange, rows = 2, placeholder = "", className = "", ariaLabel = "", onKeyDown = undefined }) {
@@ -102,7 +103,7 @@ function PlanField({ label, value, onChange, rows = 1, placeholder = "", wide = 
   );
 }
 
-export function TChartEditor({ body, setBody, onPrompt, extra = null, simple = false }) {
+export function TChartEditor({ body, setBody, onPrompt, extra = null, simple = false, hooks = false }) {
   const set = (k, v) => setBody((b) => ({ ...b, [k]: v }));
   const style = body.style || "";
   const secsTotal = tchartSecs(body);
@@ -236,6 +237,9 @@ export function TChartEditor({ body, setBody, onPrompt, extra = null, simple = f
           <label><span>What this is for, or a video link</span><Grow value={body.goal} onChange={(v) => set("goal", v)} rows={1} ariaLabel="What this is for, or a link to the video" /></label>
           {linksIn(body.goal).map((u) => <a key={u} className="achip" href={u} target="_blank" rel="noreferrer">Open the link ↗</a>)}
         </div>
+        {/* 2026-12-05: hook and closing-line starters (HookPicker). Brandon's card only (`hooks`).
+            A picked line lands in the Opener / Closer box, which shows once it has words. */}
+        {hooks && <HookPicker current={body.hook} onPick={(v) => set("hook", v)} />}
         {hasOpener && <label className="tcs-edge"><span>Opener</span><Grow value={body.hook} onChange={(v) => set("hook", v)} rows={1} ariaLabel="Opener" /></label>}
         {/* A T-chart, the way his media course taught it (2026-11-30, Brandon: "it was a T
             chart, and the T chart said what was going on, and then having the ability to
@@ -274,6 +278,7 @@ export function TChartEditor({ body, setBody, onPrompt, extra = null, simple = f
           ))}
         </ol>
         <button type="button" className="achip tcs-add" onClick={() => addAfter(shownLines.length - 1)}>+ Sentence</button>
+        {hooks && <HookPicker kind="cta" current={body.cta} onPick={(v) => set("cta", v)} />}
         {hasCloser && <label className="tcs-edge"><span>Closer</span><Grow value={body.cta} onChange={(v) => set("cta", v)} rows={1} ariaLabel="Closer" /></label>}
       </div>
     );
@@ -286,6 +291,7 @@ export function TChartEditor({ body, setBody, onPrompt, extra = null, simple = f
           the scenes, the closing line. Everything else is in one fold below. */}
       <div className="tc-plan tc-plan-min">
         <PlanField label="The hook: the first words or first thing on screen" value={body.hook} onChange={(v) => set("hook", v)} placeholder={HOOK_PH[style] || "The first words or first thing on screen"} wide />
+        <HookPicker current={body.hook} onPick={(v) => set("hook", v)} />
       </div>
 
       <div className="sday-sechead">
@@ -363,6 +369,7 @@ export function TChartEditor({ body, setBody, onPrompt, extra = null, simple = f
 
       <div className="scr-grid tc-close">
         <PlanField label="Call to action: the closing line" value={body.cta} onChange={(v) => set("cta", v)} placeholder="One ask: stop in, order, book, follow" wide />
+        <HookPicker kind="cta" current={body.cta} onPick={(v) => set("cta", v)} />
         {ctaTwice && <p className="gcard-meta tc-oncenote">Your last scene line already says this. That is okay: it is only read once.</p>}
       </div>
 

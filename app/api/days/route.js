@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "../../../lib/supabase-admin";
-import { whoAmI, canOpen, loadDay, dayForClient, draftScript, outlineDay, draftDay, planItemsFor, sendDayEmail, aiConfigured } from "../../../lib/scripts-server";
+import { whoAmI, canOpen, loadDay, dayForClient, draftScript, outlineDay, draftDay, planItemsFor, sendDayEmail, dayLink, aiConfigured } from "../../../lib/scripts-server";
 import { cleanScriptPatch, cleanDayPatch, cleanDayBrief, cleanShootPlan, planMissing, cleanBody, cleanStep, cleanLine, isUuid, KIND_LABEL, STATUS_LABEL, STYLE_LABEL, toTchart, scriptFromTemplate, versionOp, versionOf, historyOf, withoutHistory, snapshot, hasWords } from "../../../lib/scripts";
 import { seedChecklist, checklistFromPlaybook } from "../../../lib/shoot-guides";
 import { standInEmail } from "../../../lib/no-email";
@@ -254,8 +254,13 @@ export async function POST(request) {
 
     if (body.action === "day-send") {
       if (me.role !== "brandon") return bad("Not authorized", 403);
-      const r = await sendDayEmail({ day, note: body.note });
+      const r = await sendDayEmail({ db, day, note: body.note });
       return NextResponse.json({ ok: true, ...r });
+    }
+    // The link and the words for Copy it / Text it (nothing is sent).
+    if (body.action === "day-link") {
+      if (me.role !== "brandon") return bad("Not authorized", 403);
+      return NextResponse.json({ ok: true, ...(await dayLink(db, day)) });
     }
 
     // 2026-11-18, Brandon: "too much freedom for the clients for now. Allow
@@ -301,7 +306,10 @@ export async function POST(request) {
       const { data: pal } = await db.from("brand_palettes").select("data").eq("client_id", day.client_id).maybeSingle();
       const have = new Set(day.scripts.map((sc) => sc.title));
       let position = day.scripts.reduce((n, sc) => Math.max(n, sc.position + 1), 0);
-      const rows = baselineScripts(pal?.data || {}).filter((sc) => !have.has(sc.title)).map((sc) => ({ day_id: day.id, client_id: day.client_id, position: position++, status: "draft", created_by: "brandon", updated_by: "brandon", ...sc }));
+      // 2026-12-05, Brandon: "a dropdown of scripts, so I can just click one
+      // instead of it just installing a bunch." `title` = add only that one.
+      const only = typeof body.title === "string" ? body.title : "";
+      const rows = baselineScripts(pal?.data || {}).filter((sc) => !have.has(sc.title) && (!only || sc.title === only)).map((sc) => ({ day_id: day.id, client_id: day.client_id, position: position++, status: "draft", created_by: "brandon", updated_by: "brandon", ...sc }));
       if (rows.length) {
         const { error } = await db.from("scripts").insert(rows);
         if (error) throw new Error(error.message);

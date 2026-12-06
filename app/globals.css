@@ -5595,10 +5595,10 @@ a.svc-cta:hover {
   .proj-tag { grid-column: 2; grid-row: 1; justify-self: end; }
   .proj-go { grid-column: 2; grid-row: 2; justify-self: end; }
 }
-/* Bare-bones project page (ShootDay.js `bare`): a name, a date, one list. Hidden, not deleted:
-   "Show all tools" at the bottom brings the rest back. */
+/* Bare-bones project page (ShootDay.js `bare`): a name, a date, one list. His tools are the
+   small row at the base (.sday-foot). */
 .sday.is-bare .sday-basics, .sday.is-bare .sday-stats, .sday.is-bare .sday-notes, .sday.is-bare .sday-todo,
-.sday.is-bare .sday-tools:not(.sday-foot), .sday.is-bare .sday-rowactions, .sday.is-bare .sday-at,
+.sday.is-bare .sday-tools:not(.sday-foot-row), .sday.is-bare .sday-rowactions, .sday.is-bare .sday-at,
 .sday.is-bare .sday-main > :not(strong), .sday.is-bare .sday-status { display: none; }
 /* The "Tell Claude what you want" box inside a script card (2026-11-30, Brandon: "Remove the Claude section from this for right now"). Still there under Show all tools. */
 .sday.is-bare .scr-ai { display: none; }
@@ -5691,7 +5691,29 @@ button.tcs-x:hover, button.tcs-x:focus-visible { color: #ff8a80; }
 .sday-edited { display: inline-block; margin-left: 0.6rem; padding: 0.12rem 0.5rem; border: 1px solid var(--clay); border-radius: 999px; color: var(--clay); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.04em; vertical-align: middle; white-space: nowrap; }
 /* The client's own copy of the editor: the extras fold stays shut away. */
 .scr.is-client .scr-more { display: none; }
-.sday-foot { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+/* Brandon's tools: one small row at the base of the project page (2026-12-05: "a small condensed
+   section at the base… instead of the show all tools"). A chip opens its box right under the row. */
+.sday-foot { margin-top: 2rem; padding-top: 0.9rem; border-top: 1px solid var(--line); display: grid; gap: 0.6rem; min-width: 0; }
+.sday-foot-h { margin: 0; font-size: 0.7rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); }
+.sday-foot-row { gap: 0.4rem; }
+.sday-foot-row .achip { min-height: 40px; padding: 0.3rem 0.75rem; font-size: 0.82rem; }
+.sday-foot-row .sday-delete { margin-left: auto; }
+.sday-foot .sday-delete-warn { flex-basis: 100%; margin: 0; }
+/* "+ Use a go-to script": a short list drops open under the buttons; a tap adds that one script. */
+.goto-btn::after { content: ""; display: inline-block; width: 0.38em; height: 0.38em; margin-left: 0.55em; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-0.18em) rotate(45deg); transition: transform 0.15s ease; }
+.goto-btn.is-open::after { transform: translateY(0.05em) rotate(-135deg); }
+.goto-menu { flex-basis: 100%; width: 100%; max-width: 34rem; list-style: none; margin: 0; padding: 0.35rem; display: grid; gap: 0.2rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.goto-pick { width: 100%; min-height: 44px; display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; padding: 0.5rem 0.7rem; text-align: left; background: transparent; border: 0; border-radius: 8px; color: inherit; font: inherit; cursor: pointer; }
+.goto-pick:hover:not(:disabled) { background-color: color-mix(in srgb, currentColor 8%, transparent); }
+.goto-pick:disabled { cursor: default; opacity: 0.55; }
+.goto-pick em { flex: none; font-style: normal; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+.sday-send { border-style: solid; }
+.sday-send-top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.sday-send .sendp-words { margin: 0; padding: 0.7rem 0.8rem; border-radius: 10px; font-size: 0.92rem; line-height: 1.45; overflow-wrap: anywhere; background-color: color-mix(in srgb, currentColor 5%, transparent); }
+.sday-send .gcard-actions { justify-content: flex-start; flex-wrap: wrap; }
+.sday-send .gcard-meta { margin: 0; }
+.sday-send .achip.is-done { border-color: var(--ink); }
+@media (max-width: 560px) { .sday-foot-row .sday-delete { margin-left: 0; } }
 /* The day's questions, above the scripts (ShootDay.js DayBrief). A fold: open when new, shut once answered.
    On purpose NOT a card (2026-11-30, Brandon: "I don't really want this to look like the rest of the other
    cards"): no box, an orange rule down the side, numbered questions, and answers written on a line. */
@@ -8138,3 +8160,22 @@ body:has(.admin-shell) .portal-appbar .brand-chip { background: transparent; pad
 .shoot:hover { border-color: rgba(245, 121, 32, 0.75); }
 .shoot.is-open { border-color: #f57920; box-shadow: 0 0 0 1px #f57920 inset; }
 .shoot-row:hover { background: transparent; transform: none; }
+
+/* ── Hook picker under the hook box on a script (components/HookPicker.js) ── */
+.hk { display: grid; gap: 0.6rem; min-width: 0; }
+.hk.wide { grid-column: 1 / -1; }
+.hk > .achip { justify-self: start; min-height: 44px; }
+.hk.is-open { padding: 0.9rem; border: 1px solid var(--line, rgba(0, 0, 0, 0.14)); border-radius: 8px; }
+.hk-top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.hk-blanks { display: grid; gap: 0.6rem; }
+.hk-blanks input { width: 100%; }
+.hk-angles { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.hk-angles .achip { min-height: 40px; }
+.hk-angles .hk-on { background: var(--ink); color: var(--bone); border-color: var(--ink); font-weight: 600; }
+.hk-say { margin: 0; font-size: 0.82rem; color: var(--ink-soft); }
+.hk-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.hk-line { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; text-align: left; padding: 0.6rem 0.75rem; min-height: 44px; background: transparent; border: 1px solid var(--line, rgba(0, 0, 0, 0.14)); border-radius: 6px; color: inherit; font: inherit; cursor: pointer; }
+.hk-line:hover, .hk-line.is-picked { border-color: var(--ink); }
+.hk-line em { flex: none; font-style: normal; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); }
+@media (min-width: 720px) { .hk-blanks { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 720px) { .hk-blanks.is-four { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

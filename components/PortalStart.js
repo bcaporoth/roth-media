@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { createSupabaseBrowser } from "../lib/supabase-browser";
 
-export default function PortalStart({ k, email }) {
+export default function PortalStart({ k, email, next = "" }) {
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -23,7 +23,7 @@ export default function PortalStart({ k, email }) {
       if (!res.ok) throw new Error(json.error || "That did not save. Try again.");
       const { error: err } = await createSupabaseBrowser().auth.signInWithPassword({ email: json.email, password });
       // The password is saved either way; if the sign-in hiccups, the sign-in page takes it from here.
-      window.location.assign(err ? `/portal?email=${encodeURIComponent(json.email)}` : "/portal");
+      window.location.assign(err ? `/portal?email=${encodeURIComponent(json.email)}${next ? `&next=${encodeURIComponent(next)}` : ""}` : next || "/portal");
     } catch (err) {
       setBusy(false);
       setError(err.message);

@@ -175,6 +175,10 @@
   box-shadow: 0 26px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 .rm-cinema .cin-hero-how { display: grid; gap: 0.75rem; align-content: center; min-width: 0; }
+/* The steps on their own (2026-12-05: the ad video came off the homepage). One column, and
+   phones get the one-line explanations too now that there is room. */
+.rm-cinema .cin-hero-offer.cin-hero-offer--solo { grid-template-columns: minmax(0, 1fr); padding: 1.1rem 1.2rem; }
+.rm-cinema .cin-hero-offer--solo .cin-hero-steps p { display: block; }
 .rm-cinema .cin-hero-steps { display: grid; }
 .rm-cinema .cin-hero-steps li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); column-gap: 0.4rem; padding: 0.6rem 0; border-top: 1px solid var(--line); }
 .rm-cinema .cin-hero-steps li:first-child { border-top: 0; padding-top: 0.1rem; }
@@ -190,6 +194,7 @@
   .rm-cinema .cin-hero-steps strong { font-size: 1.06rem; }
   .rm-cinema .cin-hero-steps p { display: block; }
 }
+@media (min-width: 560px) { .rm-cinema .cin-hero-offer.cin-hero-offer--solo { padding: 1.4rem 1.7rem; } }
 
 .rm-cinema .cin-hero-img--biz { filter: brightness(0.8); }
 

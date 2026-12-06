@@ -15,7 +15,7 @@ export const metadata = { title: "Shoot day", robots: { index: false } };
 export default async function PortalShootDayPage({ params }) {
   const { dayId } = await params;
   const me = await whoAmI();
-  if (!me) redirect("/portal");
+  if (!me) redirect(`/portal?next=/portal/days/${encodeURIComponent(dayId)}`);
   let day = null;
   try { day = await loadDay(supabaseAdmin(), dayId); } catch { day = null; }
   if (!day || !canOpen(me, day)) notFound();

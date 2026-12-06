@@ -139,26 +139,25 @@ export default function CinemaHome() {
               </h1>
               <p className="cin-hero-pitch">
                 <strong>More people through the door. More sales.</strong>{" "}
+                {/* 2026-12-05, Brandon: "I make the content. Make sure you never touch the camera. I don't really like the ads part." */}
                 Trying to grow, keep your customers coming back, or reach more
-                people nearby? I make the videos and photos, then push them out
-                with ads. You never touch a camera.
+                people nearby? I make the content. You never touch a camera.
               </p>
               <div className="cin-hero-cta">
                 <Link href={BIZ_QUOTE} className="cin-btn cin-btn--light cin-btn--lg">Tell me what you need <Arrow /></Link>
                 <a href={CALENDLY} target="_blank" rel="noopener noreferrer" className="cin-btn cin-btn--ghost cin-btn--lg">Book a 15-min call</a>
               </div>
               <p className="cin-hero-where">
-                {OWNER_NAME}, Waverly NY — shops, gyms, restaurants, builders and makers across the{" "}
+                {OWNER_NAME}, Waverly NY — shops, gyms, restaurants, builders, makers and real estate agents across the{" "}
                 <strong>Twin Tiers &amp; Finger Lakes</strong>.
               </p>
             </div>
             {/* Watch + how it works: the ad on the left, the three steps beside it. */}
-            <div className="cin-hero-offer">
-              {/* The ad — the same 30 seconds people see on Facebook, so the page picks up where the ad left off. */}
-              <div className="cin-hero-ad cin-rise">
-                <video src="/reels/roth-ad.mp4" poster="/reels/roth-ad-poster.jpg" autoPlay muted loop playsInline controls preload="metadata" aria-label="Brandon, 30 seconds: one shoot, a month of posts" />
-                <span className="cin-hero-ad-tag">30 sec · tap for sound</span>
-              </div>
+            {/* 2026-12-05, Brandon: "We have to get rid of this video here as well."
+                The 30-second talking ad (/reels/roth-ad.mp4) is off the homepage;
+                the box is just the three steps. The ad landing page /go/business
+                still plays it. */}
+            <div className="cin-hero-offer cin-hero-offer--solo">
               <div className="cin-hero-how">
                 <p className="cin-lead-kick">How it works</p>
                 <ol className="cin-hero-steps">
