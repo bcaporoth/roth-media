@@ -32,11 +32,11 @@ export const metadata = {
   metadataBase: new URL("https://rothmediaco.com"),
   title: {
     default:
-      "Roth Media — Video, Photos & Ads for Local Businesses | Waverly, Elmira, Corning & the Twin Tiers",
+      "Roth Media — Video & Photos for Local Businesses | Waverly, Elmira, Corning & the Twin Tiers",
     template: "%s — Roth Media",
   },
   description:
-    "Media and ads for local businesses, based in Waverly, NY. Videos and photos shot at your place and pushed out with Facebook and Instagram ads, to bring more people through the door and make more sales. Twin Tiers: Sayre, Athens, Elmira, Corning, Ithaca, Owego, Towanda, and Binghamton.",
+    "Media for local businesses, based in Waverly, NY. Videos and photos shot at your place, to bring more people through the door and make more sales. Twin Tiers: Sayre, Athens, Elmira, Corning, Ithaca, Owego, Towanda, and Binghamton.",
   keywords: [
     "videographer Elmira NY",
     "videographer Binghamton NY",
@@ -50,9 +50,9 @@ export const metadata = {
     "photographer Waverly NY",
   ],
   openGraph: {
-    title: "Roth Media — Video, Photos & Ads for Local Businesses, Twin Tiers NY & PA",
+    title: "Roth Media — Video & Photos for Local Businesses, Twin Tiers NY & PA",
     description:
-      "Content that converts, not just views. Media and ads for local businesses that want more people through the door and more sales. Waverly, Sayre, Athens, Elmira, Corning, Ithaca, and Binghamton.",
+      "Content that converts, not just views. Media for local businesses that want more people through the door and more sales. Waverly, Sayre, Athens, Elmira, Corning, Ithaca, and Binghamton.",
     type: "website",
     images: ["/og-card.png"],
   },

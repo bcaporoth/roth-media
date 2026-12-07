@@ -21,7 +21,7 @@ export function GET() {
   const lines = [
     "# Roth Media",
     "",
-    `> Media and ads for local businesses, based in Waverly, NY, working across the Twin Tiers and the southern Finger Lakes (New York and Pennsylvania): videos and photos shot at the business and pushed out with Facebook and Instagram ads, to bring more people through the door and make more sales. Also event coverage, real estate photos and video, wedding photography and films, and portraits. Owner-operated by ${OWNER_NAME}. Wedding, portrait, business, event and real estate work is all quoted: send an inquiry at rothmediaco.com/quote.`,
+    `> Media for local businesses, based in Waverly, NY, working across the Twin Tiers and the southern Finger Lakes (New York and Pennsylvania): videos and photos shot at the business, to bring more people through the door and make more sales. Also event coverage, real estate photos and video, wedding photography and films, and portraits. Owner-operated by ${OWNER_NAME}. Wedding, portrait, business, event and real estate work is all quoted: send an inquiry at rothmediaco.com/quote.`,
     "",
     "## What we do",
     `- Wedding photography, full day: ${photo.get[0].toLowerCase()}; sneak peek gallery within 48 hours.`,

@@ -461,7 +461,8 @@ const MENU_SECTIONS = [
   { title: "Real estate", ids: ["drone", "homevideo", "house-all"] },
   { title: "Ads, posting & website", ids: ["ads", "posting", "website"] },
 ];
-const MENU_HIDE = ["halfday", "fullday", "photos", "headshots", "lighting", "mics", "second", "highlight", "interview"];
+// "upkeep" (2026-12-07) is Brandon's own billing button: the website row already says what upkeep costs each month.
+const MENU_HIDE = ["halfday", "fullday", "photos", "headshots", "lighting", "mics", "second", "highlight", "interview", "upkeep"];
 // What a line is called on the client's list (the quote builder keeps its own names).
 const MENU_NAME = { "project-small": "Small project", "project-big": "Big project", reel: "Extra reel", shortfilm: "Extra short film", photoset: "Photo set", coverage: "Extra hour on site", homevideo: "Inside the house", "house-all": "The whole property" };
 const MENU_NOTE = { coverage: "One more hour of filming" };
@@ -469,7 +470,7 @@ const MENU_UNIT = { job: "per project", each: "each" };
 const MENU_NO_UNIT = ["halfday", "fullday", "project-small", "project-big"]; // "Small project $450" needs no "per session" after it
 // Paid every month, not once (Brandon 2026-11-30: ads are "225 per project,
 // and that's what you'll pay per month").
-const MENU_MONTHLY = ["ads", "posting"];
+const MENU_MONTHLY = ["ads", "posting", "upkeep"];
 // Things you either want or don't (no "how many"): one tap on, one tap off.
 const MENU_SINGLE_UNITS = ["job", "site"];
 // Good to know, without anything about tiers.

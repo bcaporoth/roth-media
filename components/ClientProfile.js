@@ -62,6 +62,12 @@ export default function ClientProfile({ initial, emailReady }) {
   const [paste, setPaste] = useState({ text: "", date: "" });
   const c = d.client;
   const brief = latestBrief(d.intakes); // one record: their latest intake. The call sheet and shoots read it.
+  // 2026-12-07, Brandon: a portrait or wedding client (Liz) must not be
+  // treated like a business. "Getting to know them" is the business
+  // questionnaire (business name, staff, marketing), so it only shows for a
+  // business client or someone whose kind is not known yet.
+  const kinds = [...((d.messages.find((m) => m.kind === "welcome")?.utm?.services) || []), ...d.intakes.map((it) => typeOf(it.utm?.type)), ...(initial.type ? [initial.type] : [])];
+  const personalOnly = !d.discovery && kinds.length > 0 && !kinds.includes("business");
   const bookings = d.bookings || [];
   const owedCents = bookings.reduce((n, b) => n + b.owedCents, 0);
   const say = (m) => { setFlash(m); setTimeout(() => setFlash(""), 3000); };
@@ -269,6 +275,7 @@ export default function ClientProfile({ initial, emailReady }) {
             brief"). Three plain rows in one card, first on Forms. */}
         <section className="cprof-card cprof-top cprof-about" id="about">
           <div className="cprof-cardhead"><h2>About {c.name.split(" ")[0] || "them"}</h2></div>
+          {!personalOnly && (
           <div className="cprof-sub">
             <div className="cprof-cardhead"><h3>Getting to know them</h3>
               {!isNoEmail(c.email) && <a className="achip achip-primary" href={`/portal/admin/clients/${c.id}/intake?step=know`}>{d.discovery ? "Edit with them" : "Fill in with them"}</a>}
@@ -277,6 +284,7 @@ export default function ClientProfile({ initial, emailReady }) {
               ? <><p className="gcard-meta">Updated {fmt(d.discovery.updated_at || d.discovery.created_at)}</p><Answers item={d.discovery} title="Goals, struggles, interests" /></>
               : <p className="gcard-meta">Their goals, what&apos;s been hard, and what they want. Fill it in together. It ends with booking your next meeting in Calendly.</p>}
           </div>
+          )}
           {/* Only when they sent something (2026-12-04, Brandon: "this might
               not even be necessary, no?"). Website inquiries land here by
               themselves; an empty row is just noise. */}
@@ -308,7 +316,7 @@ export default function ClientProfile({ initial, emailReady }) {
               <p className="gcard-meta">{d.intakeSent ? `Link sent ${fmt(d.intakeSent.created_at)} — nothing back yet.` : "Nothing yet — send them the link. Their answers feed the call sheet and the day plan."}</p>
             )}
             {brief && <p className="gcard-meta">Updated {fmt(brief.updated_at)} · {d.intakes[0]?.utm?.by === "brandon" ? "you filled it in together" : "they can edit it from their portal"}.</p>}
-            {d.intakes.map((it, i) => <Answers key={it.id} item={it} title={`${TYPE_LABEL[typeOf(it.utm?.type)]} brief · ${fmt(it.updated_at || it.created_at)}${i > 0 ? " (older)" : ""}`} closed={i > 0} />)}
+            {d.intakes.map((it, i) => <Answers key={it.id} item={it} title={`${TYPE_LABEL[typeOf(it.utm?.type)]} brief · ${fmt(it.updated_at || it.created_at)}${d.intakes.findIndex((x) => typeOf(x.utm?.type) === typeOf(it.utm?.type)) < i ? " (older)" : ""}`} closed={i > 0} />)}
           </div>
         </section>
 

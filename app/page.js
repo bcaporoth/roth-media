@@ -36,7 +36,7 @@ export const metadata = {
 const JSON_LD = businessLd({
   url: "https://rothmediaco.com",
   description:
-    "Media and ads for local businesses, based in Waverly, NY. Videos and photos shot at your place, posted for you and pushed out with Facebook and Instagram ads, to bring more people through the door and make more sales. Also event coverage and real estate photos and video, across the Twin Tiers and Finger Lakes: Waverly, Sayre, Athens, Elmira, Corning, Ithaca, Owego, Towanda, and Binghamton. Every project starts with a quick inquiry.",
+    "Media for local businesses, based in Waverly, NY. Videos and photos shot at your place and posted for you, to bring more people through the door and make more sales. Also event coverage and real estate photos and video, across the Twin Tiers and Finger Lakes: Waverly, Sayre, Athens, Elmira, Corning, Ithaca, Owego, Towanda, and Binghamton. Every project starts with a quick inquiry.",
 });
 
 export const revalidate = 3600;
