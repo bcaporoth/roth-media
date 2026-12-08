@@ -21,6 +21,7 @@ import { loadPortalAgreements } from "../../lib/portal-agreements";
 import { getQuoteSettings } from "../../lib/quotes-server";
 import { referralCodeFor } from "../../lib/referrals";
 import { referralLink, referralPitch } from "../../lib/referral-rules";
+import { cleanMusicLink } from "../../lib/music-link";
 import "../theme/walkin.css";
 
 export const dynamic = "force-dynamic";
@@ -81,6 +82,12 @@ async function getClientData(asId = "") {
     try {
       const { data: ph, error: phErr } = await supabaseAdmin().from("clients").select("phone").eq("id", client.id).maybeSingle();
       if (!phErr) client.needPhone = !String(ph?.phone || "").trim();
+    } catch {}
+    // Their Epidemic Sound invite link, when Brandon has put one on their
+    // page: the home shows a "Clear my video" button (lib/music-link.js).
+    try {
+      const { data: ins, error: insErr } = await supabaseAdmin().from("clients").select("music:inspo->>music").eq("id", client.id).maybeSingle();
+      if (!insErr) client.musicLink = cleanMusicLink(ins?.music);
     } catch {}
   }
 
@@ -351,6 +358,7 @@ export default async function PortalPage({ searchParams }) {
         nav={<PortalNav email={user.email} active={["menu", "plans"].includes(sp?.tab) ? "shop" : sp?.tab === "shoots" ? "days" : "galleries"} brand extra={projectLinks} asId={asId} />}
         preview={preview}
         needPhone={Boolean(client.needPhone)}
+        musicLink={client.musicLink || ""}
         name={palette.data?.business?.name || client.name}
         hostedGalleries={hostedGalleries || []}
         galleries={galleries}
@@ -393,6 +401,7 @@ export default async function PortalPage({ searchParams }) {
       nav={<PortalNav email={user.email} isAdmin={isAdmin && !asId} active="galleries" extra={projectLinks} asId={asId} />}
       preview={preview}
       needPhone={Boolean(client.needPhone)}
+      musicLink={client.musicLink || ""}
       kick="Client Portal"
       name={`Hi, ${firstName}.`}
       hostedGalleries={hostedGalleries || []}

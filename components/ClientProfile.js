@@ -77,7 +77,21 @@ export default function ClientProfile({ initial, emailReady }) {
     try { await navigator.clipboard.writeText(text); say(`${label} copied`); } catch { window.prompt("Copy:", text); }
   }
   async function saveClient(patch) {
-    try { await api("/api/admin/clients", { action: "update", id: c.id, ...patch }); setD({ ...d, client: { ...c, ...patch } }); say("Saved"); } catch (err) { fail(err); }
+    // The music link rides inside inspo (lib/music-link.js): a notes save keeps it on screen too.
+    const local = patch.inspo ? { ...patch, inspo: { ...patch.inspo, ...(c.inspo?.music ? { music: c.inspo.music } : {}) } } : patch;
+    try { await api("/api/admin/clients", { action: "update", id: c.id, ...patch }); setD({ ...d, client: { ...c, ...local } }); say("Saved"); } catch (err) { fail(err); }
+  }
+  // Their Epidemic Sound invite link → the "Clear my video" button on their portal home.
+  async function saveMusic(e) {
+    e.preventDefault();
+    const v = String(new FormData(e.currentTarget).get("music") || "").trim();
+    try {
+      await api("/api/admin/clients", { action: "update", id: c.id, music: v });
+      const { music: _old, ...rest } = c.inspo && typeof c.inspo === "object" ? c.inspo : {};
+      setD({ ...d, client: { ...c, inspo: v ? { ...rest, music: v } : rest } });
+      setError("");
+      say(v ? "Saved. The button is on their page now." : "Removed. The button is off their page.");
+    } catch (err) { fail(err); }
   }
   // The Save button: everything that differs from what is on file, in one call.
   function saveForm(e) {
@@ -486,6 +500,21 @@ export default function ClientProfile({ initial, emailReady }) {
             <label className="client-notes">Short description<textarea name="notes" rows={2} defaultValue={c.notes} placeholder="Who they are in a line — the bakery on Elmira St, gluten-free, owner Kaci…" /></label>
             <div className="gcard-actions"><button type="submit" className="abtn">Save details</button>{flash && <span className="cprof-setflash" role="status">{flash}</span>}{error && <span className="cform-error" role="alert">{error}</span>}</div>
           </form>
+        </div>
+
+        {/* 2026-12-08, Brandon: "put this link as a button somewhere on our
+            clients' page ... extremely simple for them". One box: their
+            Epidemic Sound invite link. With a link in it, their portal home
+            shows "Clear my video". */}
+        <div className="cprof-set" id="music">
+          <h3>Music clearing link</h3>
+          <p className="gcard-meta">For clients who post your videos. In Epidemic Sound: Settings, Safelist, Invites, Create invite link, Copy link. Paste it here and {c.name.split(" ")[0] || "they"} get a &ldquo;Clear my video&rdquo; button on their page. The link lasts 30 days.</p>
+          <form className="cprof-quickform" key={c.inspo?.music || "none"} onSubmit={saveMusic}>
+            <input name="music" type="url" inputMode="url" defaultValue={c.inspo?.music || ""} placeholder="https://www.epidemicsound.com/client-clearing/…" aria-label="Epidemic Sound invite link" />
+            <button type="submit" className="abtn">Save</button>
+            {error && <span className="cform-error" role="alert">{error}</span>}
+          </form>
+          <p className="gcard-meta" role="status">{c.inspo?.music ? "On: the button is showing on their page." : "Off: no button on their page yet."}</p>
         </div>
 
         <div className="cprof-set" id="login">

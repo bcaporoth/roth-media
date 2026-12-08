@@ -1108,6 +1108,11 @@ body:has(.pt-gal .lightbox) .pnav-bottom, body:has(.pt-gal .lightbox) .studio-re
 .pt-pay-go:hover { filter: brightness(1.08); transform: translateY(-1px); }
 .pt-pay-go:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 @media (max-width: 560px) { .pt-page a.pt-pay-go, .pt-pay-go { flex: 1 1 100%; } }
+/* "Clear my video" (PortalViews MusicCard): a Pay card in a quiet coat, since
+   it is always there and not something owed. */
+.pt-music .pt-pay-card { border-color: rgba(255,255,255,0.16); background: rgba(255,255,255,0.04); }
+.pt-music-steps { margin: 0.35rem 0 0.3rem; padding-left: 1.3rem; display: grid; gap: 0.15rem; font-size: 0.98rem; color: var(--fg, #f4f4f2); }
+.pt-music span.pt-pay-go { opacity: 0.6; }
 
 .pt-traywrap { margin-bottom: 1.3rem; }
 .pt-tray { display: flex; gap: 0.3rem; padding: 0.3rem; border-radius: 16px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04); }

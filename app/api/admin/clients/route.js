@@ -10,6 +10,7 @@ import { findAuthUser, accountView } from "../../../../lib/auth-users";
 import { sendSetupCode } from "../../../../lib/setup-code";
 import { portalLink, inviteWords, INVITE_DAYS } from "../../../../lib/portal-invite";
 import { cleanAddressBook, addressKey, clientAddresses } from "../../../../lib/client-addresses";
+import { cleanMusicLink } from "../../../../lib/music-link";
 
 export const dynamic = "force-dynamic";
 
@@ -120,6 +121,21 @@ export async function POST(request) {
         note: String(l?.note || "").trim().slice(0, 600),
       })).filter((l) => l.url || l.note);
       patch.inspo = { links, notes: String(raw.notes || "").slice(0, 8000) };
+    }
+    // The Epidemic Sound invite link lives beside the notes in clients.inspo
+    // (lib/music-link.js). Saving the notes must never drop it, and saving
+    // the link must never drop the notes: read what is on file first.
+    if (body.inspo !== undefined || body.music !== undefined) {
+      const { data: cur } = await db.from("clients").select("inspo").eq("id", id).maybeSingle();
+      const on = cur?.inspo && typeof cur.inspo === "object" ? cur.inspo : {};
+      let music = cleanMusicLink(on.music);
+      if (body.music !== undefined) {
+        const typed = String(body.music || "").trim();
+        music = cleanMusicLink(typed);
+        if (typed && !music) return bad("That is not an Epidemic Sound invite link. In Epidemic: Settings, Safelist, Invites, Copy link.");
+      }
+      const base = patch.inspo || { links: Array.isArray(on.links) ? on.links : [], notes: String(on.notes || "") };
+      patch.inspo = music ? { ...base, music } : base;
     }
     if (body.email !== undefined) {
       const email = cleanEmail(body.email);

@@ -268,6 +268,7 @@ export function PortalBusinessHome({
   preview = null, // Brandon looking at this client's home: { id, name }
   kick = "Your business portal", // wedding and portrait clients: "Client Portal"
   needPhone = false, // no phone on file: a small "+ Add your phone number" line under their name
+  musicLink = "", // their Epidemic Sound invite link: the "Clear my video" card (lib/music-link.js)
 }) {
   const asQs = preview ? `&as=${preview.id}` : "";
   const hasHosted = hostedGalleries.length > 0;
@@ -320,6 +321,7 @@ export function PortalBusinessHome({
 
       {/* On the home (Galleries) only: the other tabs list them in their own place. */}
       {at === "gallery" && <PayCards items={waiting} />}
+      {at === "gallery" && <MusicCard href={musicLink} preview={Boolean(preview)} />}
       <NextStrip items={next.slice(0, 2)} />
 
       <nav className="cx-wrap pt-traywrap" aria-label="Your portal">
@@ -595,6 +597,38 @@ function PayCards({ items }) {
             <a className="pt-pay-go" href={x.href}>{goLabel(x)}</a>
           </li>
         ))}
+      </ul>
+    </section>
+  );
+}
+
+// "Clear my video" (2026-12-08, Brandon: "put this link as a button
+// somewhere on our clients' page ... extremely simple for them"). The music
+// in their video is licensed through Brandon's Epidemic Sound plan, but a
+// post only stops getting flagged once its link is on his list. The button
+// opens Epidemic's own page for this client (no sign-in there), where they
+// paste the link to their post. Shows only when Brandon has put their link
+// on their page in Studio. Same look as a Pay card.
+function MusicCard({ href, preview }) {
+  if (!href) return null;
+  return (
+    <section className="cx-wrap pt-pay pt-music" aria-label="Clear the music in your video">
+      <ul className="pt-pay-list">
+        <li className="pt-pay-card">
+          <div className="pt-pay-main">
+            <span className="pt-pay-kick">Posting your video?</span>
+            <strong className="pt-pay-title">Clear the music so it does not get flagged</strong>
+            <ol className="pt-music-steps">
+              <li>Post your video.</li>
+              <li>Copy the link to your post.</li>
+              <li>Tap the button, tap &ldquo;Clear a video&rdquo; and paste the link.</li>
+            </ol>
+            <span className="pt-pay-detail">Do this for every post: Facebook, YouTube and Instagram each have their own link.</span>
+          </div>
+          {preview
+            ? <span className="pt-pay-go" aria-disabled="true">Clear my video</span>
+            : <a className="pt-pay-go" href={href} target="_blank" rel="noopener noreferrer">Clear my video</a>}
+        </li>
       </ul>
     </section>
   );
