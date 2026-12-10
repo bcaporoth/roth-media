@@ -20,6 +20,7 @@ import ReviewButton from "./ReviewButton";
 import TypedConfirm from "./TypedConfirm";
 import { isNoEmail } from "../lib/no-email";
 import { readyEmail } from "../lib/ready-email";
+import { splitAlbum, ALBUM_ICON, FOLDER_ICON } from "../lib/albums";
 
 async function api(payload) {
   const res = await fetch("/api/admin/gallery", {
@@ -70,7 +71,30 @@ function AutoOpen({ children }) {
 // gallery) a link that lands on the album — through sign-in for people with
 // a login, through one-time-code setup for people without one.
 const when = (iso) => (iso ? new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "");
-function GalleryReady({ gallery, onChanged }) {
+// 2026-12-09: the button in the email can open the whole gallery, one album,
+// or one folder. "Email it" beside an album or folder lands here with that
+// one already picked (`target`); the buttons at the top change it.
+const sameSpot = (a, b) => (a?.day || "") === (b?.day || "") && (a?.folder || "") === (b?.folder || "");
+function GalleryReady({ gallery, onChanged, target = null }) {
+  const [spot, setSpot] = useState(target?.spot || null); // null = whole gallery
+  const [spots, setSpots] = useState([]); // [{ day, folders: [] }] that hold files
+  useEffect(() => { if (target) setSpot(target.spot || null); }, [target]);
+  useEffect(() => {
+    api({ action: "albums", galleryId: gallery.id })
+      .then((r) => {
+        const list = [];
+        for (const a of r.albums || []) {
+          if (!a.count) continue;
+          const { day, folder } = splitAlbum(a.name);
+          if (!day) continue;
+          let d = list.find((x) => x.day === day);
+          if (!d) list.push((d = { day, folders: [] }));
+          if (folder && !d.folders.includes(folder)) d.folders.push(folder);
+        }
+        setSpots(list);
+      })
+      .catch(() => {});
+  }, [gallery.id, target]);
   const [data, setData] = useState(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -92,15 +116,16 @@ function GalleryReady({ gallery, onChanged }) {
     .filter((p) => p.email && !isNoEmail(p.email) && !seen.has(p.email) && seen.add(p.email));
   const first = people[0];
   const preview = first
-    ? readyEmail({ name: first.name, email: first.email, gallery: { id: gallery.id, title: gallery.title, share_token: gallery.share_token }, hasLogin: true, note })
+    ? readyEmail({ name: first.name, email: first.email, gallery: { id: gallery.id, title: gallery.title, share_token: gallery.share_token }, hasLogin: true, note, album: spot })
     : null;
+  const spotName = spot ? (spot.folder ? `${spot.day} › ${spot.folder}` : spot.day) : "";
 
   async function send() {
     setBusy(true);
     setMsg("");
     setResult(null);
     try {
-      const r = await api({ action: "send-ready", galleryId: gallery.id, note });
+      const r = await api({ action: "send-ready", galleryId: gallery.id, note, album: spot });
       setResult(r);
       if (r.results.some((x) => x.sent)) setSentAt(r.sentAt);
       if (!r.recorded) setMsg("Sent — but the sent time isn't being saved yet: run supabase/ready.sql once in the Supabase SQL editor.");
@@ -118,8 +143,24 @@ function GalleryReady({ gallery, onChanged }) {
         <p className="cover-picker-hint">Nobody on this gallery has an email yet — add one under Edit first.</p>
       ) : (
         <>
+          {spots.length > 0 && (
+            <div className="gready-where">
+              <span className="gready-where-h">What does the button in the email open?</span>
+              <div className="gready-spots" role="group" aria-label="What the email opens">
+                <button type="button" className={"gready-spot" + (!spot ? " is-on" : "")} aria-pressed={!spot} onClick={() => setSpot(null)}>The whole gallery</button>
+                {spots.map((d) => (
+                  <span className="gready-spotrow" key={d.day}>
+                    <button type="button" className={"gready-spot" + (sameSpot(spot, { day: d.day }) ? " is-on" : "")} aria-pressed={sameSpot(spot, { day: d.day })} onClick={() => setSpot({ day: d.day, folder: null })}>{ALBUM_ICON} {d.day}</button>
+                    {d.folders.map((f) => (
+                      <button type="button" key={f} className={"gready-spot is-folder" + (sameSpot(spot, { day: d.day, folder: f }) ? " is-on" : "")} aria-pressed={sameSpot(spot, { day: d.day, folder: f })} onClick={() => setSpot({ day: d.day, folder: f })}>{FOLDER_ICON} {f}</button>
+                    ))}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
           <p className="cover-picker-hint">
-            Emails {people.length === 1 ? "the owner" : `${people.length} people`} a button that opens this album. Someone with a login signs in and lands on it; someone brand new sets up their login first (one code, one password), then lands on it. The share link rides along too.
+            Emails {people.length === 1 ? "the owner" : `${people.length} people`} a button that opens {spot ? <strong>{spotName}</strong> : "this gallery"}. Someone with a login signs in and lands on it; someone brand new sets up their login first (one code, one password), then lands on it. The share link rides along too.
           </p>
           <ul className="gready-to">
             {people.map((p) => (
@@ -128,7 +169,7 @@ function GalleryReady({ gallery, onChanged }) {
           </ul>
           <label className="gready-note">
             <span>Add a line, in your words (optional)</span>
-            <textarea rows={2} maxLength={600} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Goes right under “Your album is ready.”" />
+            <textarea rows={2} maxLength={600} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Goes right under the first line." />
           </label>
           {preview && (
             <details className="gready-preview">
@@ -147,7 +188,7 @@ function GalleryReady({ gallery, onChanged }) {
             <ul className="gready-results" role="status">
               {result.results.map((r) => (
                 <li key={r.to} className={r.sent ? "" : "is-failed"}>
-                  {r.sent ? "✓" : "✕"} {r.name || r.to}{r.name ? ` (${r.to})` : ""} — {r.sent ? (r.hasLogin ? "has a login, lands on the album" : "no login yet, sets one up first") : r.error}
+                  {r.sent ? "✓" : "✕"} {r.name || r.to}{r.name ? ` (${r.to})` : ""} — {r.sent ? (r.hasLogin ? `has a login, lands on ${spotName || "the gallery"}` : "no login yet, sets one up first") : r.error}
                 </li>
               ))}
             </ul>
@@ -338,7 +379,7 @@ function GalleryDelete({ gallery, onDeleted }) {
 // empty spot there and the tabs are drawn into it.
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-export default function GalleryManage({ gallery, open, onChanged, askDelete, defaultTab = "photos", tabsSlot = null }) {
+export default function GalleryManage({ gallery, open, onChanged, askDelete, askEmail = 0, defaultTab = "photos", tabsSlot = null }) {
   const [slot, setSlot] = useState(null);
   useIsoLayoutEffect(() => {
     if (tabsSlot) setSlot(document.getElementById(tabsSlot));
@@ -359,6 +400,20 @@ export default function GalleryManage({ gallery, open, onChanged, askDelete, def
     setTab("details");
     setVisited((v) => (v.has("details") ? v : new Set(v).add("details")));
   }, [askDelete]);
+  // "Email it" (beside an album, a folder, or the gallery's own Copy link)
+  // opens the Send tab with that spot picked. A new object each time, so
+  // asking for the same spot twice still jumps there.
+  const [sendTo, setSendTo] = useState(null);
+  const emailIt = (spot) => {
+    setSendTo({ spot: spot || null });
+    setTab("send");
+    setVisited((v) => (v.has("send") ? v : new Set(v).add("send")));
+    setTimeout(() => document.getElementById(`gsend-${gallery.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  };
+  useEffect(() => {
+    if (askEmail) emailIt(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askEmail]);
   if (open) everOpen.current = true;
   if (!everOpen.current) return null;
 
@@ -405,6 +460,7 @@ export default function GalleryManage({ gallery, open, onChanged, askDelete, def
               key={ver}
               gallery={g}
               onChanged={onChanged}
+              onEmail={emailIt}
               onAddTo={(album) => {
                 setAddAlbum(album);
                 setAddOpen(true);
@@ -437,7 +493,7 @@ export default function GalleryManage({ gallery, open, onChanged, askDelete, def
         {pane(
           "send",
           <>
-            <section className="gmanage-sec"><h3>It&apos;s ready ✉</h3><GalleryReady gallery={g} onChanged={onChanged} /></section>
+            <section className="gmanage-sec" id={`gsend-${g.id}`}><h3>It&apos;s ready ✉</h3><GalleryReady gallery={g} onChanged={onChanged} target={sendTo} /></section>
             <section className="gmanage-sec"><h3>Send it later 🕓</h3><GalleryLater gallery={g} onChanged={onChanged} /></section>
             <section className="gmanage-sec"><h3>Ask for a review</h3><ReviewButton galleryId={g.id} clientEmail={isNoEmail(g.clientEmail) ? "" : g.clientEmail} requestedAt={g.reviewRequestedAt} /></section>
           </>

@@ -43,15 +43,18 @@ const dateFmt = (d) =>
     timeZone: "UTC",
   });
 
-export default async function GalleryPage({ params }) {
+export default async function GalleryPage({ params, searchParams }) {
   const { id } = await params;
+  // An album link keeps its album through sign-in (see lib/albums.js albumPath).
+  const albumQ = String((await searchParams)?.album || "");
+  const albumNext = /^[a-z0-9-]{1,200}$/.test(albumQ) ? `/a/${albumQ}` : "";
   if (!portalConfigured || !r2Configured) redirect("/portal");
 
   const supabase = await createSupabaseServer();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect(`/portal?next=${encodeURIComponent(`/portal/gallery/${id}`)}`);
+  if (!user) redirect(`/portal?next=${encodeURIComponent(`/portal/gallery/${id}${albumNext}`)}`);
 
   // Clients stay behind RLS (their own galleries only); the studio admin
   // can open any gallery via the service client.

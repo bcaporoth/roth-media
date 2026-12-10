@@ -25,6 +25,7 @@ export default function GalleryPage({ gallery, tab = "photos" }) {  // old tab k
   const [msg, setMsg] = useState("");
   const [copied, setCopied] = useState(false);
   const [claimCopied, setClaimCopied] = useState(false);
+  const [askEmail, setAskEmail] = useState(0); // bump = open Send, set to the whole gallery
 
   async function saveTitle(e) {
     e?.preventDefault?.();
@@ -111,6 +112,7 @@ export default function GalleryPage({ gallery, tab = "photos" }) {  // old tab k
           <div className="gcard-actions">
             <Link className="achip" href={`/portal/gallery/${g.id}`}>View gallery</Link>
             <button type="button" className={"achip" + (copied ? " is-done" : "")} onClick={copyLink}>{copied ? "Copied ✓" : "Copy link"}</button>
+            <button type="button" className="achip" onClick={() => setAskEmail((n) => n + 1)} title="Opens the Send page, set to email a button that opens this gallery">✉ Email it</button>
             {g.claimLink && <button type="button" className={"achip" + (claimCopied ? " is-done" : "")} onClick={copyClaim} title="A link that lets this client add their own email and take the gallery">{claimCopied ? "Copied ✓" : "Copy claim link"}</button>}
           </div>
           {g.claimLink && <p className="gpage-claimhint">No email on this client yet. <strong>Copy claim link</strong> gives you a link to text them: they add their own email and the gallery becomes theirs. Send it only to the client. It works one time.</p>}
@@ -121,7 +123,7 @@ export default function GalleryPage({ gallery, tab = "photos" }) {  // old tab k
       </header>
 
       <section className="gpage-manage">
-        <GalleryManage gallery={g} open defaultTab={tab} tabsSlot={`gpage-tabs-${g.id}`} onChanged={() => router.refresh()} />
+        <GalleryManage gallery={g} open askEmail={askEmail} defaultTab={tab} tabsSlot={`gpage-tabs-${g.id}`} onChanged={() => router.refresh()} />
       </section>
     </>
   );

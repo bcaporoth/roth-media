@@ -160,7 +160,7 @@ export async function POST(request) {
   if (body.action === "send-ready") {
     const { galleryId } = body;
     if (!isUuid(galleryId)) return NextResponse.json({ error: "Bad request" }, { status: 422 });
-    const r = await sendReady(db, galleryId, body.note);
+    const r = await sendReady(db, galleryId, body.note, body.album && typeof body.album === "object" ? body.album : null);
     if (!r.ok) return NextResponse.json({ error: r.error }, { status: r.status || 500 });
     return NextResponse.json(r);
   }

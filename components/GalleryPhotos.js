@@ -46,7 +46,7 @@ const fmtDay = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-US", { we
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const keyOf = (day, folder) => joinAlbum(day, folder) || TOP;
 
-export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
+export default function GalleryPhotos({ gallery, onChanged, onAddTo, onEmail }) {
   const [items, setItems] = useState(null);
   const [dayCovers, setDayCovers] = useState({}); // { "Day name": filename } picked covers
   const [picked, setPicked] = useState(() => new Set());
@@ -550,6 +550,12 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
                           {copied === `d:${D.day}` ? "Copied ✓" : "🔗 Copy link"}
                         </button>
                       )}
+                      {/* 2026-12-09: email this album, right beside its link. */}
+                      {!isTop && !D.empty && onEmail && (
+                        <button type="button" className="gph-link" onClick={() => onEmail({ day: D.day, folder: null })} title="Opens the Send page, set to email a button that opens right on this album">
+                          ✉ Email it
+                        </button>
+                      )}
                       {isTop && <small>clients see these as “More”</small>}
                     </h4>
                     <span className="gph-actions">
@@ -630,6 +636,11 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo }) {
                               {!loose && !isTop && F.files.length > 0 && gallery.share_token && (
                                 <button type="button" className={"gph-link" + (copied === `f:${D.day}›${F.folder}` ? " is-on" : "")} onClick={() => copyLink(`f:${D.day}›${F.folder}`, D.day, F.folder)} title="Copies a link that opens right on this folder">
                                   {copied === `f:${D.day}›${F.folder}` ? "Copied ✓" : "🔗 Copy link"}
+                                </button>
+                              )}
+                              {!loose && !isTop && F.files.length > 0 && onEmail && (
+                                <button type="button" className="gph-link" onClick={() => onEmail({ day: D.day, folder: F.folder })} title="Opens the Send page, set to email a button that opens right on this folder">
+                                  ✉ Email it
                                 </button>
                               )}
                             </h5>

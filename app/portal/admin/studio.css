@@ -370,6 +370,14 @@ a.trow:hover strong { color: var(--clay); }
 
 /* It's ready tab */
 .gready { display: grid; gap: 0.75rem; }
+.gready-where { display: grid; gap: 0.45rem; }
+.gready-where-h { font-size: 0.9rem; font-weight: 650; }
+.gready-spots { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.gready-spotrow { display: contents; }
+.gready-spot { min-height: 44px; padding: 0.4rem 0.95rem; border: 1.5px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 999px; background: color-mix(in srgb, currentColor 4%, transparent); color: inherit; font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; text-align: left; overflow-wrap: anywhere; }
+.gready-spot.is-folder { font-weight: 500; }
+.gready-spot:hover { border-color: #f57920; }
+.gready-spot.is-on { background: #f57920; border-color: #f57920; color: #141210; }
 .gready-to { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; font-size: 0.9rem; }
 .gready-to em { font-style: normal; color: var(--ink-soft); font-size: 0.82rem; }
 .gready-note { display: grid; gap: 0.3rem; font-size: 0.8rem; color: var(--ink-soft); }
