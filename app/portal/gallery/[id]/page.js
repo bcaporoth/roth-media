@@ -8,6 +8,7 @@ import { r2Configured, signedUrl, photoKey, getDims, keyExists } from "../../../
 import { guestLinkForGallery } from "../../../../lib/guest";
 import { emailHasBrand, galleryBrand } from "../../../../lib/brand-server";
 import { onlineUntilText } from "../../../../lib/gallery-access";
+import { cleanMusicLink } from "../../../../lib/music-link";
 
 export const dynamic = "force-dynamic";
 
@@ -154,8 +155,20 @@ export default async function GalleryPage({ params, searchParams }) {
   const heroFilm = heroItem ? { src: heroItem.webUrl, poster: heroItem.thumbUrl || null } : null;
   const brandLogo = skin.design.brandLogo && adminConfigured ? await galleryBrand(supabaseAdmin(), gallery.client_id).then((b) => (b?.logoUrl ? { url: b.logoUrl, name: b.name } : null)) : null;
 
+  // Their Epidemic Sound invite link (lib/music-link.js): a gallery with a
+  // video shows the same "Clear my video" card as their home, right where
+  // they save the file they are about to post.
+  let musicLink = "";
+  if (adminConfigured && gallery.client_id && items.some((i) => i.kind === "video")) {
+    try {
+      const { data: ins, error: insErr } = await supabaseAdmin().from("clients").select("music:inspo->>music").eq("id", gallery.client_id).maybeSingle();
+      if (!insErr) musicLink = cleanMusicLink(ins?.music);
+    } catch {}
+  }
+
   return (
     <PortalPremiere
+      musicLink={musicLink}
       skin={skin}
       email={user.email}
       isAdmin={isAdmin}

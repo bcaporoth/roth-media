@@ -609,21 +609,29 @@ function PayCards({ items }) {
 // opens Epidemic's own page for this client (no sign-in there), where they
 // paste the link to their post. Shows only when Brandon has put their link
 // on their page in Studio. Same look as a Pay card.
-function MusicCard({ href, preview }) {
+//
+// 2026-12-10, Brandon: the safe list has to be "placed very conveniently...
+// when they're posting their content or taking content... all they have to
+// do is just copy and paste, and provide small directions", while paying and
+// seeing their content stay "the most crucial things". So the card is slim
+// (three short steps on one row), sits on the home under the bills, and
+// shows again inside every gallery that has a video (`where="gallery"`),
+// right where they save the file they are about to post.
+function MusicCard({ href, preview, where = "home" }) {
   if (!href) return null;
   return (
-    <section className="cx-wrap pt-pay pt-music" aria-label="Clear the music in your video">
+    <section className={"cx-wrap pt-pay pt-music" + (where === "gallery" ? " pt-music--gal" : "")} aria-label="Clear the music in your video">
       <ul className="pt-pay-list">
         <li className="pt-pay-card">
           <div className="pt-pay-main">
-            <span className="pt-pay-kick">Posting your video?</span>
-            <strong className="pt-pay-title">Clear the music so it does not get flagged</strong>
+            <span className="pt-pay-kick">Posting a video?</span>
+            <strong className="pt-pay-title">Clear the music so it is not flagged</strong>
             <ol className="pt-music-steps">
-              <li>Post your video.</li>
-              <li>Copy the link to your post.</li>
-              <li>Tap the button, tap &ldquo;Clear a video&rdquo; and paste the link.</li>
+              <li>Post it</li>
+              <li>Copy the post&apos;s link</li>
+              <li>Tap the button and paste</li>
             </ol>
-            <span className="pt-pay-detail">Do this for every post: Facebook, YouTube and Instagram each have their own link.</span>
+            <span className="pt-pay-detail">Once for every post. Facebook, YouTube and Instagram each have their own link.</span>
           </div>
           {preview
             ? <span className="pt-pay-go" aria-disabled="true">Clear my video</span>
@@ -885,9 +893,11 @@ export function PortalPremiere({
   brandLogo = null,
   layout = "masonry",
   note = null,
+  musicLink = "", // their Epidemic Sound invite link: the "Clear my video" card, when this gallery has a video
   children = null,
 }) {
   const words = gallery.title.split(" ");
+  const hasVideo = items.some((i) => i.kind === "video");
   const hasHero = Boolean(coverUrl || coverThumbUrl || heroFilm);
   return (
     <>
@@ -973,6 +983,8 @@ export function PortalPremiere({
               <p className="gal-note-text">{note}</p>
             </section>
           )}
+
+          {hasVideo && <MusicCard href={musicLink} preview={isAdmin} where="gallery" />}
 
           {(gallery.share_token || guestLink) && (
             <div className="pt-prem-strip">

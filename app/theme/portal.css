@@ -1111,8 +1111,16 @@ body:has(.pt-gal .lightbox) .pnav-bottom, body:has(.pt-gal .lightbox) .studio-re
 /* "Clear my video" (PortalViews MusicCard): a Pay card in a quiet coat, since
    it is always there and not something owed. */
 .pt-music .pt-pay-card { border-color: rgba(255,255,255,0.16); background: rgba(255,255,255,0.04); }
-.pt-music-steps { margin: 0.35rem 0 0.3rem; padding-left: 1.3rem; display: grid; gap: 0.15rem; font-size: 0.98rem; color: var(--fg, #f4f4f2); }
+.pt-music-steps { list-style: none; counter-reset: ptm; margin: 0.35rem 0 0.3rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.3rem 1.1rem; font-size: 0.98rem; color: var(--fg, #f4f4f2); }
+.pt-music-steps li { counter-increment: ptm; display: inline-flex; align-items: center; gap: 0.4rem; }
+.pt-music-steps li::before { content: counter(ptm); flex: 0 0 auto; display: inline-grid; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: 50%; background: #f57920; color: #141210; font-size: 0.78rem; font-weight: 700; }
 .pt-music span.pt-pay-go { opacity: 0.6; }
+/* Inside a gallery (2026-12-10): the album can wear the light paper skin, so
+   this card carries its own dark coat and its own words' colours. */
+.pt-music--gal { margin-top: 1.4rem; margin-bottom: 1.4rem; }
+.pt-music--gal .pt-pay-card { background: #1b1917; border-color: rgba(255,255,255,0.16); }
+.pt-music--gal .pt-pay-title, .pt-music--gal .pt-music-steps { color: #f4f4f2; }
+.pt-music--gal .pt-pay-detail { color: rgba(244,244,242,0.72); }
 
 .pt-traywrap { margin-bottom: 1.3rem; }
 .pt-tray { display: flex; gap: 0.3rem; padding: 0.3rem; border-radius: 16px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.04); }
