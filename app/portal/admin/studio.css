@@ -1213,6 +1213,12 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .cprof-quickform { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.2rem 0; max-width: 34rem; }
 .cprof-quickform input { flex: 1 1 14rem; min-width: 0; min-height: 2.75rem; padding: 0.5rem 0.8rem; border-radius: 12px; border: 1px solid var(--line); background: rgba(127, 127, 127, 0.1); color: var(--ink); font: inherit; font-size: 1rem; }
 .cprof-quickform input:focus-visible { outline: 2px solid #f57920; outline-offset: 1px; }
+/* 2026-12-10: the music clearing link box above the galleries list (ClientProfile.js). */
+.cprof-musicq { margin: 0 0 1rem; padding: 0.8rem 0.9rem; border: 1px solid var(--line); border-radius: 12px; display: grid; gap: 0.4rem; }
+.cprof-musicq > strong { font-size: 0.95rem; }
+.cprof-musicq .gcard-meta { margin: 0; }
+.cprof-musicq-state { font-style: normal; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; margin-left: 0.4rem; padding: 0.1rem 0.45rem; border-radius: 999px; border: 1px solid currentColor; opacity: 0.6; }
+.cprof-musicq-state.is-on { opacity: 1; color: #f57920; }
 /* Projects under its tile: no card, just the button and the list. */
 .cprof-shoots.cprof-bare { display: grid; gap: 0.9rem; padding: 0; max-width: 860px; }
 .cprof-barehead { display: flex; flex-wrap: wrap; gap: 0.6rem; }

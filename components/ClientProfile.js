@@ -57,7 +57,7 @@ export default function ClientProfile({ initial, emailReady }) {
   const [tab, setTab] = useState("shoots"); // Projects first. The Calendar tab was removed 2026-11-30 (Brandon: "Start by removing the calendar")
   useEffect(() => {
     const h = typeof window !== "undefined" ? window.location.hash.slice(1) : "";
-    if (h === "notes") setTab("notes"); else if (h === "forms" || h === "agreements" || h === "paperwork") setTab("paper"); else if (h === "galleries") setTab("gals"); else if (h === "login" || h === "settings") { setTab("settings"); setTimeout(() => document.getElementById("settings")?.scrollIntoView(), 300); } else if (h === "money" || h === "payments") setTab("money"); else if (h === "shoots" || h === "days" || h === "calendar") setTab("shoots");
+    if (h === "notes") setTab("notes"); else if (h === "forms" || h === "agreements" || h === "paperwork") setTab("paper"); else if (h === "galleries" || h === "music") setTab("gals"); else if (h === "login" || h === "settings") { setTab("settings"); setTimeout(() => document.getElementById("settings")?.scrollIntoView(), 300); } else if (h === "money" || h === "payments") setTab("money"); else if (h === "shoots" || h === "days" || h === "calendar") setTab("shoots");
   }, []);
   const [paste, setPaste] = useState({ text: "", date: "" });
   const c = d.client;
@@ -84,7 +84,18 @@ export default function ClientProfile({ initial, emailReady }) {
   // Their Epidemic Sound invite link → the "Clear my video" button on their portal home.
   async function saveMusic(e) {
     e.preventDefault();
-    const v = String(new FormData(e.currentTarget).get("music") || "").trim();
+    return saveMusicLink(String(new FormData(e.currentTarget).get("music") || "").trim());
+  }
+  // 2026-12-10, Brandon: "super easily accessible for me as well, so I can
+  // take my client's link and place it in there". One tap: copy the invite
+  // link in Epidemic, come here, Paste link. It reads the clipboard and saves.
+  async function pasteMusic() {
+    let v = "";
+    try { v = String(await navigator.clipboard.readText() || "").trim(); } catch { return fail(new Error("Could not read what you copied. Paste it into the box and press Save.")); }
+    if (!v) return fail(new Error("Nothing copied yet. In Epidemic Sound: Settings, Safelist, Invites, Copy link."));
+    return saveMusicLink(v);
+  }
+  async function saveMusicLink(v) {
     try {
       await api("/api/admin/clients", { action: "update", id: c.id, music: v });
       const { music: _old, ...rest } = c.inspo && typeof c.inspo === "object" ? c.inspo : {};
@@ -383,6 +394,17 @@ export default function ClientProfile({ initial, emailReady }) {
             <div className="cprof-cardhead"><h2>Galleries{d.galleries.length > 0 && <em className="cprof-count">{d.galleries.length}</em>}</h2>
               <a className="achip achip-primary" href={`/portal/admin?client=${c.id}`}>+ New gallery</a>
             </div>
+            {/* Their Epidemic Sound invite link, right where the videos are
+                handed over (also in Settings). Paste link saves in one tap. */}
+            <div className="cprof-musicq" id="music">
+              <strong>Music clearing link <em className={"cprof-musicq-state" + (c.inspo?.music ? " is-on" : "")}>{c.inspo?.music ? "On" : "Off"}</em></strong>
+              <form className="cprof-quickform" key={c.inspo?.music || "none"} onSubmit={saveMusic}>
+                <input name="music" type="url" inputMode="url" defaultValue={c.inspo?.music || ""} placeholder="https://www.epidemicsound.com/client-clearing/…" aria-label="Epidemic Sound invite link" />
+                <button type="button" className="abtn" onClick={pasteMusic}>Paste link</button>
+                <button type="submit" className="achip">Save</button>
+              </form>
+              <p className="gcard-meta" role="status">{error ? <span className="cform-error" role="alert">{error}</span> : flash ? flash : c.inspo?.music ? `${c.name.split(" ")[0] || "They"} can see the "Clear my video" button. The link lasts 30 days.` : "In Epidemic Sound: Settings, Safelist, Invites, Copy link. Then tap Paste link."}</p>
+            </div>
             {d.galleries.length === 0 ? <p className="gcard-meta">None yet.</p> : (
               <ul className="cprof-list cprof-gals">{d.galleries.map((g) => (
                 <li key={g.id + (g.shared ? "-s" : "")} className="cprof-gal">
@@ -506,7 +528,7 @@ export default function ClientProfile({ initial, emailReady }) {
             clients' page ... extremely simple for them". One box: their
             Epidemic Sound invite link. With a link in it, their portal home
             shows "Clear my video". */}
-        <div className="cprof-set" id="music">
+        <div className="cprof-set">
           <h3>Music clearing link</h3>
           <p className="gcard-meta">For clients who post your videos. In Epidemic Sound: Settings, Safelist, Invites, Create invite link, Copy link. Paste it here and {c.name.split(" ")[0] || "they"} get a &ldquo;Clear my video&rdquo; button on their page. The link lasts 30 days.</p>
           <form className="cprof-quickform" key={c.inspo?.music || "none"} onSubmit={saveMusic}>
