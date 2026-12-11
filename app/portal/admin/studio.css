@@ -1151,6 +1151,7 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .cprof-signs li > a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--clay); }
 .cprof-signs li > a:hover { color: var(--clay); }
 .cprof-signdel { margin-left: auto; min-height: 36px; padding: 0.3rem 0.85rem; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink-soft); font: inherit; font-size: 0.8rem; cursor: pointer; transition: color 0.15s, border-color 0.15s; }
+.cprof-signdel + .cprof-signdel { margin-left: 0.4rem; }
 .cprof-signdel:hover, .cprof-signdel:focus-visible { color: #f0a08c; border-color: #f0a08c; }
 
 /* Forms → "About <name>": Getting to know them, Initial inquiry and Their

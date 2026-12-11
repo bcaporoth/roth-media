@@ -5,6 +5,7 @@
 //   Move  — pick another work day for a project (or put it back on automatic)
 //   Done  — a shoot is stamped delivered (same stamp as the Shoots page); a
 //           typed-in project is ticked off. Undo stays until the page reloads.
+//   Take off — a shoot leaves the plate, not delivered, still in Shoots; a typed-in job is deleted
 //   + Add a project — name, client, due date. For jobs that are not a shoot.
 // Nothing here is sent to a client. No money on this page.
 
@@ -36,6 +37,7 @@ export default function PlateBoard({ plate }) {
   const { today, items, free } = plate;
   const [week, setWeek] = useState(0);
   const [done, setDone] = useState({}); // key → true, ticked on this visit
+  const [off, setOff] = useState({}); // key → true, taken off on this visit
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState("");
   const [moving, setMoving] = useState("");
@@ -51,6 +53,13 @@ export default function PlateBoard({ plate }) {
     if (i.type === "shoot") await post("/api/admin/shoots", { action: "deliver", id: i.key, which: "final", undo });
     else await post("/api/admin/plate", { action: "done", id: i.key, undo });
     setDone((d) => { const n = { ...d }; if (undo) delete n[i.key]; else n[i.key] = true; return n; });
+  });
+  // Take a shoot off the plate without marking it delivered. A typed-in job is removed for good.
+  const takeOff = (i, undo = false) => run(i.key, async () => {
+    if (i.type === "shoot") await post("/api/admin/plate", { action: "hide", key: i.key, undo });
+    else await post("/api/admin/plate", { action: "remove", id: i.key });
+    if (i.type !== "shoot") { router.refresh(); return; }
+    setOff((d) => { const n = { ...d }; if (undo) delete n[i.key]; else n[i.key] = true; return n; });
   });
   const move = (i, day) => run(i.key, async () => {
     await post("/api/admin/plate", { action: "move", key: i.key, day });
@@ -69,7 +78,7 @@ export default function PlateBoard({ plate }) {
 
   // The week on screen: Monday to Friday, plus Saturday / Sunday only when a shoot sits on one.
   const monday = addDays(today, -((weekday(today) + 6) % 7) + week * 7);
-  const live = items.filter((i) => !done[i.key]);
+  const live = items.filter((i) => !done[i.key] && !off[i.key]);
   // What sits on a day: the shoot, the work (edit), and the delivery (the due date).
   const onDay = (key) => [
     ...live.filter((i) => (i.stage === "shoot" ? i.dateKey === key : i.shootKey === key)).map((i) => ({ i, kind: "shoot" })),
@@ -139,8 +148,8 @@ export default function PlateBoard({ plate }) {
               const main = (
                 <>
                   <span className="trow-top"><strong>{label(i)}</strong></span>
-                  <span className="trow-sub">{done[i.key] ? "Done. Off your plate." : what}</span>
-                  {!done[i.key] && (i.dueKey || i.afterDue) && (
+                  <span className="trow-sub">{done[i.key] ? "Done. Off your plate." : off[i.key] ? "Taken off your plate. The shoot is still in Shoots." : what}</span>
+                  {!done[i.key] && !off[i.key] && (i.dueKey || i.afterDue) && (
                     <span className="dchips">
                       {i.dueKey && <span className={"dchip" + (i.late ? " is-over" : "")}>{i.late ? `Late, was due ${shortDay(i.dueKey)}` : `Due ${shortDay(i.dueKey)}`}</span>}
                       {i.afterDue && <span className="dchip">Work day is after the due date</span>}
@@ -149,20 +158,21 @@ export default function PlateBoard({ plate }) {
                 </>
               );
               return (
-                <li key={i.key} className={"towed plate-row" + (done[i.key] ? " is-done" : "")}>
+                <li key={i.key} className={"towed plate-row" + (done[i.key] || off[i.key] ? " is-done" : "")}>
                   {i.type === "shoot"
                     ? <Link className="trow" href={`/portal/admin/shoots?open=${i.key}`}>{main}</Link>
                     : <button type="button" className="trow plate-rowbtn" onClick={() => openEdit(i)}>{main}</button>}
                   <span className="plate-btns">
-                    {done[i.key] ? (
-                      <button type="button" className="towed-btn" onClick={() => markDone(i, true)} disabled={busy === i.key}>{busy === i.key ? "Undoing…" : "Undo"}</button>
-                    ) : isWork ? (
-                      <>
-                        <button type="button" className="towed-btn" onClick={() => { setEditing(""); setMoving(moving === i.key ? "" : i.key); }} aria-expanded={moving === i.key}>Move</button>
-                        <button type="button" className="towed-btn towed-go" onClick={() => markDone(i)} disabled={busy === i.key}>{busy === i.key ? "Saving…" : "Done"}</button>
-                      </>
+                    {done[i.key] || off[i.key] ? (
+                      <button type="button" className="towed-btn" onClick={() => (off[i.key] ? takeOff(i, true) : markDone(i, true))} disabled={busy === i.key}>{busy === i.key ? "Undoing…" : "Undo"}</button>
                     ) : (
-                      <Link className="towed-btn plate-open" href={`/portal/admin/shoots?open=${i.key}`}>Open</Link>
+                      <>
+                        {isWork && <button type="button" className="towed-btn" onClick={() => { setEditing(""); setMoving(moving === i.key ? "" : i.key); }} aria-expanded={moving === i.key}>Move</button>}
+                        <button type="button" className="towed-btn" onClick={() => takeOff(i)} disabled={busy === i.key}>{i.type === "shoot" ? "Take off" : "Delete"}</button>
+                        {isWork
+                          ? <button type="button" className="towed-btn towed-go" onClick={() => markDone(i)} disabled={busy === i.key}>{busy === i.key ? "Saving…" : "Done"}</button>
+                          : <Link className="towed-btn plate-open" href={`/portal/admin/shoots?open=${i.key}`}>Open</Link>}
+                      </>
                     )}
                   </span>
                   {moving === i.key && (

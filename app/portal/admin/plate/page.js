@@ -17,7 +17,7 @@ export default async function PlatePage() {
   const [newCount, res, state] = await Promise.all([
     newLeadCount().catch(() => 0),
     db.from("shoots").select("id, title, kind, status, client_name, date, start_time, time_note, final_due, sneak_due, final_delivered_at, sneak_delivered_at").order("date", { ascending: true, nullsFirst: false }),
-    loadPlateState(db).catch(() => ({ tasks: [], work: {} })),
+    loadPlateState(db).catch(() => ({ tasks: [], work: {}, hidden: {} })),
   ]);
   return (
     <>

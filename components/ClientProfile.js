@@ -153,6 +153,15 @@ export default function ClientProfile({ initial, emailReady }) {
       say("Deleted");
     } catch (err) { fail(err); }
   }
+  // Paid outside Studio. It counts as money collected today.
+  async function markPaid(a) {
+    if (!confirmTap(`Mark "${a.what || a.title}" as paid? Use this when they paid you outside the site.`)) return;
+    try {
+      await api("/api/admin/agreements", { markPaid: true, id: a.id });
+      setD((x) => ({ ...x, agreements: (x.agreements || []).map((y) => (y.id === a.id ? { ...y, paid: true, status: "Paid", tone: "done", owed: 0 } : y)) }));
+      say("Marked paid");
+    } catch (err) { fail(err); }
+  }
   async function deleteCall(call) {
     if (!confirmTap("Delete this call sheet?")) return;
     try { await api("/api/admin/clients", { action: "call-delete", id: call.id }); setD({ ...d, calls: d.calls.filter((x) => x.id !== call.id) }); } catch (err) { fail(err); }
@@ -362,6 +371,7 @@ export default function ClientProfile({ initial, emailReady }) {
                 <span className={"itag " + (a.tone === "done" ? "itag-booked" : a.tone === "part" ? "itag-contacted" : "")}>{a.status}</span>{" "}
                 <strong>{a.title}</strong> <span className="gcard-meta">· {a.detail}</span>{" "}
                 <a href={a.href} target="_blank" rel="noreferrer">Open</a>
+                {!a.paid && !a.plan && <button type="button" className="cprof-signdel" onClick={() => markPaid(a)}>Mark paid</button>}
                 {!a.paid && <button type="button" className="cprof-signdel" onClick={() => deleteAgreement(a)} aria-label={`Delete ${a.title}`}>Delete</button>}
               </li>
             ))}</ul>
@@ -453,6 +463,7 @@ export default function ClientProfile({ initial, emailReady }) {
                     <span className={"itag " + (a.tone === "done" ? "itag-booked" : a.tone === "part" ? "itag-contacted" : "")}>{a.status}</span>{" "}
                     <strong>{a.what || "Bill"}</strong> <span className="gcard-meta">· {a.detail}</span>{" "}
                     <a href={a.href} target="_blank" rel="noreferrer">Open</a>
+                    {!a.paid && <button type="button" className="cprof-signdel" onClick={() => markPaid(a)}>Mark paid</button>}
                     {!a.paid && <button type="button" className="cprof-signdel" onClick={() => deleteAgreement(a)} aria-label={`Delete the bill for ${a.what || a.title}`}>Delete</button>}
                   </li>
                 ))}

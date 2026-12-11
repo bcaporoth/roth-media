@@ -19,6 +19,17 @@ export async function POST(request) {
     const { error } = await supabaseAdmin().from("agreements").update({ status: "void" }).eq("id", b.id).neq("status", "paid");
     return error ? bad("Couldn't void that", 500) : NextResponse.json({ ok: true });
   }
+  // Paid outside Studio (cash, Venmo, a check). 2026-12-11, Brandon: "the ability to either mark them
+  // done, or archive them, or delete them." Not for monthly plans: Stripe keeps those.
+  if (b.markPaid && b.id) {
+    const db = supabaseAdmin();
+    const { data: row } = await db.from("agreements").select("id, kind, status, amount_cents").eq("id", b.id).maybeSingle();
+    if (!row) return bad("That bill isn't here any more", 404);
+    if (row.kind === "plan") return bad("A monthly plan is paid through Stripe");
+    if (row.status === "paid" || row.status === "void") return bad("That one is already closed");
+    const { error } = await db.from("agreements").update({ status: "paid", paid_cents: row.amount_cents, paid_at: new Date().toISOString() }).eq("id", b.id);
+    return error ? bad("Couldn't mark that paid", 500) : NextResponse.json({ ok: true });
+  }
   const kind = AGREEMENT_KINDS[b.kind] ? b.kind : "upkeep";
   // A monthly plan: the tier, its fee and an optional ads fee (dollars a
   // month). The total is what Stripe charges every month.
