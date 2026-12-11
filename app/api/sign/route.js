@@ -21,6 +21,7 @@ export async function POST(request) {
   if (row.status === "paid") return bad("This one's already paid — thank you!", 409);
   if (offerExpired(row)) return bad(`This proposal was good for ${OFFER_DAYS} days and has expired — text Brandon at 845-549-4425 for a fresh one.`, 410);
 
+  if (row.kind === "general" && row.status === "signed") return bad("You've already signed this one. Thank you!", 409);
   let patch = {};
   if (row.sign_required && row.status !== "signed") {
     const signature = clip(b.signature, 120);
@@ -34,6 +35,8 @@ export async function POST(request) {
     const { error } = await db.from("agreements").update(patch).eq("id", row.id);
     if (error) return bad("Couldn't save your signature — try again or text Brandon.", 500);
   }
+  // The working agreement has nothing to pay: signing is the whole thing.
+  if (row.kind === "general") return NextResponse.json({ signed: true, url: "" });
   if (!stripeConfigured) return NextResponse.json({ signed: true, url: "" });
 
   const origin = new URL(request.url).origin;

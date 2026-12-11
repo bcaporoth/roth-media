@@ -72,7 +72,7 @@ export default function AgreementSender({ recent = [], prefill = null }) {
     <div className="agsend">
       <form className="agsend-form" onSubmit={onSubmit} onChange={onChange}>
         <div className="agsend-kinds" role="radiogroup" aria-label="What are you sending?">
-          {Object.entries(AGREEMENT_KINDS).map(([id, k]) => (
+          {Object.entries(AGREEMENT_KINDS).filter(([id]) => id !== "general").map(([id, k]) => (
             <button key={id} type="button" className={"achip" + (kind === id ? " is-on" : "")} aria-pressed={kind === id} onClick={() => pickKind(id)} title={k.short}>☐ {k.label}</button>
           ))}
         </div>

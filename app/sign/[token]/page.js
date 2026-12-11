@@ -47,6 +47,18 @@ export default async function SignPage({ params, searchParams }) {
     );
   }
 
+  if (row.kind === "general" && row.status === "signed") {
+    return (
+      <LegalPage kick={k.title} title={`${first}, you're all set.`} updated="" plain>
+        <div className="mx-done" role="status">
+          <p className="mx-done-title">Signed by {row.signed_name} on {new Date(row.signed_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" })}. Thank you!</p>
+          <p>There is nothing to pay here. This is what you signed:</p>
+        </div>
+        <AgreementText text={text} />
+      </LegalPage>
+    );
+  }
+
   if (offerExpired(row)) {
     return (
       <LegalPage kick={k.title} title={`${first}, this proposal has expired.`} updated="" plain>
@@ -58,11 +70,11 @@ export default async function SignPage({ params, searchParams }) {
     );
   }
 
-  const title = row.kind === "plan" ? `${first}, here's your monthly plan agreement.` : row.kind === "shoot" ? `${first}, here's your Content Day agreement.` : row.kind === "invoice" ? `${first}, here's your invoice.` : `${first}, here's your website upkeep agreement.`;
+  const title = row.kind === "general" ? `${first}, here's our working agreement.` : row.kind === "plan" ? `${first}, here's your monthly plan agreement.` : row.kind === "shoot" ? `${first}, here's your Content Day agreement.` : row.kind === "invoice" ? `${first}, here's your invoice.` : `${first}, here's your website upkeep agreement.`;
   const intro = row.kind === "invoice"
     ? `One amount, one button. Pay by card, Apple Pay or Google Pay.`
     : row.sign_required && row.status !== "signed"
-    ? row.kind === "plan" ? `Take your time looking it over (about three minutes). When you're ready, type your name to sign and pay the first month. After that, your card is charged automatically each month.` : row.kind === "shoot" ? `Take your time looking it over (about three minutes). When you're ready, type your name to sign and pay the package. That locks in your date.` : `Take your time looking it over (about two minutes). When you're ready, type your name to sign and pay this month's amount, all on this page.`
+    ? row.kind === "general" ? `Take your time looking it over (about three minutes). When you're ready, type your name to sign. There is no price on this page and nothing to pay.` : row.kind === "plan" ? `Take your time looking it over (about three minutes). When you're ready, type your name to sign and pay the first month. After that, your card is charged automatically each month.` : row.kind === "shoot" ? `Take your time looking it over (about three minutes). When you're ready, type your name to sign and pay the package. That locks in your date.` : `Take your time looking it over (about two minutes). When you're ready, type your name to sign and pay this month's amount, all on this page.`
     : `You've already signed — this is this month's payment.`;
 
   return (

@@ -67,11 +67,12 @@ export default async function ClientPage({ params }) {
         const k = AGREEMENT_KINDS[a.kind] || AGREEMENT_KINDS.upkeep;
         const needsSign = a.kind !== "invoice" && a.sign_required;
         const [status, tone] = a.status === "paid" ? [a.sign_required && a.signed_at ? "Signed and paid" : "Paid", "done"]
+          : a.status === "signed" && a.kind === "general" ? ["Signed", "done"]
           : a.status === "signed" ? ["Signed, not paid yet", "part"]
           : offerExpired(a) ? ["Expired", ""]
           : [needsSign ? "Waiting on their signature" : "Waiting on payment", ""];
         const amt = a.amount_cents ? agMoney(a.status === "paid" ? a.paid_cents || a.amount_cents : a.amount_cents) : "";
-        return { id: a.id, title: `${k.title}${a.period ? ` · ${a.period}` : ""}`, status, tone, detail: [amt, a.signed_at ? `signed ${on(a.signed_at)}` : `sent ${on(a.created_at)}`].filter(Boolean).join(" · "), href: `/sign/${a.token}`, paid: a.status === "paid", signed: Boolean(a.signed_at), bill: a.kind === "invoice", plan: a.kind === "plan", what: a.period || "", amount: amt, owed: a.status === "paid" || offerExpired(a) ? 0 : a.amount_cents || 0 };
+        return { id: a.id, title: `${k.title}${a.period ? ` · ${a.period}` : ""}`, status, tone, detail: [amt, a.signed_at ? `signed ${on(a.signed_at)}` : `sent ${on(a.created_at)}`].filter(Boolean).join(" · "), href: `/sign/${a.token}`, paid: a.status === "paid", signed: Boolean(a.signed_at), bill: a.kind === "invoice", plan: a.kind === "plan", general: a.kind === "general", what: a.period || "", amount: amt, owed: a.status === "paid" || a.kind === "general" || offerExpired(a) ? 0 : a.amount_cents || 0 };
       });
     }
   } catch { agreementsReady = false; }

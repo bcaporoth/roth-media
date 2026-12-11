@@ -16,7 +16,7 @@ export async function POST(request) {
   if (!(await isAdminRequest())) return bad("Not authorized", 401);
   const b = await request.json().catch(() => ({}));
   if (b.void && b.id) {
-    const { error } = await supabaseAdmin().from("agreements").update({ status: "void" }).eq("id", b.id).neq("status", "paid");
+    const { error } = await supabaseAdmin().from("agreements").update({ status: "void" }).eq("id", b.id).neq("status", "paid").or("kind.neq.general,status.neq.signed"); // a signed working agreement stays
     return error ? bad("Couldn't void that", 500) : NextResponse.json({ ok: true });
   }
   // Paid outside Studio (cash, Venmo, a check). 2026-12-11, Brandon: "the ability to either mark them
@@ -26,6 +26,7 @@ export async function POST(request) {
     const { data: row } = await db.from("agreements").select("id, kind, status, amount_cents").eq("id", b.id).maybeSingle();
     if (!row) return bad("That bill isn't here any more", 404);
     if (row.kind === "plan") return bad("A monthly plan is paid through Stripe");
+    if (row.kind === "general") return bad("There is nothing to pay on a working agreement");
     if (row.status === "paid" || row.status === "void") return bad("That one is already closed");
     const { error } = await db.from("agreements").update({ status: "paid", paid_cents: row.amount_cents, paid_at: new Date().toISOString() }).eq("id", b.id);
     return error ? bad("Couldn't mark that paid", 500) : NextResponse.json({ ok: true });
@@ -44,18 +45,20 @@ export async function POST(request) {
   const client_name = clip(b.name, 120), client_email = clip(b.email, 160).toLowerCase(), client_phone = clip(b.phone, 40);
   if (!client_name) return bad("Add the client's name");
   if (!EMAIL_RE.test(client_email)) return bad("That email doesn't look right");
-  if (!(amount_cents >= 100 && amount_cents <= 2000000)) return bad("Enter an amount between $1 and $20,000");
+  if (kind !== "general" && !(amount_cents >= 100 && amount_cents <= 2000000)) return bad("Enter an amount between $1 and $20,000");
   const row = {
     token: crypto.randomBytes(9).toString("base64url"), kind, client_name, client_email, client_phone,
-    business: clip(b.business, 160), site_url: clip(b.site, 200), amount_cents,
+    business: clip(b.business, 160), site_url: clip(b.site, 200), amount_cents: kind === "general" ? 0 : amount_cents,
     period: clip(b.period, 60),
     note: tier ? `${tier.name} — ${tier.short}${ads ? ` · ads run for you ($${ads}/mo)` : ""}` : clip(b.note, 600),
-    sign_required: kind !== "invoice" && !b.invoiceOnly,
+    sign_required: kind === "general" || (kind !== "invoice" && !b.invoiceOnly),
     // An edited agreement is frozen at creation; otherwise the template is
     // snapshotted when she signs (api/sign).
     agreement_text: kind !== "invoice" && !b.invoiceOnly ? clip(b.text, 20000) : "",
     text_version: TEXT_VERSION + (tier ? "-plan" : "") + (clip(b.text, 1) ? "-custom" : ""), status: "sent",
   };
+  // The working agreement is frozen when it is sent too, so the Vault shows the exact words.
+  if (kind === "general") row.agreement_text = agreementText("general", { client_name, business: row.business });
   // A plan's text is always frozen now: the tier and the ads fee aren't
   // columns, so it can't be rebuilt from the row later.
   if (tier && !row.agreement_text) row.agreement_text = agreementText("plan", { client_name, business: row.business, plan: tier.id, price, ads, period: row.period });

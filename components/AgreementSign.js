@@ -23,6 +23,10 @@ export default function AgreementSign({ token, row, checkout, children }) {
     } catch (e2) { setStatus("error"); setErr(e2.message); }
   }
 
+  const general = row.kind === "general";
+  if (status === "signed" && general) {
+    return <div className="mx-done" role="status"><p className="mx-done-title">Signed. Thank you!</p><p>That&apos;s all. There is nothing to pay here. You can open this page again any time to read what you signed.</p></div>;
+  }
   if (status === "signed") {
     return <div className="mx-done" role="status"><p className="mx-done-title">Signed — thank you.</p><p>Online payment isn&apos;t switched on yet, so Brandon will text you a way to pay {amt}.</p></div>;
   }
@@ -30,10 +34,10 @@ export default function AgreementSign({ token, row, checkout, children }) {
   return (
     <form className="mx-pa" onSubmit={onSubmit}>
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="cform-honey" aria-hidden="true" />
-      <section className="mx-pa-total" aria-live="polite">
+      {!general && <section className="mx-pa-total" aria-live="polite">
         <div className="mx-pa-due"><span>{row.kind === "invoice" ? "Amount" : row.kind === "plan" ? "Each month" : `This month${row.period ? ` · ${row.period}` : ""}`}</span><strong>{amt}{row.kind === "plan" ? <small>/mo</small> : null}</strong></div>
         {row.note ? <p className="cx-help">{row.note}</p> : null}
-      </section>
+      </section>}
 
       {children ? (
         <section className="mx-pa-step">
@@ -55,14 +59,16 @@ export default function AgreementSign({ token, row, checkout, children }) {
 
       <div className="mx-pa-pay">
         {status === "error" && <p className="cx-error" role="alert">{err}</p>}
-        {checkout ? (
+        {general ? (
+          <button type="submit" className="cx-btn cx-btn--light cx-btn--xl cx-btn--block" disabled={status === "going"}>{status === "going" ? "Saving…" : "Sign"}</button>
+        ) : checkout ? (
           <button type="submit" className="cx-btn cx-btn--light cx-btn--xl cx-btn--block" disabled={status === "going"}>{status === "going" ? "Opening secure checkout…" : row.kind === "plan" ? `Sign and pay the first month (${amt})` : needSign ? `Sign and pay ${amt}` : `Pay ${amt}`}</button>
         ) : needSign ? (
           <button type="submit" className="cx-btn cx-btn--light cx-btn--xl cx-btn--block" disabled={status === "going"}>Sign</button>
         ) : (
           <p className="cx-error">Online payment isn&apos;t switched on yet. Text Brandon at 845-549-4425.</p>
         )}
-        <p className="cx-help">{row.kind === "plan" ? `Secure checkout by Stripe — card, Apple Pay or Google Pay. After today, ${amt} is charged to the same card automatically each month. 3-month minimum. Receipt by email every time.` : "Secure checkout by Stripe — card, Apple Pay or Google Pay. Receipt by email."}</p>
+        {!general && <p className="cx-help">{row.kind === "plan" ? `Secure checkout by Stripe — card, Apple Pay or Google Pay. After today, ${amt} is charged to the same card automatically each month. 3-month minimum. Receipt by email every time.` : "Secure checkout by Stripe — card, Apple Pay or Google Pay. Receipt by email."}</p>}
       </div>
     </form>
   );

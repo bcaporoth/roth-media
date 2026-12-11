@@ -153,6 +153,17 @@ export default function ClientProfile({ initial, emailReady }) {
       say("Deleted");
     } catch (err) { fail(err); }
   }
+  // The one agreement every client signs once (lib/agreements.js "general"). This makes the private
+  // link and shows it with Copy / Text / Email. Brandon sends it himself; nothing is sent from here.
+  const [madeAg, setMadeAg] = useState(null);
+  async function sendWorkingAgreement() {
+    try {
+      const r = await api("/api/admin/agreements", { kind: "general", name: c.name, email: c.email, phone: c.phone || "", business: c.business || "" });
+      setMadeAg(r);
+      setD((x) => ({ ...x, agreements: [{ id: r.id, general: true, title: "Working Agreement", status: "Waiting on their signature", tone: "", detail: "made just now", href: r.url, paid: false, signed: false, owed: 0 }, ...(x.agreements || [])] }));
+      say("Link made. Send it to them.");
+    } catch (err) { fail(err); }
+  }
   // Paid outside Studio. It counts as money collected today.
   async function markPaid(a) {
     if (!confirmTap(`Mark "${a.what || a.title}" as paid? Use this when they paid you outside the site.`)) return;
@@ -364,15 +375,38 @@ export default function ClientProfile({ initial, emailReady }) {
             <a className="achip" href={`/portal/admin/pay?client=${c.id}#agreement`}>+ Send an agreement</a>
           </div>
           {d.agreementsReady === false && <p className="sm-sqlhint">Run <code>supabase/agreements.sql</code> once and what they sign shows here.</p>}
-          {d.agreementsReady !== false && signs.length === 0 && <p className="gcard-meta">Nothing sent to sign yet.</p>}
+          {d.agreementsReady !== false && (() => {
+            const mine = signs.filter((a) => a.general);
+            const signed = mine.find((a) => a.signed);
+            const first = String(c.name || "").trim().split(/\s+/)[0] || "They";
+            return (
+              <div className="cprof-wa">
+                <p className={"cprof-wa-line" + (signed ? " is-signed" : "")}>
+                  {signed ? <><strong>Working agreement: signed.</strong> {signed.detail.replace(/^.*signed /, "Signed ")}.</>
+                    : mine.length ? <><strong>Working agreement: not signed yet.</strong> The link is made. {first} has not signed it.</>
+                    : <><strong>Working agreement: not signed yet.</strong> {first} has not signed anything with you.</>}
+                </p>
+                {!signed && !mine.length && !madeAg && <button type="button" className="achip achip-primary" onClick={sendWorkingAgreement}>Make the working agreement link</button>}
+                {madeAg && (
+                  <p className="cprof-wa-send">
+                    <button type="button" className="achip" onClick={() => copy(madeAg.url, "Link")}>Copy link</button>
+                    {c.phone && <a className="achip" href={`sms:${c.phone.replace(/[^\d+]/g, "")}&body=${encodeURIComponent(madeAg.copy.sms)}`}>Text it</a>}
+                    {!isNoEmail(c.email) && <a className="achip" href={`mailto:${c.email}?subject=${encodeURIComponent(madeAg.copy.subject)}&body=${encodeURIComponent(madeAg.copy.body)}`}>Email it</a>}
+                    <a className="achip" href={madeAg.url} target="_blank" rel="noreferrer">See what they see</a>
+                  </p>
+                )}
+              </div>
+            );
+          })()}
+
           {signs.length > 0 && (
             <ul className="cprof-list cprof-signs">{signs.map((a) => (
               <li key={a.id}>
                 <span className={"itag " + (a.tone === "done" ? "itag-booked" : a.tone === "part" ? "itag-contacted" : "")}>{a.status}</span>{" "}
                 <strong>{a.title}</strong> <span className="gcard-meta">· {a.detail}</span>{" "}
                 <a href={a.href} target="_blank" rel="noreferrer">Open</a>
-                {!a.paid && !a.plan && <button type="button" className="cprof-signdel" onClick={() => markPaid(a)}>Mark paid</button>}
-                {!a.paid && <button type="button" className="cprof-signdel" onClick={() => deleteAgreement(a)} aria-label={`Delete ${a.title}`}>Delete</button>}
+                {!a.paid && !a.plan && !a.general && <button type="button" className="cprof-signdel" onClick={() => markPaid(a)}>Mark paid</button>}
+                {!a.paid && !(a.general && a.signed) && <button type="button" className="cprof-signdel" onClick={() => deleteAgreement(a)} aria-label={`Delete ${a.title}`}>Delete</button>}
               </li>
             ))}</ul>
           )}

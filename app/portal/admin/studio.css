@@ -1272,3 +1272,12 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
   .plate-row.towed { grid-template-columns: minmax(0, 1fr); }
   .plate-btns { justify-content: flex-start; padding-bottom: 0.7rem; }
 }
+
+/* Working agreement line on a client's Forms tab (2026-12-11). */
+.cprof-wa { display: grid; gap: 0.5rem; justify-items: start; padding: 0 0 0.7rem; }
+.cprof-wa-line { margin: 0; font-size: 0.95rem; line-height: 1.45; }
+.cprof-wa-line strong { color: #f0a08c; font-weight: 600; }
+.cprof-wa-line.is-signed strong { color: #7fc79a; }
+.cprof-wa-send { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; }
+/* Vault: signed client agreements above the releases. */
+.vault-h { margin: 1.2rem 0 0.5rem; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); font-weight: 500; }
