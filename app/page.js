@@ -22,6 +22,7 @@ import "./home.css";
 import BrandLogo from "../components/BrandLogo";
 import CinemaMotion from "../components/home/CinemaMotion";
 import Player from "../components/home/Player";
+import HeroLoop from "../components/home/HeroLoop";
 import HomeLead from "../components/home/HomeLead";
 import { EMAIL, SOCIAL, CALENDLY, PHONE, OWNER_NAME } from "../lib/site";
 import { REVIEWS, GOOGLE_RATING } from "../lib/reviews";
@@ -125,8 +126,11 @@ export default function CinemaHome() {
         {/* ── 1 · Opening: what this is, who it's for, the two buttons ── */}
         <section className="cin-hero" id="top">
           <div className="cin-hero-media">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/photos/41-gym-mid-set-laughter.jpg" alt="A lifter laughing mid-set at the squat rack, black and white" fetchPriority="high" className="cin-hero-img--biz" />
+            {/* 2026-12-11, Brandon: a moving film here instead of the still gym
+                photo (/photos/41-gym-mid-set-laughter.jpg). Silent loop cut
+                from the Croft event, the powerlifting club and the Corning
+                listing; see components/home/HeroLoop.js. */}
+            <HeroLoop src={videoUrl("/home-loop.mp4")} poster="/home-loop-poster.jpg" />
           </div>
           <div className="cin-hero-shade" aria-hidden="true" />
 

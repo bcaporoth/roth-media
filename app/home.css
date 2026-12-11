@@ -153,6 +153,8 @@
 }
 .rm-cinema .cin-hero-media { position: absolute; inset: 0 0 auto 0; height: var(--shot); z-index: -2; transform-origin: 50% 30%; }
 .rm-cinema .cin-hero-media img { width: 100%; height: 100%; object-fit: cover; object-position: 24% 30%; }
+/* The moving film behind the headline (2026-12-11). Dimmed so the words stay easy to read. */
+.rm-cinema .cin-hero-vid { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; filter: brightness(0.8); background: #0b0a09; }
 .rm-cinema .cin-hero-shade {
   position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: linear-gradient(rgba(11, 10, 9, 0) calc(var(--shot) * 0.56), var(--bg) calc(var(--shot) * 0.99));
@@ -504,6 +506,7 @@
   .rm-cinema .cin-hero-media { inset: 0; height: auto; }
   .rm-cinema .cin-hero-media img { object-position: 50% 22%; }
   .rm-cinema .cin-hero-media img.cin-hero-img--biz { object-position: 30% 8%; filter: brightness(0.62) contrast(1.08); }
+  .rm-cinema .cin-hero-vid { object-position: 50% 35%; filter: brightness(0.6) contrast(1.06); }
   .rm-cinema .cin-hero-pitch { font-size: 1.15rem; margin-top: 1.1rem; }
   .rm-cinema .cin-hero-cta .cin-btn { flex: 0 0 auto; }
   .rm-cinema .cin-hero-shade {
