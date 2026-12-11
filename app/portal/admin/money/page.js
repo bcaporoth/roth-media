@@ -9,6 +9,8 @@ import { loadMoney } from "../../../../lib/money-page";
 import { usd } from "../../../../lib/money-view";
 import { loadPlateState } from "../../../../lib/plate-server";
 import MoneyScore from "../../../../components/MoneyScore";
+import TaxCard from "../../../../components/TaxCard";
+import { taxFor } from "../../../../lib/tax-set-aside";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Money — Studio", robots: { index: false } };
@@ -23,7 +25,8 @@ export default async function MoneyPage({ searchParams }) {
   const sp = await searchParams;
   const which = sp?.m === "last" ? "last" : "this";
   const db = supabaseAdmin();
-  const [newCount, m, state] = await Promise.all([newLeadCount().catch(() => 0), loadMoney(db, which), loadPlateState(db).catch(() => ({ goal: 0 }))]);
+  const [newCount, m, state] = await Promise.all([newLeadCount().catch(() => 0), loadMoney(db, which), loadPlateState(db).catch(() => ({ goal: 0, tax: {} }))]);
+  const tax = taxFor({ paidCents: m.paidCents, fees: m.fees, savedCents: state.tax?.[m.range.key] });
   return (
     <>
       <PortalNav email={user.email} isAdmin active="admin" />
@@ -41,6 +44,8 @@ export default async function MoneyPage({ searchParams }) {
           )}
 
           <MoneyScore paidCents={m.paidCents} goalCents={state.goal || 0} prevCents={m.prevCents} prevName={m.prevName} month={m.range.label.split(" ")[0]} isThis={m.range.isThis} daysLeft={m.daysLeft} wins={m.paid.length} fees={m.fees || 0} />
+
+          <TaxCard month={m.range.label.split(" ")[0]} monthKey={m.range.key} base={tax.base} need={tax.need} saved={tax.saved} todo={tax.todo} />
 
           <ul className="mny-top">
             <li className="mny-big is-owed">

@@ -8,6 +8,9 @@ import { wrapHtml } from "../../../../lib/client-email";
 import { buildLeadBoard } from "../../../../lib/lead-intel";
 import { balancesToSend, balanceLine } from "../../../../lib/balances";
 import { loadPlans, planAlerts } from "../../../../lib/plan-status";
+import { loadMoney } from "../../../../lib/money-page";
+import { loadPlateState } from "../../../../lib/plate-server";
+import { taxFor, taxEmailLine } from "../../../../lib/tax-set-aside";
 import { PARTNERS } from "../../../../lib/partners";
 import { partnerAgreement, rateDates } from "../../../../lib/partner-stats";
 import { owedList, owedLine } from "../../../../lib/delivery";
@@ -95,13 +98,24 @@ export async function GET(request) {
   const pfuLine = (x) => `${x.project?.title || "Project"}${x.project?.client_name ? ` (${x.project.client_name})` : ""} — ${x.label}${x.due < todayKey ? ` · was due ${x.due}` : ""}\nMark done: https://rothmediaco.com/portal/admin/projects/${x.project_id}`;
   // A monthly plan stopped since yesterday, or a card that failed (lib/plan-status.js).
   const planNews = planAlerts(await loadPlans(db).catch(() => []));
-  if (!planNews.length && !open.length && !bal.due.length && !bal.unclear.length && !reviews.length && !gbpNudge.length && !owed.length && !notes.length && !afterCount && !pfu.length) return NextResponse.json({ ok: true, open: 0, balances: 0, sent: false });
+  // "Save my 33%": tax money not put away yet, last month and this one (lib/tax-set-aside.js).
+  const taxNews = [];
+  try {
+    const plate = await loadPlateState(db);
+    for (const which of ["last", "this"]) {
+      const mm = await loadMoney(db, which);
+      const text = taxEmailLine(mm.range.label, taxFor({ paidCents: mm.paidCents, fees: mm.fees, savedCents: plate.tax?.[mm.range.key] }));
+      if (text) taxNews.push(text);
+    }
+  } catch {}
+  if (!taxNews.length && !planNews.length && !open.length && !bal.due.length && !bal.unclear.length && !reviews.length && !gbpNudge.length && !owed.length && !notes.length && !afterCount && !pfu.length) return NextResponse.json({ ok: true, open: 0, balances: 0, sent: false });
 
   const line = (l) => `${l.overdue ? "OVERDUE · " : ""}${l.name}${l.summary ? ` (${l.summary})` : ""}\n→ ${l.next.text}`;
   const after = (await afterDeliveryList(db).catch(() => [])).slice(0, 12);
   const fus = open.filter((l) => l.followDue);
   const fuLine = (l) => `${l.name}${l.summary ? ` (${l.summary})` : ""} — you set ${l.followUp === todayKey ? "today" : `for ${l.followUp}`}\nOpen: https://rothmediaco.com/portal/admin/inbox`;
   const body = [
+    ...(taxNews.length ? ["TAXES. Move this in your bank, then tap Save my 33%:", ...taxNews, "Tap it here: https://rothmediaco.com/portal/admin/money"] : []),
     ...(planNews.length ? [`MONTHLY PLANS (${planNews.length}):`, ...planNews] : []),
     ...(notes.length ? [`CLIENT NOTES WAITING ON YOU (${notes.length}):`, ...noteLines] : []),
     ...(fus.length ? [`FOLLOW-UPS YOU SET (${fus.length}):`, ...fus.map(fuLine)] : []),
@@ -120,7 +134,8 @@ export async function GET(request) {
     : overdue.length ? `${overdue.length} lead${overdue.length > 1 ? "s" : ""} overdue — ${open.length} open` : open.length ? `${open.length} open lead${open.length > 1 ? "s" : ""} today` : reviews.length ? "Partner review coming up" : gbpNudge.length ? "This week's Google post" : (bal.unclear.length || !owed.length) ? "A wedding balance needs a date check" : "";
   const notesTag = [notes.length ? `${notes.length} client note${notes.length > 1 ? "s" : ""} waiting` : "", fus.length ? `${fus.length} follow-up${fus.length > 1 ? "s" : ""} due` : ""].filter(Boolean).join(" · ");
   const planTag = planNews.length ? "A monthly plan changed" : "";
-  const subject = [planTag, notesTag, baseSubject, owedTag].filter(Boolean).join(" · ");
+  const taxTag = taxNews.length ? "Tax money to put away" : "";
+  const subject = [planTag, taxTag, notesTag, baseSubject, owedTag].filter(Boolean).join(" · ");
 
   let sent = false;
   if (!dry && resendConfigured) {

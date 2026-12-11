@@ -1339,3 +1339,17 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 @keyframes mscore-fall { 0% { opacity: 1; transform: translateY(0) rotate(0); } 100% { opacity: 0; transform: translateY(240px) rotate(320deg); } }
 .mny-amt.is-win { color: #6fcf8d; }
 @media (prefers-reduced-motion: reduce) { .mscore-fill, .mscore-dot { transition: none; } .mscore-burst { display: none; } }
+
+
+/* "Save my 33%" card on the Money page (2026-12-11). */
+.mtax { display: grid; gap: 0.35rem; margin-top: 0.8rem; padding: 1.1rem 1.2rem; border: 1px solid rgba(245,121,32,0.45); border-radius: 16px; background: rgba(255,255,255,0.03); }
+.mtax.is-done { border-color: rgba(120,200,130,0.5); }
+.mtax-k { font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; color: #f57920; }
+.mtax.is-done .mtax-k, .mtax.is-done .mtax-n { color: #86d993; }
+.mtax-n { font-size: clamp(1.5rem, 5vw, 2rem); font-weight: 700; line-height: 1.15; color: #f4f4f2; overflow-wrap: anywhere; }
+.mtax-line { margin: 0; color: rgba(244,244,242,0.72); font-size: 0.95rem; }
+.mtax-go { justify-self: start; min-height: 48px; margin-top: 0.4rem; padding: 0 1.2rem; border: 0; border-radius: 999px; background: #f57920; color: #141416; font: inherit; font-weight: 700; cursor: pointer; }
+.mtax-go:disabled, .mtax-undo:disabled { opacity: 0.6; cursor: default; }
+.mtax-undo { justify-self: start; min-height: 44px; padding: 0 0.2rem; border: 0; background: none; color: rgba(244,244,242,0.7); font: inherit; font-size: 0.9rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.mtax-err { margin: 0; color: #ff9b8a; font-size: 0.9rem; }
+@media (max-width: 480px) { .mtax-go { justify-self: stretch; } }
