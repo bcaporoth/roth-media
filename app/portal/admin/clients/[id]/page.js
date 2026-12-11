@@ -18,6 +18,7 @@ import { listDays } from "../../../../../lib/scripts-server";
 import { findAuthUser, accountView } from "../../../../../lib/auth-users";
 import { isNoEmail } from "../../../../../lib/no-email";
 import { AGREEMENT_KINDS, money as agMoney, offerExpired } from "../../../../../lib/agreements";
+import { loadPlans } from "../../../../../lib/plan-status";
 
 export const dynamic = "force-dynamic";
 
@@ -76,6 +77,13 @@ export default async function ClientPage({ params }) {
       });
     }
   } catch { agreementsReady = false; }
+  // A started monthly plan: its live Stripe state, for the Stop button (lib/plan-status.js).
+  try {
+    if (agreements.some((a) => a.plan && a.paid)) {
+      const live = await loadPlans(db, email);
+      agreements = agreements.map((a) => { const p = live.find((x) => x.id === a.id); return p ? { ...a, planState: p.state, planLine: p.line } : a; });
+    }
+  } catch {}
   let shared = [];
   try {
     const { data: m } = await db.from("gallery_members").select("galleries(id, title, share_token, cover_filename, media_count, event_date, created_at)").eq("client_id", client.id);

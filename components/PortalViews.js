@@ -1,5 +1,6 @@
 import "../app/theme/portal.css";
 import MusicCard from "./MusicCard";
+import PlanCard from "./PlanCard";
 import Link from "next/link";
 import SaveCardButton from "./SaveCardButton";
 import PortalMenu from "./PortalMenu";
@@ -270,6 +271,7 @@ export function PortalBusinessHome({
   kick = "Your business portal", // wedding and portrait clients: "Client Portal"
   needPhone = false, // no phone on file: a small "+ Add your phone number" line under their name
   musicLink = "", // their Epidemic Sound invite link: the "Clear my video" card (lib/music-link.js)
+  plans = [], // their monthly plan, live from Stripe: the "Your plan" card (lib/plan-status.js)
 }) {
   const asQs = preview ? `&as=${preview.id}` : "";
   const hasHosted = hostedGalleries.length > 0;
@@ -322,6 +324,7 @@ export function PortalBusinessHome({
 
       {/* On the home (Galleries) only: the other tabs list them in their own place. */}
       {at === "gallery" && <PayCards items={waiting} />}
+      {at === "gallery" && <PlanCard plans={plans} preview={Boolean(preview)} />}
       {at === "gallery" && <MusicCard href={musicLink} preview={Boolean(preview)} />}
       <NextStrip items={next.slice(0, 2)} />
 

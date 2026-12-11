@@ -22,6 +22,7 @@ import { getQuoteSettings } from "../../lib/quotes-server";
 import { referralCodeFor } from "../../lib/referrals";
 import { referralLink, referralPitch } from "../../lib/referral-rules";
 import { cleanMusicLink } from "../../lib/music-link";
+import { loadPlans } from "../../lib/plan-status";
 import "../theme/walkin.css";
 
 export const dynamic = "force-dynamic";
@@ -343,6 +344,8 @@ export default async function PortalPage({ searchParams }) {
     if (gifts && !gifts.used) todo.unshift({ who: "you", text: `You have a $${gifts.amount} gift card, and one to give a friend`, href: "/portal?tab=gifts#gifts" });
     // Agreements tab: what they need to sign, and what they already signed.
     const agreements = adminConfigured && !isAdmin ? await loadPortalAgreements(supabaseAdmin(), user.email).catch(() => []) : [];
+    // Their monthly plan, live from Stripe: the "Your plan" card (lib/plan-status.js).
+    const plans = adminConfigured && !isAdmin ? await loadPlans(supabaseAdmin(), user.email).catch(() => []) : [];
     // Anything waiting to be signed or paid is a Pay card at the top of the
     // home now (PortalViews PayCards), not a line in this strip.
     // The brand page is in the menu; the home no longer nags about it (2026-11-24).
@@ -359,6 +362,7 @@ export default async function PortalPage({ searchParams }) {
         preview={preview}
         needPhone={Boolean(client.needPhone)}
         musicLink={client.musicLink || ""}
+        plans={plans}
         name={palette.data?.business?.name || client.name}
         hostedGalleries={hostedGalleries || []}
         galleries={galleries}
@@ -388,6 +392,8 @@ export default async function PortalPage({ searchParams }) {
   // home: Pay cards, then the buttons across the top (2026-12-04, Brandon:
   // "update the other clients so that everyone is very similar").
   const agreements = adminConfigured && !isAdmin ? await loadPortalAgreements(supabaseAdmin(), user.email).catch(() => []) : [];
+    // Their monthly plan, live from Stripe: the "Your plan" card (lib/plan-status.js).
+    const plans = adminConfigured && !isAdmin ? await loadPlans(supabaseAdmin(), user.email).catch(() => []) : [];
 
   // Their shoot days (the scripts): the Projects button shows once there is one.
   const personalDays = adminConfigured && !isAdmin ? await listDays(supabaseAdmin(), client.id, { forClient: true }).catch(() => null) : null;
@@ -402,6 +408,7 @@ export default async function PortalPage({ searchParams }) {
       preview={preview}
       needPhone={Boolean(client.needPhone)}
       musicLink={client.musicLink || ""}
+        plans={plans}
       kick="Client Portal"
       name={`Hi, ${firstName}.`}
       hostedGalleries={hostedGalleries || []}

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { setPlanStop } from "../../../../lib/plan-status";
 import crypto from "node:crypto";
 import { isAdminRequest } from "../../../../lib/admin-guard";
 import { supabaseAdmin } from "../../../../lib/supabase-admin";
@@ -18,6 +19,12 @@ export async function POST(request) {
   if (b.void && b.id) {
     const { error } = await supabaseAdmin().from("agreements").update({ status: "void" }).eq("id", b.id).neq("status", "paid").or("kind.neq.general,status.neq.signed"); // a signed working agreement stays
     return error ? bad("Couldn't void that", 500) : NextResponse.json({ ok: true });
+  }
+  // Stop a monthly plan at the end of the month already paid for, or undo that
+  // before the day comes (lib/plan-status.js). Never a refund, never instant.
+  if (b.planStop !== undefined && b.id) {
+    try { return NextResponse.json({ ok: true, plan: await setPlanStop(supabaseAdmin(), b.id, Boolean(b.planStop)) }); }
+    catch (e) { return bad(e?.message || "Couldn't change that plan", 422); }
   }
   // Paid outside Studio (cash, Venmo, a check). 2026-12-11, Brandon: "the ability to either mark them
   // done, or archive them, or delete them." Not for monthly plans: Stripe keeps those.

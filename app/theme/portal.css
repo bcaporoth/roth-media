@@ -1234,3 +1234,12 @@ body:has(.pt-home) .pt-home .cx-btn--light:hover { background: #f57920; color: #
 @media (min-width: 900px), (min-width: 780px) and (max-height: 560px) {
   .pt-gal .pgal-lightbox-music { bottom: 1.45rem; left: calc(50% + 6.6rem); transform: none; }
 }
+
+/* "Your plan" card (2026-12-11): same shape as the Pay cards, calmer colours. */
+.pt-plan .pt-pay-card { border-color: rgba(255,255,255,0.16); background: rgba(255,255,255,0.04); }
+.pt-plan .pt-pay-card.is-failed { border-color: rgba(245,121,32,0.7); }
+.pt-plan-go { display: flex; flex-direction: column; align-items: stretch; gap: 0.5rem; }
+.pt-plan-go .pt-pay-go { text-align: center; }
+.pt-plan-quiet { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 0.9rem; color: inherit; font-size: 0.92rem; text-decoration: underline; text-underline-offset: 3px; opacity: 0.8; }
+.pt-plan-quiet:hover { opacity: 1; }
+.pt-plan span.pt-pay-go, .pt-plan span.pt-plan-quiet { opacity: 0.55; }

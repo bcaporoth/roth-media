@@ -164,6 +164,16 @@ export default function ClientProfile({ initial, emailReady }) {
       say("Link made. Send it to them.");
     } catch (err) { fail(err); }
   }
+  // Stop their monthly plan at the end of the month they paid for, or undo that.
+  async function planStop(a, stop) {
+    const first = (c.name || "").trim().split(/\s+/)[0] || "they";
+    if (!confirmTap(stop ? `Stop this plan? ${first} keeps it until the end of the month already paid for. Nothing is charged after that, and nothing is refunded.` : "Keep this plan going? It will charge again on the next date.")) return;
+    try {
+      const r = await api("/api/admin/agreements", { planStop: stop, id: a.id });
+      setD((x) => ({ ...x, agreements: (x.agreements || []).map((y) => (y.id === a.id ? { ...y, planState: r.plan.state, planLine: r.plan.line } : y)) }));
+      say(stop ? "Plan will stop at the end of the paid month" : "Plan is back on");
+    } catch (err) { fail(err); }
+  }
   // Paid outside Studio. It counts as money collected today.
   async function markPaid(a) {
     if (!confirmTap(`Mark "${a.what || a.title}" as paid? Use this when they paid you outside the site.`)) return;
@@ -405,6 +415,9 @@ export default function ClientProfile({ initial, emailReady }) {
                 <span className={"itag " + (a.tone === "done" ? "itag-booked" : a.tone === "part" ? "itag-contacted" : "")}>{a.status}</span>{" "}
                 <strong>{a.title}</strong> <span className="gcard-meta">· {a.detail}</span>{" "}
                 <a href={a.href} target="_blank" rel="noreferrer">Open</a>
+                {a.planLine && <span className="gcard-meta cprof-planline"> · {a.planLine}</span>}
+                {(a.planState === "active" || a.planState === "failed") && <button type="button" className="cprof-signdel" onClick={() => planStop(a, true)}>Stop this plan</button>}
+                {a.planState === "stopping" && <button type="button" className="cprof-signdel" onClick={() => planStop(a, false)}>Keep it going</button>}
                 {!a.paid && !a.plan && !a.general && <button type="button" className="cprof-signdel" onClick={() => markPaid(a)}>Mark paid</button>}
                 {!a.paid && !(a.general && a.signed) && <button type="button" className="cprof-signdel" onClick={() => deleteAgreement(a)} aria-label={`Delete ${a.title}`}>Delete</button>}
               </li>

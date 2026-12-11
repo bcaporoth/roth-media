@@ -7,6 +7,7 @@ import { LEAD_ALERT_TO } from "../../../../lib/studio-emails";
 import { wrapHtml } from "../../../../lib/client-email";
 import { buildLeadBoard } from "../../../../lib/lead-intel";
 import { balancesToSend, balanceLine } from "../../../../lib/balances";
+import { loadPlans, planAlerts } from "../../../../lib/plan-status";
 import { PARTNERS } from "../../../../lib/partners";
 import { partnerAgreement, rateDates } from "../../../../lib/partner-stats";
 import { owedList, owedLine } from "../../../../lib/delivery";
@@ -92,13 +93,16 @@ export async function GET(request) {
   // Project follow-ups (documentary work): testimonial, referral, anniversary, purge notice — due today or earlier.
   const pfu = await db.from("followups").select("id, project_id, kind, label, due").eq("status", "scheduled").lte("due", todayKey).order("due", { ascending: true }).limit(12).then(async (r) => { if (r.error || !r.data?.length) return []; const ids = [...new Set(r.data.map((x) => x.project_id))]; const { data: ps } = await db.from("projects").select("id, title, client_name").in("id", ids); const t = Object.fromEntries((ps || []).map((x) => [x.id, x])); return r.data.map((x) => ({ ...x, project: t[x.project_id] })); }, () => []);
   const pfuLine = (x) => `${x.project?.title || "Project"}${x.project?.client_name ? ` (${x.project.client_name})` : ""} — ${x.label}${x.due < todayKey ? ` · was due ${x.due}` : ""}\nMark done: https://rothmediaco.com/portal/admin/projects/${x.project_id}`;
-  if (!open.length && !bal.due.length && !bal.unclear.length && !reviews.length && !gbpNudge.length && !owed.length && !notes.length && !afterCount && !pfu.length) return NextResponse.json({ ok: true, open: 0, balances: 0, sent: false });
+  // A monthly plan stopped since yesterday, or a card that failed (lib/plan-status.js).
+  const planNews = planAlerts(await loadPlans(db).catch(() => []));
+  if (!planNews.length && !open.length && !bal.due.length && !bal.unclear.length && !reviews.length && !gbpNudge.length && !owed.length && !notes.length && !afterCount && !pfu.length) return NextResponse.json({ ok: true, open: 0, balances: 0, sent: false });
 
   const line = (l) => `${l.overdue ? "OVERDUE · " : ""}${l.name}${l.summary ? ` (${l.summary})` : ""}\n→ ${l.next.text}`;
   const after = (await afterDeliveryList(db).catch(() => [])).slice(0, 12);
   const fus = open.filter((l) => l.followDue);
   const fuLine = (l) => `${l.name}${l.summary ? ` (${l.summary})` : ""} — you set ${l.followUp === todayKey ? "today" : `for ${l.followUp}`}\nOpen: https://rothmediaco.com/portal/admin/inbox`;
   const body = [
+    ...(planNews.length ? [`MONTHLY PLANS (${planNews.length}):`, ...planNews] : []),
     ...(notes.length ? [`CLIENT NOTES WAITING ON YOU (${notes.length}):`, ...noteLines] : []),
     ...(fus.length ? [`FOLLOW-UPS YOU SET (${fus.length}):`, ...fus.map(fuLine)] : []),
     ...(after.length ? [`AFTER DELIVERY (${after.length}) — review asks, friend codes, rebooks. Each one is a text from you:`, ...after.map(afterDeliveryLine)] : []),
@@ -115,7 +119,8 @@ export async function GET(request) {
     ? `${bal.due.length} wedding balance${bal.due.length > 1 ? "s" : ""} to send${open.length ? ` · ${open.length} open lead${open.length > 1 ? "s" : ""}` : ""}`
     : overdue.length ? `${overdue.length} lead${overdue.length > 1 ? "s" : ""} overdue — ${open.length} open` : open.length ? `${open.length} open lead${open.length > 1 ? "s" : ""} today` : reviews.length ? "Partner review coming up" : gbpNudge.length ? "This week's Google post" : (bal.unclear.length || !owed.length) ? "A wedding balance needs a date check" : "";
   const notesTag = [notes.length ? `${notes.length} client note${notes.length > 1 ? "s" : ""} waiting` : "", fus.length ? `${fus.length} follow-up${fus.length > 1 ? "s" : ""} due` : ""].filter(Boolean).join(" · ");
-  const subject = [notesTag, baseSubject, owedTag].filter(Boolean).join(" · ");
+  const planTag = planNews.length ? "A monthly plan changed" : "";
+  const subject = [planTag, notesTag, baseSubject, owedTag].filter(Boolean).join(" · ");
 
   let sent = false;
   if (!dry && resendConfigured) {
