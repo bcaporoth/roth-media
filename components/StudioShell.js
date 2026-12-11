@@ -55,8 +55,10 @@ export const STUDIO_TABS = [
   {
     key: "money",
     label: "Money",
-    href: "/portal/admin/pay",
+    href: "/portal/admin/money",
     subs: [
+      // 2026-12-11: what came in (read from Stripe), what is owed, what is on its way to the bank.
+      { key: "money-home", label: "Money", href: "/portal/admin/money" },
       { key: "pay", label: "Payments", href: "/portal/admin/pay" },
       { key: "quotes", label: "Quotes", href: "/portal/admin/quotes" },
       // Partners is parked (2026-12-04, Brandon: "get rid of this… not usable
