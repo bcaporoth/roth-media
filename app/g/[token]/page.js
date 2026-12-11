@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { cleanMusicLink } from "../../../lib/music-link";
+import { galleryLock } from "../../../lib/gallery-lock";
 import { resolveShareToken } from "../../../lib/share-aliases";
 import GalleryBeacon from "../../../components/GalleryBeacon";
 import { SharedAlbum, SharedPremiereWait } from "../../../components/ShareViews";
@@ -142,6 +144,7 @@ export default async function SharedGalleryPage({ params, searchParams }) {
 
   const jpgName = (f) => f.replace(/\.[^.]+$/, "") + ".jpg";
 
+  const lock = await galleryLock(db, gallery);
   const dims = await getDims(gallery.id);
   const names = resolveDesign(gallery.design).names; // names Brandon gave single photos/films
   const items = await Promise.all(
@@ -157,7 +160,8 @@ export default async function SharedGalleryPage({ params, searchParams }) {
       const [thumbUrl, webUrl, downloadUrl] = await Promise.all([
         thumbOk ? signedUrl(thumb).catch(() => null) : Promise.resolve(null),
         signedUrl(web),
-        signedUrl(photoKey(gallery.id, "orig", m.filename), {
+        // Locked (lib/gallery-lock.js): no original-file link leaves the server.
+        lock ? Promise.resolve(null) : signedUrl(photoKey(gallery.id, "orig", m.filename), {
           download: saveNameFor(m.filename, names[m.filename]),
         }),
       ]);
@@ -172,13 +176,23 @@ export default async function SharedGalleryPage({ params, searchParams }) {
       )
     : null;
 
-  const zipUrl = gallery.zip_key
+  const zipUrl = gallery.zip_key && !lock
     ? await signedUrl(gallery.zip_key, {
         download: `${gallery.title.replace(/[^\w\s-]/g, "")}.zip`,
       }).catch(() => null)
     : null;
 
   const guestLink = await guestLinkForGallery(db, gallery.id);
+
+  // Their Epidemic Sound invite link (lib/music-link.js), on the share link too:
+  // most clients open the gallery this way, with no login.
+  let musicLink = "";
+  if (gallery.client_id && items.some((i) => i.kind === "video")) {
+    try {
+      const { data: ins, error: insErr } = await db.from("clients").select("music:inspo->>music").eq("id", gallery.client_id).maybeSingle();
+      if (!insErr) musicLink = cleanMusicLink(ins?.music);
+    } catch {}
+  }
 
   // Film-only galleries: the chosen cover is the FALLBACK poster for a film
   // that has no frame of its own (PortalGallery prefers each film's own frame),
@@ -205,6 +219,8 @@ export default async function SharedGalleryPage({ params, searchParams }) {
       items={items}
       coverUrl={coverUrl}
       zipUrl={zipUrl}
+      lock={lock ? { amount: lock.amount, href: lock.href } : null}
+      musicLink={musicLink}
       guestLink={guestLink}
       videoPoster={videoPoster}
       premiereActive={premiereActive}

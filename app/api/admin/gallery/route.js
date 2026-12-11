@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { galleryLock } from "../../../../lib/gallery-lock";
 import {
   PutObjectCommand,
   S3Client,
@@ -142,14 +143,15 @@ export async function POST(request) {
   if (body.action === "detail") {
     const { galleryId } = body;
     if (!galleryId) return NextResponse.json({ error: "Bad request" }, { status: 422 });
-    const { data: g } = await db.from("galleries").select("id, title, event_date, client_id, clients!client_id(name, email)").eq("id", galleryId).maybeSingle();
+    const { data: g } = await db.from("galleries").select("id, title, event_date, client_id, design, clients!client_id(name, email)").eq("id", galleryId).maybeSingle();
     if (!g) return NextResponse.json({ error: "Gallery not found" }, { status: 404 });
+    const locked = Boolean(await galleryLock(db, g)); // the ready email then says saving unlocks when paid
     let members = [];
     try {
       const { data } = await db.from("gallery_members").select("client_id, clients(id, name, email)").eq("gallery_id", galleryId);
       members = (data || []).map((m) => ({ id: m.client_id, name: m.clients?.name || "", email: m.clients?.email || "" }));
     } catch {}
-    return NextResponse.json({ gallery: { id: g.id, title: g.title, event_date: g.event_date, ownerName: g.clients?.name || "", ownerEmail: g.clients?.email || "" }, members });
+    return NextResponse.json({ gallery: { id: g.id, title: g.title, event_date: g.event_date, ownerName: g.clients?.name || "", ownerEmail: g.clients?.email || "" }, members, locked });
   }
 
   // "It's ready": email the owner and everyone with access. Each person's
@@ -841,12 +843,27 @@ export async function POST(request) {
     }
   }
 
+  // Download lock switch on the gallery's Details tab. Off by default; on = lock while a bill is open.
+  if (body.action === "set-lock") {
+    const { galleryId } = body;
+    if (!isUuid(galleryId)) return NextResponse.json({ error: "Bad request" }, { status: 422 });
+    const { data: g } = await db.from("galleries").select("id, client_id, design").eq("id", galleryId).maybeSingle();
+    if (!g) return NextResponse.json({ error: "Gallery not found" }, { status: 404 });
+    if (typeof body.on === "boolean") {
+      g.design = resolveDesign({ ...resolveDesign(g.design), lock: body.on ? "on" : null });
+      const { error } = await db.from("galleries").update({ design: g.design }).eq("id", galleryId);
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+    const lock = await galleryLock(db, g);
+    return NextResponse.json({ ok: true, on: resolveDesign(g.design).lock === "on", locked: Boolean(lock), amount: lock?.amount || "" });
+  }
+
   if (body.action === "set-design") {
     const { galleryId, design } = body;
     if (!galleryId) return NextResponse.json({ error: "Bad request" }, { status: 422 });
     // whitelists font/mode/accent; the day-album covers are kept as they are
     const { data: cur } = await db.from("galleries").select("design").eq("id", galleryId).maybeSingle();
-    const clean = resolveDesign({ ...(design || {}), covers: resolveDesign(cur?.design).covers, folders: resolveDesign(cur?.design).folders, names: resolveDesign(cur?.design).names, albumDates: resolveDesign(cur?.design).albumDates });
+    const clean = resolveDesign({ ...(design || {}), lock: resolveDesign(cur?.design).lock, covers: resolveDesign(cur?.design).covers, folders: resolveDesign(cur?.design).folders, names: resolveDesign(cur?.design).names, albumDates: resolveDesign(cur?.design).albumDates });
     const { error } = await db
       .from("galleries")
       .update({ design: clean })

@@ -1,4 +1,5 @@
 import { redirect, notFound } from "next/navigation";
+import { galleryLock } from "../../../../lib/gallery-lock";
 import GalleryBeacon from "../../../../components/GalleryBeacon";
 import { PortalPremiere } from "../../../../components/PortalViews";
 import { designSkin, resolveDesign, saveNameFor } from "../../../../lib/design";
@@ -87,6 +88,7 @@ export default async function GalleryPage({ params, searchParams }) {
   // originals keep their exact filename.
   const jpgName = (f) => f.replace(/\.[^.]+$/, "") + ".jpg";
 
+  const lock = adminConfigured ? await galleryLock(supabaseAdmin(), gallery) : null;
   const dims = await getDims(gallery.id);
   const names = resolveDesign(gallery.design).names; // names Brandon gave single photos/films
   const items = await Promise.all(
@@ -102,7 +104,8 @@ export default async function GalleryPage({ params, searchParams }) {
       const [thumbUrl, webUrl, downloadUrl] = await Promise.all([
         thumbOk ? signedUrl(thumb).catch(() => null) : Promise.resolve(null),
         signedUrl(web),
-        signedUrl(photoKey(gallery.id, "orig", m.filename), {
+        // Locked (lib/gallery-lock.js): no original-file link leaves the server.
+        lock ? Promise.resolve(null) : signedUrl(photoKey(gallery.id, "orig", m.filename), {
           download: saveNameFor(m.filename, names[m.filename]),
         }),
       ]);
@@ -125,7 +128,7 @@ export default async function GalleryPage({ params, searchParams }) {
       ).catch(() => null)
     : null;
 
-  const zipUrl = gallery.zip_key
+  const zipUrl = gallery.zip_key && !lock
     ? await signedUrl(gallery.zip_key, {
         download: `${gallery.title.replace(/[^\w\s-]/g, "")}.zip`,
       }).catch(() => null)
@@ -178,6 +181,7 @@ export default async function GalleryPage({ params, searchParams }) {
       coverUrl={coverUrl}
       coverThumbUrl={coverThumbUrl}
       zipUrl={zipUrl}
+      lock={lock ? { amount: lock.amount, href: lock.href } : null}
       videoPoster={videoPoster}
       guestLink={guestLink}
       hasBrand={hasBrand}

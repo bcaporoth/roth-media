@@ -1212,3 +1212,25 @@ body:has(.pt-home) .pt-home .cx-btn--light:hover { background: #f57920; color: #
   text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px;
 }
 .pt-home .pt-head .pt-addphone a:hover { color: #ffa25c; }
+
+/* Download lock (2026-12-11, lib/gallery-lock.js): one plain line where the save buttons were. */
+.pt-gal .pgal-lock {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.7rem 1rem;
+  margin: 0 0 1rem; padding: 0.8rem 1rem; border: 1px solid rgba(246, 241, 232, 0.28); border-radius: 2px; background: #0b0a09; color: var(--fg);
+  font-family: var(--font-body), "Manrope", sans-serif; font-size: 0.95rem; line-height: 1.45;
+}
+.pt-gal .pgal-lock-text { display: flex; align-items: flex-start; gap: 0.6rem; flex: 1 1 16rem; min-width: 0; }
+.pt-gal .pgal-lock-ico { flex: none; margin-top: 0.15rem; }
+.pt-gal .pgal-lock .pgal-tool-btn { text-decoration: none; white-space: nowrap; }
+
+/* Under a film's Save button: the music-clearing link, right where they take the file. */
+.pt-gal .pgal-lightbox-music {
+  position: absolute; bottom: 7.4rem; left: 50%; transform: translateX(-50%); white-space: nowrap; max-width: calc(100% - 1.5rem);
+  padding: 0.5rem 0.9rem; border-radius: 2px; background: rgba(11, 10, 9, 0.72); color: var(--fg);
+  font-family: var(--font-body), "Manrope", sans-serif; font-size: 0.9rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px;
+}
+.pt-gal .pgal-lightbox-music:hover { background: #0b0a09; }
+/* Wide screens: the film fills the height, so the link sits beside the Save button, not over the player's bar. */
+@media (min-width: 900px), (min-width: 780px) and (max-height: 560px) {
+  .pt-gal .pgal-lightbox-music { bottom: 1.45rem; left: calc(50% + 6.6rem); transform: none; }
+}

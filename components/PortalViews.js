@@ -1,4 +1,5 @@
 import "../app/theme/portal.css";
+import MusicCard from "./MusicCard";
 import Link from "next/link";
 import SaveCardButton from "./SaveCardButton";
 import PortalMenu from "./PortalMenu";
@@ -617,30 +618,6 @@ function PayCards({ items }) {
 // (three short steps on one row), sits on the home under the bills, and
 // shows again inside every gallery that has a video (`where="gallery"`),
 // right where they save the file they are about to post.
-function MusicCard({ href, preview, where = "home" }) {
-  if (!href) return null;
-  return (
-    <section className={"cx-wrap pt-pay pt-music" + (where === "gallery" ? " pt-music--gal" : "")} aria-label="Clear the music in your video">
-      <ul className="pt-pay-list">
-        <li className="pt-pay-card">
-          <div className="pt-pay-main">
-            <span className="pt-pay-kick">Posting a video?</span>
-            <strong className="pt-pay-title">Clear the music so it is not flagged</strong>
-            <ol className="pt-music-steps">
-              <li>Post it</li>
-              <li>Copy the post&apos;s link</li>
-              <li>Tap the button and paste</li>
-            </ol>
-            <span className="pt-pay-detail">Once for every post. Facebook, YouTube and Instagram each have their own link.</span>
-          </div>
-          {preview
-            ? <span className="pt-pay-go" aria-disabled="true">Clear my video</span>
-            : <a className="pt-pay-go" href={href} target="_blank" rel="noopener noreferrer">Clear my video</a>}
-        </li>
-      </ul>
-    </section>
-  );
-}
 
 function AgreementRows({ items }) {
   return items.map((x) => (
@@ -885,6 +862,7 @@ export function PortalPremiere({
   coverUrl = null,
   coverThumbUrl = null,
   zipUrl = null,
+  lock = null,
   videoPoster = null,
   guestLink = null,
   hasBrand = false,
@@ -1019,7 +997,7 @@ export function PortalPremiere({
           )}
 
           <section id="grid" className="pt-prem-grid">
-            <GalleryDays items={items} title={gallery.title} videoPoster={videoPoster} dayCovers={gallery.design?.covers} layout={layout} />
+            <GalleryDays items={items} title={gallery.title} videoPoster={videoPoster} dayCovers={gallery.design?.covers} layout={layout} lock={lock} musicLink={musicLink} />
             {children}
           </section>
         </main>

@@ -5,6 +5,7 @@ import SiteFooter from "./SiteFooter";
 import Reveal from "./Reveal";
 import BrandLogo from "./BrandLogo";
 import GalleryDays from "./GalleryDays";
+import MusicCard from "./MusicCard";
 import PremiereGate from "./PremiereGate";
 import GuestInvite from "./GuestInvite";
 import GuestUpload from "./GuestUpload";
@@ -102,6 +103,8 @@ export function SharedAlbum({
   items = [],
   coverUrl = null,
   zipUrl = null,
+  lock = null,
+  musicLink = "",
   guestLink = null,
   videoPoster = null,
   premiereActive = false,
@@ -168,6 +171,7 @@ export function SharedAlbum({
                 <p className="gal-note-text">{note}</p>
               </section>
             )}
+            {musicLink && items.some((i) => i.kind === "video") && <MusicCard href={musicLink} where="gallery" />}
             {guestLink && (
               <div className="sh-strip">
                 <div className="cx-wrap sh-guestcard">
@@ -195,7 +199,7 @@ export function SharedAlbum({
             )}
 
             <section id="grid" className="sh-grid">
-              <GalleryDays items={items} title={gallery.title} videoPoster={videoPoster} dayCovers={gallery.design?.covers} layout={layout} />
+              <GalleryDays items={items} title={gallery.title} videoPoster={videoPoster} dayCovers={gallery.design?.covers} layout={layout} lock={lock} musicLink={musicLink} />
               {children}
             </section>
 

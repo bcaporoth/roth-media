@@ -17,7 +17,19 @@ import { albumSlug } from "../lib/albums";
 // layout (2026-11-29, Look tab): "masonry" (natural shapes, the default),
 // "grid" (neat squares, read left to right) or "story" (one big photo at a
 // time, down the page).
-export default function PortalGallery({ items, title, videoPoster = null, groupWord = "album", startFolder = null, onTab = null, layout = "masonry" }) {
+// A drawn padlock (no emoji: it matches the thin icons on the rest of the page).
+function LockIcon() {
+  return (
+    <svg className="pgal-lock-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="5" y="11" width="14" height="9" rx="2" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+    </svg>
+  );
+}
+
+export default function PortalGallery({ items, title, videoPoster = null, groupWord = "album", startFolder = null, onTab = null, layout = "masonry", lock = null, musicLink = "" }) {
+  // lock (lib/gallery-lock.js): a bill is open, so everything can be seen and nothing saved.
+  // The server sends no download links then; this only swaps the buttons for one plain line.
   const [lightbox, setLightbox] = useState(null);
   // Folder tabs: null = everything; otherwise one group's key. A new set of
   // items (another day opened) starts back on "All".
@@ -522,7 +534,7 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
             </span>
           )}
         </button>
-        {!selectMode && (
+        {!selectMode && !lock && (
           <a
             className={`pgal-dl${saving === item.filename ? " is-busy" : ""}${heldItem === item.filename ? " is-ready" : ""}`}
             href={item.downloadUrl}
@@ -571,7 +583,13 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
           ))}
         </nav>
       )}
-      {items.length > 1 && (
+      {lock && (
+        <p className="pgal-lock" role="note">
+          <span className="pgal-lock-text"><LockIcon /> Look through everything now. Saving and downloading unlock when the bill is paid.</span>
+          <a className="pgal-tool-btn primary" href={lock.href}>Pay {lock.amount}</a>
+        </p>
+      )}
+      {!lock && items.length > 1 && (
         <div className="pgal-toolbar">
           {!selectMode ? (
             <>
@@ -681,15 +699,17 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
               src={current.webUrl}
               poster={current.thumbUrl || videoPoster || undefined}
               controls
+              controlsList={lock ? "nodownload" : undefined}
+              onContextMenu={lock ? (e) => e.preventDefault() : undefined}
               autoPlay
               playsInline
             />
           ) : (
             /* eslint-disable-next-line @next/next/no-img-element */
-            <img src={current.webUrl} alt={current.name || `${title} — photo ${lightbox + 1}`} />
+            <img src={current.webUrl} alt={current.name || `${title} — photo ${lightbox + 1}`} onContextMenu={lock ? (e) => e.preventDefault() : undefined} draggable={lock ? false : undefined} />
           )}
           {current.name && <p className="pgal-lightbox-name">{current.name}</p>}
-          <a
+          {lock ? <a className="pgal-lightbox-dl" href={lock.href}>Saving unlocks when paid · Pay {lock.amount}</a> : <a
             className={`pgal-lightbox-dl${heldItem === current.filename ? " is-ready" : ""}`}
             href={current.downloadUrl}
             onClick={(e) => saveItem(e, current)}
@@ -703,7 +723,10 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
                 : touchShare
                   ? `Save ${current.kind} ↓`
                   : "Download ↓"}
-          </a>
+          </a>}
+          {musicLink && !lock && current.kind === "video" && (
+            <a className="pgal-lightbox-music" href={musicLink} target="_blank" rel="noopener noreferrer">Posting this video? Clear the music →</a>
+          )}
           <button
             className="arrow next"
             onClick={() => step(1)}

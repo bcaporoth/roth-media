@@ -1281,3 +1281,5 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .cprof-wa-send { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; }
 /* Vault: signed client agreements above the releases. */
 .vault-h { margin: 1.2rem 0 0.5rem; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); font-weight: 500; }
+
+.grbox.is-locked { border-color: rgba(245,121,32,0.6); }

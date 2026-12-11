@@ -14,6 +14,7 @@ import CoverPicker from "./CoverPicker";
 import GalleryEditPanel from "./GalleryEditPanel";
 import GalleryPhotos from "./GalleryPhotos";
 import GuestReelSwitch from "./GuestReelSwitch";
+import DownloadLockSwitch from "./DownloadLockSwitch";
 import DesignPanel from "./DesignPanel";
 import PremierePanel from "./PremierePanel";
 import ReviewButton from "./ReviewButton";
@@ -116,7 +117,7 @@ function GalleryReady({ gallery, onChanged, target = null }) {
     .filter((p) => p.email && !isNoEmail(p.email) && !seen.has(p.email) && seen.add(p.email));
   const first = people[0];
   const preview = first
-    ? readyEmail({ name: first.name, email: first.email, gallery: { id: gallery.id, title: gallery.title, share_token: gallery.share_token }, hasLogin: true, note, album: spot })
+    ? readyEmail({ name: first.name, email: first.email, gallery: { id: gallery.id, title: gallery.title, share_token: gallery.share_token }, hasLogin: true, note, album: spot, locked: data.locked })
     : null;
   const spotName = spot ? (spot.folder ? `${spot.day} › ${spot.folder}` : spot.day) : "";
 
@@ -238,7 +239,7 @@ function GalleryLater({ gallery, onChanged }) {
     .filter((p) => p.email && !isNoEmail(p.email) && !seen.has(p.email) && seen.add(p.email));
   const first = people[0];
   const preview = first
-    ? readyEmail({ name: first.name, email: first.email, gallery: { id: gallery.id, title: gallery.title, share_token: gallery.share_token }, hasLogin: true, note })
+    ? readyEmail({ name: first.name, email: first.email, gallery: { id: gallery.id, title: gallery.title, share_token: gallery.share_token }, hasLogin: true, note, locked: data.locked })
     : null;
   const picked = at ? new Date(at) : null;
   const tooSoon = !picked || Number.isNaN(picked.getTime()) || picked.getTime() < Date.now() + 60_000;
@@ -509,6 +510,7 @@ export default function GalleryManage({ gallery, open, onChanged, askDelete, ask
         {pane(
           "details",
           <>
+            <section className="gmanage-sec"><DownloadLockSwitch galleryId={g.id} /></section>
             <section className="gmanage-sec"><GuestReelSwitch galleryId={g.id} /></section>
             <section className="gmanage-sec"><GalleryEditPanel galleryId={g.id} embedded onSaved={() => window.location.reload()} /></section>
             <section className="gmanage-sec gmanage-danger"><h3>Delete</h3><GalleryDelete gallery={g} onDeleted={onChanged} /></section>
