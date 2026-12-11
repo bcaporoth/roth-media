@@ -124,7 +124,7 @@ export async function GET(request) {
         to: LEAD_ALERT_TO,
         subject,
         text: body,
-        html: wrapHtml({ body, cta: { label: "Open the lead tracker", href: "https://rothmediaco.com/portal/admin/stats?range=30" } }),
+        html: wrapHtml({ body, cta: { label: "Open the Inbox", href: "https://rothmediaco.com/portal/admin/inbox" } }),
       });
       sent = true;
     } catch {}

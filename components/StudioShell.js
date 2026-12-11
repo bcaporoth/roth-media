@@ -70,13 +70,13 @@ export const STUDIO_TABS = [
   {
     key: "more",
     label: "More",
-    href: "/portal/admin/stats",
+    href: "/portal/admin/walkin",
     subs: [
-      { key: "stats", label: "Stats", href: "/portal/admin/stats" },
+      // 2026-12-11 Brandon: "we can hide the stats page… doesn't have any value to me." Tab hidden, page kept at /portal/admin/stats.
       { key: "walkin", label: "Walk-in", href: "/portal/admin/walkin" },
       { key: "card", label: "Card & QR", href: "/portal/admin/card" },
       { key: "vault", label: "Vault", href: "/portal/admin/vault" },
-      { key: "staff", label: "Staff", href: "/portal/admin/staff" },
+      // 2026-12-11 Brandon: "can also eliminate the staff page." Tab hidden, page kept at /portal/admin/staff.
       { key: "look", label: "✦ Look", look: true },
     ],
   },

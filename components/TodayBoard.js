@@ -181,7 +181,6 @@ export default function TodayBoard({ view }) {
         {numbers.ok ? (
           <>Last 30 days: <b>{plural(numbers.leads, "lead")}</b> · <b>{numbers.booked} booked</b>. </>
         ) : null}
-        <Link href="/portal/admin/stats?range=30">See the stats →</Link>
       </p>
     </div>
   );
