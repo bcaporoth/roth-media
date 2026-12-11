@@ -54,7 +54,7 @@ export default async function ClientsPage() {
   const subsBy = {};
   const shootsBy = {};
   try {
-    const { data: subs } = await db.from("submissions").select("kind, status, created_at, email, name, phone, utm").not("kind", "in", "(partner,partner_lead,partner_month)").order("created_at", { ascending: false }).limit(2000);
+    const { data: subs } = await db.from("submissions").select("kind, status, created_at, email, name, phone, utm").not("kind", "in", "(partner,partner_lead,partner_month,plate)").order("created_at", { ascending: false }).limit(2000);
     for (const s of subs || []) (subsBy[(s.email || "").toLowerCase()] ||= []).push(s);
   } catch {}
   try {

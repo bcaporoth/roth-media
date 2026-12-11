@@ -30,8 +30,11 @@ export const STUDIO_TABS = [
     label: "Shoots",
     href: "/portal/admin/shoots",
     subs: [
+      // 2026-12-11: his week on top, every open project underneath. lib/plate.js
+      { key: "plate", label: "My plate", href: "/portal/admin/plate" },
       { key: "shoots", label: "List", href: "/portal/admin/shoots" },
-      { key: "projects", label: "Projects", href: "/portal/admin/projects" },
+      // 2026-12-11 Brandon: the big multi-day Projects page (built for St. Mary's) is on the back burner.
+      // The tab is hidden; the page and its data stay at /portal/admin/projects.
       { key: "playbook", label: "Playbook", href: "/portal/admin/playbook" },
       { key: "scripts", label: "Scripts", href: "/portal/admin/scripts" },
     ],

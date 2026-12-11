@@ -44,7 +44,7 @@ export default function OwedToday({ owed }) {
     <section className="tcard">
       <header className="tcard-head">
         <span className="kick-sm">Owed to clients{left.length ? ` · ${left.length}` : ""}</span>
-        <Link className="tcard-more" href="/portal/admin/shoots">Shoots →</Link>
+        <Link className="tcard-more" href="/portal/admin/plate">My plate →</Link>
       </header>
       {!owed.ok ? (
         <p className="today-empty">Shows up once Shoots is set up.</p>
