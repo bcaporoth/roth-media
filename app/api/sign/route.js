@@ -59,7 +59,7 @@ export async function POST(request) {
         subscription_data: { description: `${k.title} — ${row.business || row.client_name}`, metadata },
         success_url: `${site}/sign/${token}?s={CHECKOUT_SESSION_ID}`,
         cancel_url: `${site}/sign/${token}`,
-        custom_text: { submit: { message: `That's ${amt} today for your first month. After that, ${amt} is charged to this card automatically each month. 3-month minimum. Update your card at rothmediaco.com/billing.` } },
+        custom_text: { submit: { message: `That's ${amt} today for your first month. After that, ${amt} is charged to this card automatically each month. Stop any time. Update your card at rothmediaco.com/billing.` } },
       });
       return NextResponse.json({ signed: true, url: session.url });
     } catch (err) {

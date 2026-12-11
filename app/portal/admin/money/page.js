@@ -44,9 +44,12 @@ export default async function MoneyPage({ searchParams }) {
 
           <ul className="mny-top">
             <li className="mny-big is-owed">
-              <span className="mny-big-k">Still owed to you</span>
+              <span className="mny-big-k">Owed to you now</span>
               <strong>{usd(m.owedCents)}</strong>
-              <span className="mny-big-s">{m.owed.length === 0 ? "Nobody owes you right now" : `${m.owed.length} open`}</span>
+              <span className="mny-big-s">
+                {m.owed.length === 0 ? "Nobody is late or waiting" : `${m.owed.length} open`}
+                {m.laterCents > 0 ? ` · ${usd(m.laterCents)} more comes later` : ""}
+              </span>
             </li>
             <li className="mny-big is-way">
               <span className="mny-big-k">On its way to your bank</span>
@@ -73,8 +76,8 @@ export default async function MoneyPage({ searchParams }) {
           </section>
 
           <section className="mny-sec" aria-labelledby="mny-owed">
-            <h2 id="mny-owed" className="mny-h">Still owed to you</h2>
-            {m.owed.length === 0 && <p className="today-empty">Nobody owes you right now.</p>}
+            <h2 id="mny-owed" className="mny-h">Owed to you now</h2>
+            {m.owed.length === 0 && <p className="today-empty">Nobody is late or waiting.</p>}
             <ul className="mny-list">
               {m.owed.map((r) => (
                 <li key={r.id} className="mny-row">
@@ -87,6 +90,24 @@ export default async function MoneyPage({ searchParams }) {
               ))}
             </ul>
           </section>
+
+          {m.later.length > 0 && (
+            <section className="mny-sec" aria-labelledby="mny-later">
+              <h2 id="mny-later" className="mny-h">Coming later · {usd(m.laterCents)}</h2>
+              <p className="today-empty">Booked, and not due yet. A balance is due 14 days before the date. It moves up to &ldquo;Owed to you now&rdquo; on that day.</p>
+              <ul className="mny-list">
+                {m.later.map((r) => (
+                <li key={r.id} className="mny-row">
+                    <span className="mny-who">
+                      <strong>{r.clientId ? <Link href={`/portal/admin/clients/${r.clientId}#money`}>{r.name}</Link> : r.name}</strong>
+                      <em>{[r.what, r.note].filter(Boolean).join(" · ")}</em>
+                    </span>
+                    <span className="mny-amt">{usd(r.cents)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {m.stripeOk && (
             <section className="mny-sec" aria-labelledby="mny-bank">

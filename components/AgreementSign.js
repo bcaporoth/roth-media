@@ -68,7 +68,7 @@ export default function AgreementSign({ token, row, checkout, children }) {
         ) : (
           <p className="cx-error">Online payment isn&apos;t switched on yet. Text Brandon at 845-549-4425.</p>
         )}
-        {!general && <p className="cx-help">{row.kind === "plan" ? `Secure checkout by Stripe — card, Apple Pay or Google Pay. After today, ${amt} is charged to the same card automatically each month. 3-month minimum. Receipt by email every time.` : "Secure checkout by Stripe — card, Apple Pay or Google Pay. Receipt by email."}</p>}
+        {!general && <p className="cx-help">{row.kind === "plan" ? `Secure checkout by Stripe — card, Apple Pay or Google Pay. After today, ${amt} is charged to the same card automatically each month. Stop any time. Receipt by email every time.` : "Secure checkout by Stripe — card, Apple Pay or Google Pay. Receipt by email."}</p>}
       </div>
     </form>
   );

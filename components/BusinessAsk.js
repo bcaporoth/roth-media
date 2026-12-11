@@ -150,7 +150,7 @@ export default function BusinessAsk({ plan = "", flash = "" }) {
         <section className="ba-step">
           <p className="ba-num">Your plan</p>
           <h2 className="cx-h2 qt-q">Monthly social media management</h2>
-          <p className="cx-fine ba-hint">3-month minimum. Switch here if you change your mind.</p>
+          <p className="cx-fine ba-hint">Month to month. Switch here if you change your mind.</p>
           <Pills label="Your plan" options={[...PLANS.map(planLabel), ONE_OFF]} value={planPick} onChange={(v) => { touch(); setPlanPick(v); }} />
           {isPlan && (
             <>
