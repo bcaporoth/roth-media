@@ -55,8 +55,8 @@ const QUOTE_STEPS = [
 
 const RE_QUOTE = "/quote?for=realestate";
 
-// Locals worked with (Brandon's list, 2026-11-30). Names only.
-const LOCALS = ["Croft Lumber", "FWF Wellness", "Spencer-Van Etten Club", "Wolf Pack Jiu-Jitsu", "Bake Against the Grain"];
+// Locals worked with (Brandon's list, 2026-11-30; Wetlands Brewery added 2026-12-10). Names only.
+const LOCALS = ["Croft Lumber", "FWF Wellness", "Spencer-Van Etten Club", "Wolf Pack Jiu-Jitsu", "Bake Against the Grain", "Wetlands Brewery"];
 
 // Personal on the one page (2026-11-29). Same words as the old /personal page.
 const PERSONAL = [
@@ -197,11 +197,14 @@ export default function CinemaHome() {
                 title="Real estate listing"
                 sub="Home tour with drone · Corning, NY"
               />
+              {/* 2026-12-10, Brandon: "the last croft event we shot can replace
+                  the last croft video we shot". The Dec 7 contractor event
+                  took the Flash Film's slot. */}
               <Player
-                src={videoUrl("/reels/croft-lumber-flash-film.mp4")}
-                poster="/reels/croft-lumber-flash-film-poster.jpg"
+                src={videoUrl("/reels/croft-lumber-contractor-event.mp4")}
+                poster="/reels/croft-lumber-contractor-event-poster.jpg"
                 title="Croft Lumber"
-                sub="Flash Film · Sayre, PA"
+                sub="Event film · Contractor night"
               />
             </div>
             <div className="cin-bento-tall cin-rise">
