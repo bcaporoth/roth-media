@@ -315,6 +315,8 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
   // For Brandon a client's note stops waiting once he has said OK to it.
   const waiting = order.filter((s) => { const l = lastNote(s); return l && l.who !== me && !(me === "brandon" && l.ok); });
   const drafts = order.filter((s) => s.status === "draft");
+  // Opening a row lands on its TOP (2026-12-11, Brandon: "I don't want to see the bottom, I want to see the
+  // top"): the one that was open folds shut above it, which used to leave the page at the new one's end.
   const openScript = (id, toNotes = false) => { setOpen(id); setTimeout(() => (toNotes && document.getElementById("notes-" + id) || document.getElementById("scr-" + id))?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); };
 
   const deleteDayTools = (
@@ -417,7 +419,7 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
         <ol className="sday-list">
           {order.map((s, i) => (
             <li key={s.id} id={"scr-" + s.id} className={"sday-row is-" + s.status + (open === s.id ? " is-open" : "")}>
-              <button type="button" className="sday-rowbtn" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>
+              <button type="button" className="sday-rowbtn" aria-expanded={open === s.id} onClick={() => (open === s.id ? setOpen(null) : openScript(s.id))}>
                 <span className="sday-at">{me === "client" ? i + 1 : s.at ? fmt12(s.at) : `#${i + 1}`}</span>
                 <span className="sday-main">
                   <strong>{s.title || <em>Untitled {bare ? "script" : KIND_LABEL[s.kind]}</em>}{me === "brandon" && s.updated_by === "client" && <small className="sday-edited">Changed by {who("client")} · {vLabel(versionOf(s.body))}</small>}</strong>
