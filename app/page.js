@@ -170,7 +170,8 @@ export default function CinemaHome() {
                     <li key={st.n}>
                       <span aria-hidden="true">{st.n}</span>
                       <strong>{st.title}</strong>
-                      <p>{st.say}</p>
+                      {/* 2026-12-11: titles only. The sentence under each step
+                          (st.say) is off the page: fewer words up top. */}
                     </li>
                   ))}
                 </ol>
@@ -191,6 +192,17 @@ export default function CinemaHome() {
 
           <div className="cin-bento">
             <div className="cin-bento-wide cin-rise">
+              {/* 2026-12-11: Croft goes first. The page talks to local shops,
+                  so a local business leads and the listing follows. */}
+              {/* 2026-12-10, Brandon: "the last croft event we shot can replace
+                  the last croft video we shot". The Dec 7 contractor event
+                  took the Flash Film's slot. */}
+              <Player
+                src={videoUrl("/reels/croft-lumber-contractor-event.mp4")}
+                poster="/reels/croft-lumber-contractor-event-poster.jpg"
+                title="Croft Lumber"
+                sub="Event film · Contractor night"
+              />
               {/* 2026-12-05, Brandon: "I am very proud of my Miller Road Corning
                   (music) video… Let's use that video as a business video." It
                   took the Women's Powerlifting Club slot (that reel has no
@@ -200,15 +212,6 @@ export default function CinemaHome() {
                 poster="/reels/real-estate-listing-film-poster.jpg"
                 title="Real estate listing"
                 sub="Home tour with drone · Corning, NY"
-              />
-              {/* 2026-12-10, Brandon: "the last croft event we shot can replace
-                  the last croft video we shot". The Dec 7 contractor event
-                  took the Flash Film's slot. */}
-              <Player
-                src={videoUrl("/reels/croft-lumber-contractor-event.mp4")}
-                poster="/reels/croft-lumber-contractor-event-poster.jpg"
-                title="Croft Lumber"
-                sub="Event film · Contractor night"
               />
             </div>
             <div className="cin-bento-tall cin-rise">
