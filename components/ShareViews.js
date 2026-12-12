@@ -159,6 +159,12 @@ export function SharedAlbum({
                     <DownIcon /> Download everything
                   </a>
                 )}
+                {/* 2026-12-12, Brandon: a client looking at their gallery must
+                    get to their own page very easily. /portal is their home;
+                    someone not signed in gets the sign-in first. */}
+                <a href="/portal" className="cx-btn cx-btn--ghost cx-btn--lg">
+                  Go to my page <Arrow />
+                </a>
               </div>
             </div>
           </header>

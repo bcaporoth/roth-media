@@ -946,6 +946,13 @@ export function PortalPremiere({
                     <DownIcon /> Download everything
                   </a>
                 )}
+                {/* 2026-12-12: one big button back to their own page, beside
+                    the Home word in the menu (easy to miss on a phone). */}
+                {!isAdmin && (
+                  <a href="/portal" className="cx-btn cx-btn--ghost cx-btn--lg">
+                    ← Back to my page
+                  </a>
+                )}
                 {/* Brandon only (2026-12-04): "let's just put a button in
                     here first… the button to take us to edit". Clients never
                     see it. */}
