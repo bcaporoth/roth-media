@@ -267,7 +267,7 @@ export async function POST(request) {
       return NextResponse.json({ error: "Bad sign request" }, { status: 422 });
     const urls = await Promise.all(
       files.map(async ({ size, filename, contentType }) => {
-        const safe = String(filename).replace(/[^\w.\- ]/g, "_");
+        const safe = String(filename).replace(/[^\w.\- ]/g, "_").replace(/\.{2,}/g, "."); // "Co..mp4" → "Co.mp4": ".." is refused by keyInGallery
         const key = photoKey(galleryId, size, safe);
         const url = await getSignedUrl(
           r2(),
@@ -965,7 +965,7 @@ export async function POST(request) {
     const { galleryId } = body;
     const filename = String(body.filename || "").trim();
     if (!isUuid(galleryId) || !filename || filename.includes("/")) return mpBad();
-    const safe = filename.replace(/[^\w.\- ]/g, "_");
+    const safe = filename.replace(/[^\w.\- ]/g, "_").replace(/\.{2,}/g, "."); // "Co..mp4" → "Co.mp4": ".." is refused by keyInGallery (2026-12-13, the Gathered Home Co film)
     const key = photoKey(galleryId, "orig", safe);
     if (!keyInGallery(galleryId, key)) return mpBad();
     try {
