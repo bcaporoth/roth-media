@@ -24,7 +24,16 @@ const LOOK_KEY = "rm-admin-look-2";
 // Galleries first — it's where Brandon spends his time (2026-11-07); Studio already lands there.
 export const STUDIO_TABS = [
   { key: "galleries", label: "Galleries", href: "/portal/admin" },
-  { key: "clients", label: "Clients", href: "/portal/admin/clients" },
+  {
+    key: "clients",
+    label: "Clients",
+    href: "/portal/admin/clients",
+    subs: [
+      { key: "clients", label: "Clients", href: "/portal/admin/clients" },
+      // 2026-12-13 Brandon: one spot to see every email that went out to clients, and from which address.
+      { key: "emails", label: "Emails sent", href: "/portal/admin/emails" },
+    ],
+  },
   {
     key: "shoots",
     label: "Shoots",
