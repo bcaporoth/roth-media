@@ -9,7 +9,7 @@ import { r2Configured, signedUrl, photoKey, getDims, keyExists } from "../../../
 import { guestLinkForGallery } from "../../../../lib/guest";
 import { emailHasBrand, galleryBrand } from "../../../../lib/brand-server";
 import { onlineUntilText } from "../../../../lib/gallery-access";
-import { cleanMusicLink } from "../../../../lib/music-link";
+import { musicLinkFor } from "../../../../lib/music-server";
 
 export const dynamic = "force-dynamic";
 
@@ -163,10 +163,7 @@ export default async function GalleryPage({ params, searchParams }) {
   // they save the file they are about to post.
   let musicLink = "";
   if (adminConfigured && gallery.client_id && items.some((i) => i.kind === "video")) {
-    try {
-      const { data: ins, error: insErr } = await supabaseAdmin().from("clients").select("music:inspo->>music").eq("id", gallery.client_id).maybeSingle();
-      if (!insErr) musicLink = cleanMusicLink(ins?.music);
-    } catch {}
+    musicLink = await musicLinkFor(supabaseAdmin(), gallery.client_id);
   }
 
   return (

@@ -14,6 +14,7 @@ import { taxFor, taxEmailLine } from "../../../../lib/tax-set-aside";
 import { PARTNERS } from "../../../../lib/partners";
 import { partnerAgreement, rateDates } from "../../../../lib/partner-stats";
 import { owedList, owedLine } from "../../../../lib/delivery";
+import { musicEmailLines } from "../../../../lib/music-server";
 
 export const dynamic = "force-dynamic";
 
@@ -108,7 +109,9 @@ export async function GET(request) {
       if (text) taxNews.push(text);
     }
   } catch {}
-  if (!taxNews.length && !planNews.length && !open.length && !bal.due.length && !bal.unclear.length && !reviews.length && !gbpNudge.length && !owed.length && !notes.length && !afterCount && !pfu.length) return NextResponse.json({ ok: true, open: 0, balances: 0, sent: false });
+  // Music clearing: post links clients sent, and the shared link when it is about to run out (lib/music-server.js).
+  const musicNews = await musicEmailLines(db);
+  if (!musicNews.length && !taxNews.length && !planNews.length && !open.length && !bal.due.length && !bal.unclear.length && !reviews.length && !gbpNudge.length && !owed.length && !notes.length && !afterCount && !pfu.length) return NextResponse.json({ ok: true, open: 0, balances: 0, sent: false });
 
   const line = (l) => `${l.overdue ? "OVERDUE · " : ""}${l.name}${l.summary ? ` (${l.summary})` : ""}\n→ ${l.next.text}`;
   const after = (await afterDeliveryList(db).catch(() => [])).slice(0, 12);
@@ -117,6 +120,7 @@ export async function GET(request) {
   const body = [
     ...(taxNews.length ? ["TAXES. Move this in your bank, then tap Save my 33%:", ...taxNews, "Tap it here: https://rothmediaco.com/portal/admin/money"] : []),
     ...(planNews.length ? [`MONTHLY PLANS (${planNews.length}):`, ...planNews] : []),
+    ...(musicNews.length ? ["MUSIC TO CLEAR:", ...musicNews] : []),
     ...(notes.length ? [`CLIENT NOTES WAITING ON YOU (${notes.length}):`, ...noteLines] : []),
     ...(fus.length ? [`FOLLOW-UPS YOU SET (${fus.length}):`, ...fus.map(fuLine)] : []),
     ...(after.length ? [`AFTER DELIVERY (${after.length}) — review asks, friend codes, rebooks. Each one is a text from you:`, ...after.map(afterDeliveryLine)] : []),

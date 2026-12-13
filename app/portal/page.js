@@ -21,7 +21,7 @@ import { loadPortalAgreements } from "../../lib/portal-agreements";
 import { getQuoteSettings } from "../../lib/quotes-server";
 import { referralCodeFor } from "../../lib/referrals";
 import { referralLink, referralPitch } from "../../lib/referral-rules";
-import { cleanMusicLink } from "../../lib/music-link";
+import { musicLinkFor } from "../../lib/music-server";
 import { loadPlans } from "../../lib/plan-status";
 import "../theme/walkin.css";
 
@@ -86,10 +86,7 @@ async function getClientData(asId = "") {
     } catch {}
     // Their Epidemic Sound invite link, when Brandon has put one on their
     // page: the home shows a "Clear my video" button (lib/music-link.js).
-    try {
-      const { data: ins, error: insErr } = await supabaseAdmin().from("clients").select("music:inspo->>music").eq("id", client.id).maybeSingle();
-      if (!insErr) client.musicLink = cleanMusicLink(ins?.music);
-    } catch {}
+    client.musicLink = await musicLinkFor(supabaseAdmin(), client.id, new Date(), { shared: false }); // their own link; the shared one joins below, only when they have a film
   }
 
   // A brand palette makes them a business client: they get the business
@@ -176,6 +173,16 @@ async function getClientData(asId = "") {
           : null,
     }))
   );
+
+  // A film in any of their galleries: the "Clear the music" card shows on
+  // their home even before Brandon has put an invite link on their page.
+  if (adminConfigured && all.length) {
+    try {
+      const { count } = await supabaseAdmin().from("media").select("id", { count: "exact", head: true }).eq("kind", "video").in("gallery_id", all.map((g) => g.id));
+      client.hasFilm = (count || 0) > 0;
+      if (client.hasFilm && !client.musicLink) client.musicLink = await musicLinkFor(supabaseAdmin(), null);
+    } catch {}
+  }
 
   return {
     user,
@@ -362,6 +369,7 @@ export default async function PortalPage({ searchParams }) {
         preview={preview}
         needPhone={Boolean(client.needPhone)}
         musicLink={client.musicLink || ""}
+        hasFilm={Boolean(client.hasFilm)}
         plans={plans}
         name={palette.data?.business?.name || client.name}
         hostedGalleries={hostedGalleries || []}
@@ -408,6 +416,7 @@ export default async function PortalPage({ searchParams }) {
       preview={preview}
       needPhone={Boolean(client.needPhone)}
       musicLink={client.musicLink || ""}
+        hasFilm={Boolean(client.hasFilm)}
         plans={plans}
       kick="Client Portal"
       name={`Hi, ${firstName}.`}

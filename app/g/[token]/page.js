@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { cleanMusicLink } from "../../../lib/music-link";
+import { musicLinkFor } from "../../../lib/music-server";
 import { galleryLock } from "../../../lib/gallery-lock";
 import { resolveShareToken } from "../../../lib/share-aliases";
 import GalleryBeacon from "../../../components/GalleryBeacon";
@@ -188,10 +188,7 @@ export default async function SharedGalleryPage({ params, searchParams }) {
   // most clients open the gallery this way, with no login.
   let musicLink = "";
   if (gallery.client_id && items.some((i) => i.kind === "video")) {
-    try {
-      const { data: ins, error: insErr } = await db.from("clients").select("music:inspo->>music").eq("id", gallery.client_id).maybeSingle();
-      if (!insErr) musicLink = cleanMusicLink(ins?.music);
-    } catch {}
+    musicLink = await musicLinkFor(db, gallery.client_id);
   }
 
   // Film-only galleries: the chosen cover is the FALLBACK poster for a film
@@ -221,6 +218,7 @@ export default async function SharedGalleryPage({ params, searchParams }) {
       zipUrl={zipUrl}
       lock={lock ? { amount: lock.amount, href: lock.href } : null}
       musicLink={musicLink}
+      musicAsk={gallery.client_id && !lock ? { token } : null}
       guestLink={guestLink}
       videoPoster={videoPoster}
       premiereActive={premiereActive}

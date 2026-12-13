@@ -1115,6 +1115,17 @@ body:has(.pt-gal .lightbox) .pnav-bottom, body:has(.pt-gal .lightbox) .studio-re
 .pt-music-steps li { counter-increment: ptm; display: inline-flex; align-items: center; gap: 0.4rem; }
 .pt-music-steps li::before { content: counter(ptm); flex: 0 0 auto; display: inline-grid; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: 50%; background: #f57920; color: #141210; font-size: 0.78rem; font-weight: 700; }
 .pt-music span.pt-pay-go { opacity: 0.6; }
+/* No invite link on file: paste the post's link and send it to Brandon
+   (components/MusicAsk.js). The box and button sit under the words. */
+.pt-music-ask { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin: 0; }
+.pt-music-ask input { flex: 1 1 14rem; min-width: 0; min-height: 48px; padding: 0 1rem; border-radius: 12px; border: 1px solid rgba(255,255,255,0.28); background-color: rgba(0,0,0,0.28); color: #f4f4f2; font: inherit; font-size: 1rem; }
+.pt-music-ask input::placeholder { color: rgba(244,244,242,0.55); }
+.pt-music-ask input:focus-visible { outline: 2px solid #f57920; outline-offset: 1px; }
+.pt-music-ask button.pt-pay-go { border: 0; cursor: pointer; font-family: inherit; }
+.pt-music-ask button.pt-pay-go:disabled { opacity: 0.6; cursor: default; }
+.pt-music-said { flex: 1 1 100%; margin: 0; font-size: 0.92rem; color: rgba(244,244,242,0.85); min-height: 0; }
+.pt-music-said:empty { display: none; }
+.pt-music-err { color: #ffb38a; }
 /* Inside a gallery (2026-12-10): the album can wear the light paper skin, so
    this card carries its own dark coat and its own words' colours. */
 .pt-music--gal { margin-top: 1.4rem; margin-bottom: 1.4rem; }

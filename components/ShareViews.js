@@ -105,6 +105,7 @@ export function SharedAlbum({
   zipUrl = null,
   lock = null,
   musicLink = "",
+  musicAsk = null, // no invite link on file: the card's button sends their post link to Brandon
   guestLink = null,
   videoPoster = null,
   premiereActive = false,
@@ -177,7 +178,7 @@ export function SharedAlbum({
                 <p className="gal-note-text">{note}</p>
               </section>
             )}
-            {musicLink && items.some((i) => i.kind === "video") && <MusicCard href={musicLink} where="gallery" />}
+            {(musicLink || musicAsk) && items.some((i) => i.kind === "video") && <MusicCard href={musicLink} ask={musicAsk} where="gallery" />}
             {guestLink && (
               <div className="sh-strip">
                 <div className="cx-wrap sh-guestcard">

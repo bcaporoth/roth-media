@@ -7,6 +7,7 @@
 import Link from "next/link";
 import CopyChip from "./CopyChip";
 import OwedToday from "./OwedToday";
+import MusicToday from "./MusicToday";
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const money = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
@@ -27,7 +28,7 @@ function Block({ kick, count, href, more, children }) {
 const LEADS_SHOWN = 5;
 
 export default function TodayBoard({ view }) {
-  const { dayLabel, shoots, leads, owed, balances, numbers, notes = [], after = [], months = null, money: cash = null } = view;
+  const { dayLabel, shoots, leads, owed, balances, numbers, notes = [], after = [], months = null, money: cash = null, music = null } = view;
   const s = shoots.next;
   const usd = (c) => (c / 100).toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
   const STEP_WORD = { review: "ask for a review", referral: "send the $100 friend code", rebook: "say “book next year”" };
@@ -145,6 +146,9 @@ export default function TodayBoard({ view }) {
 
       {/* 3 — owed (a client piece: each row has a "Mark done" button) */}
       <OwedToday owed={owed} />
+
+      {/* 3b — music: post links clients sent, clearing links running out (hidden when empty) */}
+      <MusicToday music={music} />
 
       {/* 4 — balances */}
       <Block kick="Balances due" count={balances.ok ? balances.due.length : 0} href="/portal/admin/pay" more="Payments">

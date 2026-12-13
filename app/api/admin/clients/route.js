@@ -135,7 +135,11 @@ export async function POST(request) {
         if (typed && !music) return bad("That is not an Epidemic Sound invite link. In Epidemic: Settings, Safelist, Invites, Copy link.");
       }
       const base = patch.inspo || { links: Array.isArray(on.links) ? on.links : [], notes: String(on.notes || "") };
-      patch.inspo = music ? { ...base, music } : base;
+      // music_at: when this link was saved. Epidemic invites last 30 days, so
+      // Today can warn before it runs out (lib/music-server.js). A new link
+      // gets a new date; a notes save keeps the old one.
+      const musicAt = music && music === cleanMusicLink(on.music) && on.music_at ? on.music_at : new Date().toISOString();
+      patch.inspo = music ? { ...base, music, music_at: musicAt } : base;
     }
     if (body.email !== undefined) {
       const email = cleanEmail(body.email);
