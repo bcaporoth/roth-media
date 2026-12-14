@@ -1115,6 +1115,8 @@ body:has(.pt-gal .lightbox) .pnav-bottom, body:has(.pt-gal .lightbox) .studio-re
 .pt-music-steps li { counter-increment: ptm; display: inline-flex; align-items: center; gap: 0.4rem; }
 .pt-music-steps li::before { content: counter(ptm); flex: 0 0 auto; display: inline-grid; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: 50%; background: #f57920; color: #141210; font-size: 0.78rem; font-weight: 700; }
 .pt-music span.pt-pay-go { opacity: 0.6; }
+/* "View your website" (components/WebsiteCard.js): the address can be long, so it wraps. */
+.pt-site-url { overflow-wrap: anywhere; }
 /* No invite link on file: paste the post's link and send it to Brandon
    (components/MusicAsk.js). The box and button sit under the words. */
 .pt-music-ask { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin: 0; }

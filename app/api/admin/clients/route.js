@@ -11,6 +11,7 @@ import { sendSetupCode } from "../../../../lib/setup-code";
 import { portalLink, inviteWords, INVITE_DAYS } from "../../../../lib/portal-invite";
 import { cleanAddressBook, addressKey, clientAddresses } from "../../../../lib/client-addresses";
 import { cleanMusicLink } from "../../../../lib/music-link";
+import { cleanWebsiteLink } from "../../../../lib/website-link";
 
 export const dynamic = "force-dynamic";
 
@@ -125,7 +126,9 @@ export async function POST(request) {
     // The Epidemic Sound invite link lives beside the notes in clients.inspo
     // (lib/music-link.js). Saving the notes must never drop it, and saving
     // the link must never drop the notes: read what is on file first.
-    if (body.inspo !== undefined || body.music !== undefined) {
+    // Their website (lib/website-link.js) rides in clients.inspo too, kept
+    // the same way: a notes or music save never drops it.
+    if (body.inspo !== undefined || body.music !== undefined || body.website !== undefined) {
       const { data: cur } = await db.from("clients").select("inspo").eq("id", id).maybeSingle();
       const on = cur?.inspo && typeof cur.inspo === "object" ? cur.inspo : {};
       let music = cleanMusicLink(on.music);
@@ -140,6 +143,13 @@ export async function POST(request) {
       // gets a new date; a notes save keeps the old one.
       const musicAt = music && music === cleanMusicLink(on.music) && on.music_at ? on.music_at : new Date().toISOString();
       patch.inspo = music ? { ...base, music, music_at: musicAt } : base;
+      let website = cleanWebsiteLink(on.website);
+      if (body.website !== undefined) {
+        const typed = String(body.website || "").trim();
+        website = cleanWebsiteLink(typed);
+        if (typed && !website) return bad("That doesn't look like a website address. Copy it from the address bar of their site and paste it here.");
+      }
+      if (website) patch.inspo = { ...patch.inspo, website, website_at: website === cleanWebsiteLink(on.website) && on.website_at ? on.website_at : new Date().toISOString() };
     }
     if (body.email !== undefined) {
       const email = cleanEmail(body.email);
