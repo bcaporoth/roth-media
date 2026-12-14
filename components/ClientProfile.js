@@ -484,7 +484,7 @@ export default function ClientProfile({ initial, emailReady }) {
                 <button type="button" className="abtn" onClick={pasteWebsite}>Paste link</button>
                 <button type="submit" className="achip">Save</button>
               </form>
-              <p className="gcard-meta" role="status">{c.inspo?.website ? <>{`${c.name.split(" ")[0] || "They"} can see the "View your website" button. `}<a href={c.inspo.website} target="_blank" rel="noopener noreferrer">Open {websiteLabel(c.inspo.website)} ↗</a></> : "Copy the site's address from The Local Spot, then tap Paste link. Clear the box and Save to take it off."}</p>
+              <p className="gcard-meta" role="status">{c.inspo?.website ? <>{`${c.name.split(" ")[0] || "They"} can see the "View your website" button. `}<a className="cprof-sitelink" href={c.inspo.website} target="_blank" rel="noopener noreferrer">Open {websiteLabel(c.inspo.website)} ↗</a></> : "Copy the site's address from The Local Spot, then tap Paste link. Clear the box and Save to take it off."}</p>
             </div>
             {/* Their Epidemic Sound invite link, right where the videos are
                 handed over (also in Settings). Paste link saves in one tap. */}
@@ -626,7 +626,7 @@ export default function ClientProfile({ initial, emailReady }) {
             <input name="website" type="text" inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false} defaultValue={c.inspo?.website || ""} placeholder="Paste their site's address" aria-label="Their website address" />
             <button type="submit" className="abtn">Save</button>
           </form>
-          <p className="gcard-meta" role="status">{c.inspo?.website ? <>On: the button is showing on their page. <a href={c.inspo.website} target="_blank" rel="noopener noreferrer">Open it ↗</a></> : "Off: no website button on their page yet."}</p>
+          <p className="gcard-meta" role="status">{c.inspo?.website ? <>On: the button is showing on their page. <a className="cprof-sitelink" href={c.inspo.website} target="_blank" rel="noopener noreferrer">Open it ↗</a></> : "Off: no website button on their page yet."}</p>
         </div>
 
         {/* 2026-12-08, Brandon: "put this link as a button somewhere on our
