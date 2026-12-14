@@ -58,7 +58,7 @@ export default function ClientProfile({ initial, emailReady }) {
   const [tab, setTab] = useState("shoots"); // Projects first. The Calendar tab was removed 2026-11-30 (Brandon: "Start by removing the calendar")
   useEffect(() => {
     const h = typeof window !== "undefined" ? window.location.hash.slice(1) : "";
-    if (h === "notes") setTab("notes"); else if (h === "forms" || h === "agreements" || h === "paperwork") setTab("paper"); else if (h === "galleries" || h === "music" || h === "website") setTab("gals"); else if (h === "login" || h === "settings") { setTab("settings"); setTimeout(() => document.getElementById("settings")?.scrollIntoView(), 300); } else if (h === "money" || h === "payments") setTab("money"); else if (h === "shoots" || h === "days" || h === "calendar") setTab("shoots");
+    if (h === "notes") setTab("notes"); else if (h === "forms" || h === "agreements" || h === "paperwork") setTab("paper"); else if (h === "galleries" || h === "music") setTab("gals"); else if (h === "login" || h === "settings") { setTab("settings"); setTimeout(() => document.getElementById("settings")?.scrollIntoView(), 300); } else if (h === "money" || h === "payments") setTab("money"); else if (h === "shoots" || h === "days" || h === "calendar") setTab("shoots");
   }, []);
   const [paste, setPaste] = useState({ text: "", date: "" });
   const c = d.client;
@@ -294,6 +294,19 @@ export default function ClientProfile({ initial, emailReady }) {
       )}
       {flash && <p className="clients-flash">{flash}</p>}
       {error && <p className="cform-error">{error}</p>}
+      {/* Their website, built in The Local Spot (also in Settings). Above the
+          tabs so it shows whichever tab is open (2026-12-14, Brandon couldn't
+          find it in the Galleries tab). With an address here their portal
+          home shows "View your website". */}
+      <div className="cprof-musicq cprof-website" id="website">
+        <strong>Their website <em className={"cprof-musicq-state" + (c.inspo?.website ? " is-on" : "")}>{c.inspo?.website ? "On" : "Off"}</em></strong>
+        <form className="cprof-quickform" key={c.inspo?.website || "none"} onSubmit={saveWebsite}>
+          <input name="website" type="text" inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false} defaultValue={c.inspo?.website || ""} placeholder="Paste their site's address" aria-label="Their website address" />
+          <button type="button" className="abtn" onClick={pasteWebsite}>Paste link</button>
+          <button type="submit" className="achip">Save</button>
+        </form>
+        <p className="gcard-meta" role="status">{c.inspo?.website ? <>{`${c.name.split(" ")[0] || "They"} can see the "View your website" button. `}<a className="cprof-sitelink" href={c.inspo.website} target="_blank" rel="noopener noreferrer">Open {websiteLabel(c.inspo.website)} ↗</a></> : "Copy the site's address from The Local Spot, then tap Paste link. Clear the box and Save to take it off."}</p>
+      </div>
 
       {/* The progress bar was removed 2026-11-30 (Brandon: "this is also
           redundant and takes up space"). The stage tag by their name says it. */}
@@ -474,17 +487,6 @@ export default function ClientProfile({ initial, emailReady }) {
           <section className="cprof-card cprof-deliv cprof-gtab" id="galleries">
             <div className="cprof-cardhead"><h2>Galleries{d.galleries.length > 0 && <em className="cprof-count">{d.galleries.length}</em>}</h2>
               <a className="achip achip-primary" href={`/portal/admin?client=${c.id}`}>+ New gallery</a>
-            </div>
-            {/* Their website, built in The Local Spot (also in Settings).
-                With an address here their portal home shows "View your website". */}
-            <div className="cprof-musicq" id="website">
-              <strong>Their website <em className={"cprof-musicq-state" + (c.inspo?.website ? " is-on" : "")}>{c.inspo?.website ? "On" : "Off"}</em></strong>
-              <form className="cprof-quickform" key={c.inspo?.website || "none"} onSubmit={saveWebsite}>
-                <input name="website" type="text" inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false} defaultValue={c.inspo?.website || ""} placeholder="Paste their site's address" aria-label="Their website address" />
-                <button type="button" className="abtn" onClick={pasteWebsite}>Paste link</button>
-                <button type="submit" className="achip">Save</button>
-              </form>
-              <p className="gcard-meta" role="status">{c.inspo?.website ? <>{`${c.name.split(" ")[0] || "They"} can see the "View your website" button. `}<a className="cprof-sitelink" href={c.inspo.website} target="_blank" rel="noopener noreferrer">Open {websiteLabel(c.inspo.website)} ↗</a></> : "Copy the site's address from The Local Spot, then tap Paste link. Clear the box and Save to take it off."}</p>
             </div>
             {/* Their Epidemic Sound invite link, right where the videos are
                 handed over (also in Settings). Paste link saves in one tap. */}
