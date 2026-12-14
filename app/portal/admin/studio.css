@@ -1231,6 +1231,8 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .cprof-musicq .gcard-meta { margin: 0; }
 .cprof-musicq-state { font-style: normal; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; margin-left: 0.4rem; padding: 0.1rem 0.45rem; border-radius: 999px; border: 1px solid currentColor; opacity: 0.6; }
 .cprof-musicq-state.is-on { opacity: 1; color: #f57920; }
+/* "Open joesbakery…" under Their website (2026-12-14): readable on dark and light. */
+.cprof-sitelink { color: #f57920; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
 /* Projects under its tile: no card, just the button and the list. */
 .cprof-shoots.cprof-bare { display: grid; gap: 0.9rem; padding: 0; max-width: 860px; }
 .cprof-barehead { display: flex; flex-wrap: wrap; gap: 0.6rem; }

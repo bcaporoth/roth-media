@@ -24,6 +24,7 @@ import QuickBill from "./QuickBill";
 import LineIcon from "./LineIcon";
 import AddressInput from "./AddressInput";
 import CalendlyBook from "./CalendlyBook";
+import { cleanWebsiteLink, websiteLabel } from "../lib/website-link";
 
 async function api(path, payload) {
   const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
@@ -78,7 +79,7 @@ export default function ClientProfile({ initial, emailReady }) {
   }
   async function saveClient(patch) {
     // The music link rides inside inspo (lib/music-link.js): a notes save keeps it on screen too.
-    const local = patch.inspo ? { ...patch, inspo: { ...patch.inspo, ...(c.inspo?.music ? { music: c.inspo.music } : {}) } } : patch;
+    const local = patch.inspo ? { ...patch, inspo: { ...patch.inspo, ...(c.inspo?.music ? { music: c.inspo.music } : {}), ...(c.inspo?.website ? { website: c.inspo.website } : {}) } } : patch;
     try { await api("/api/admin/clients", { action: "update", id: c.id, ...patch }); setD({ ...d, client: { ...c, ...local } }); say("Saved"); } catch (err) { fail(err); }
   }
   // Their Epidemic Sound invite link → the "Clear my video" button on their portal home.
@@ -102,6 +103,29 @@ export default function ClientProfile({ initial, emailReady }) {
       setD({ ...d, client: { ...c, inspo: v ? { ...rest, music: v } : rest } });
       setError("");
       say(v ? "Saved. The button is on their page now." : "Removed. The button is off their page.");
+    } catch (err) { fail(err); }
+  }
+  // Their website (lib/website-link.js) → the "View your website" button on
+  // their portal home. Same as the music link: paste, or type and Save.
+  async function saveWebsite(e) {
+    e.preventDefault();
+    return saveWebsiteLink(String(new FormData(e.currentTarget).get("website") || "").trim());
+  }
+  async function pasteWebsite() {
+    let v = "";
+    try { v = String(await navigator.clipboard.readText() || "").trim(); } catch { return fail(new Error("Could not read what you copied. Paste it into the box and press Save.")); }
+    if (!v) return fail(new Error("Nothing copied yet. Open their site in The Local Spot and copy the address."));
+    return saveWebsiteLink(v);
+  }
+  async function saveWebsiteLink(v) {
+    try {
+      const shown = v ? cleanWebsiteLink(v) : "";
+      if (v && !shown) throw new Error("That doesn't look like a website address. Copy it from the address bar of their site and paste it here.");
+      await api("/api/admin/clients", { action: "update", id: c.id, website: shown });
+      const { website: _old, ...rest } = c.inspo && typeof c.inspo === "object" ? c.inspo : {};
+      setD({ ...d, client: { ...c, inspo: shown ? { ...rest, website: shown } : rest } });
+      setError("");
+      say(shown ? "Saved. The View your website button is on their page now." : "Removed. The website button is off their page.");
     } catch (err) { fail(err); }
   }
   // The Save button: everything that differs from what is on file, in one call.
@@ -270,6 +294,19 @@ export default function ClientProfile({ initial, emailReady }) {
       )}
       {flash && <p className="clients-flash">{flash}</p>}
       {error && <p className="cform-error">{error}</p>}
+      {/* Their website, built in The Local Spot (also in Settings). Above the
+          tabs so it shows whichever tab is open (2026-12-14, Brandon couldn't
+          find it in the Galleries tab). With an address here their portal
+          home shows "View your website". */}
+      <div className="cprof-musicq cprof-website" id="website">
+        <strong>Their website <em className={"cprof-musicq-state" + (c.inspo?.website ? " is-on" : "")}>{c.inspo?.website ? "On" : "Off"}</em></strong>
+        <form className="cprof-quickform" key={c.inspo?.website || "none"} onSubmit={saveWebsite}>
+          <input name="website" type="text" inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false} defaultValue={c.inspo?.website || ""} placeholder="Paste their site's address" aria-label="Their website address" />
+          <button type="button" className="abtn" onClick={pasteWebsite}>Paste link</button>
+          <button type="submit" className="achip">Save</button>
+        </form>
+        <p className="gcard-meta" role="status">{c.inspo?.website ? <>{`${c.name.split(" ")[0] || "They"} can see the "View your website" button. `}<a className="cprof-sitelink" href={c.inspo.website} target="_blank" rel="noopener noreferrer">Open {websiteLabel(c.inspo.website)} ↗</a></> : "Copy the site's address from The Local Spot, then tap Paste link. Clear the box and Save to take it off."}</p>
+      </div>
 
       {/* The progress bar was removed 2026-11-30 (Brandon: "this is also
           redundant and takes up space"). The stage tag by their name says it. */}
@@ -580,6 +617,18 @@ export default function ClientProfile({ initial, emailReady }) {
             <label className="client-notes">Short description<textarea name="notes" rows={2} defaultValue={c.notes} placeholder="Who they are in a line — the bakery on Elmira St, gluten-free, owner Kaci…" /></label>
             <div className="gcard-actions"><button type="submit" className="abtn">Save details</button>{flash && <span className="cprof-setflash" role="status">{flash}</span>}{error && <span className="cform-error" role="alert">{error}</span>}</div>
           </form>
+        </div>
+
+        {/* 2026-12-14: their website from The Local Spot. With an address
+            here, their portal home shows a "View your website" button. */}
+        <div className="cprof-set">
+          <h3>Their website</h3>
+          <p className="gcard-meta">The site you built for them in The Local Spot. Paste its address and {c.name.split(" ")[0] || "they"} get a &ldquo;View your website&rdquo; button on their page. Clear the box and Save to take it off.</p>
+          <form className="cprof-quickform" key={c.inspo?.website || "none"} onSubmit={saveWebsite}>
+            <input name="website" type="text" inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false} defaultValue={c.inspo?.website || ""} placeholder="Paste their site's address" aria-label="Their website address" />
+            <button type="submit" className="abtn">Save</button>
+          </form>
+          <p className="gcard-meta" role="status">{c.inspo?.website ? <>On: the button is showing on their page. <a className="cprof-sitelink" href={c.inspo.website} target="_blank" rel="noopener noreferrer">Open it ↗</a></> : "Off: no website button on their page yet."}</p>
         </div>
 
         {/* 2026-12-08, Brandon: "put this link as a button somewhere on our

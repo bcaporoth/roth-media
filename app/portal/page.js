@@ -22,6 +22,7 @@ import { getQuoteSettings } from "../../lib/quotes-server";
 import { referralCodeFor } from "../../lib/referrals";
 import { referralLink, referralPitch } from "../../lib/referral-rules";
 import { musicLinkFor } from "../../lib/music-server";
+import { cleanWebsiteLink } from "../../lib/website-link";
 import { loadPlans } from "../../lib/plan-status";
 import "../theme/walkin.css";
 
@@ -83,6 +84,12 @@ async function getClientData(asId = "") {
     try {
       const { data: ph, error: phErr } = await supabaseAdmin().from("clients").select("phone").eq("id", client.id).maybeSingle();
       if (!phErr) client.needPhone = !String(ph?.phone || "").trim();
+    } catch {}
+    // Their website, when Brandon has put one on their page: the home shows
+    // a "View your website" button (lib/website-link.js).
+    try {
+      const { data: ws, error: wsErr } = await supabaseAdmin().from("clients").select("website:inspo->>website").eq("id", client.id).maybeSingle();
+      if (!wsErr) client.website = cleanWebsiteLink(ws?.website);
     } catch {}
     // Their Epidemic Sound invite link, when Brandon has put one on their
     // page: the home shows a "Clear my video" button (lib/music-link.js).
@@ -369,6 +376,7 @@ export default async function PortalPage({ searchParams }) {
         preview={preview}
         needPhone={Boolean(client.needPhone)}
         musicLink={client.musicLink || ""}
+        website={client.website || ""}
         hasFilm={Boolean(client.hasFilm)}
         plans={plans}
         name={palette.data?.business?.name || client.name}
@@ -416,6 +424,7 @@ export default async function PortalPage({ searchParams }) {
       preview={preview}
       needPhone={Boolean(client.needPhone)}
       musicLink={client.musicLink || ""}
+        website={client.website || ""}
         hasFilm={Boolean(client.hasFilm)}
         plans={plans}
       kick="Client Portal"
