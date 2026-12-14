@@ -55,13 +55,8 @@ export default function PortalNav({ email, isAdmin = false, isStaff = false, act
     // isn't needed right now). /portal/brand still works by link.
     biz && { key: "days", href: home("tab=shoots"), full: "Projects", short: "Projects", icon: "days", title: "Your projects and the scripts we film from" },
     !isAdmin && !isStaff && !biz && { key: "brief", href: "/portal/brief", full: "Your brief", short: "Brief", icon: "brief", title: "Your shoot brief — the questions I plan the day from" },
-    // 2026-11-30: for a business client the Shop link opens the tappable
-    // Services & prices list (Brandon: "push that in place of the current
-    // one"). The old Shop held the old packages (Full Day $1,100…), which no
-    // longer match his price list. Wedding and portrait clients keep their Shop.
-    !isAdmin && !isStaff && (biz
-      ? { key: "shop", href: home("tab=menu"), full: "Shop", short: "Shop", icon: "shop", title: "Everything I offer, with prices. Tap to build your list" }
-      : { key: "shop", href: "/portal/shop", full: "Shop", short: "Shop", icon: "shop", title: "Packages and extras you can book — your cart, pay, or ask" }),
+    // Shop left the client menu 2026-12-14 (Brandon: "take it off the
+    // shop" for every client). /portal/shop and ?tab=menu still work by link.
     // "Your calendar" left the client menu 2026-11-30 (Brandon doesn't want a
     // calendar for clients); booking a call took its place.
     !isAdmin && !isStaff && { key: "call", href: "/portal/call", full: "Book a call", short: "Call", icon: "call", title: "Pick a time for a call with Brandon" },
