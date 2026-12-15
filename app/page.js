@@ -20,6 +20,7 @@
 import Link from "next/link";
 import "./home.css";
 import BrandLogo from "../components/BrandLogo";
+import { BrandHomeLink, PortalLoginLink } from "../components/SignedInLinks";
 import CinemaMotion from "../components/home/CinemaMotion";
 import Player from "../components/home/Player";
 import HeroLoop from "../components/home/HeroLoop";
@@ -97,14 +98,14 @@ export default function CinemaHome() {
 
       {/* ── One nav, always on a dark plate, the button always there ── */}
       <header className="cin-nav">
-        <Link href="/" className="cin-brand" aria-label="Roth Media — home">
+        <BrandHomeLink className="cin-brand">
           <BrandLogo />
-        </Link>
+        </BrandHomeLink>
         <nav className="cin-nav-links" aria-label="Main navigation">
           <a href="#business">Business</a>
           <a href="#personal">Personal</a>
           <a href={PHONE_HREF} className="cin-nav-phone">{PHONE}</a>
-          <Link href="/portal" className="cin-nav-login">Client login</Link>
+          <PortalLoginLink className="cin-nav-login" />
         </nav>
         <Link href={BIZ_QUOTE} className="cin-btn cin-btn--light cin-nav-quote">Get started</Link>
         <details className="cin-menu">
@@ -116,7 +117,7 @@ export default function CinemaHome() {
             <a href="#personal">Personal <em>weddings &amp; portraits</em></a>
             <a href={SMS_HREF}>Text Brandon <em>{PHONE}</em></a>
             <a href={PHONE_HREF}>Call <em>{PHONE}</em></a>
-            <Link href="/portal" className="cin-menu-login">Client login</Link>
+            <PortalLoginLink className="cin-menu-login" />
           </nav>
         </details>
         <span className="cin-scrub" aria-hidden="true"><span className="cin-scrub-fill" /></span>

@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import BrandLogo from "./BrandLogo";
 import { PHONE } from "../lib/site";
+import { BrandHomeLink, PortalLoginLink } from "./SignedInLinks";
 
 // The Cinema site header — the same plate the homepage wears, for every other page.
 //
@@ -53,14 +54,14 @@ export default function SiteNav({ active = "", overHero = false, cta = { href: "
 
   return (
     <header ref={ref} className={"cx-nav" + (overHero ? " cx-nav--over" : "")}>
-      <Link href="/" className="cx-brand" aria-label="Roth Media — home">
+      <BrandHomeLink className="cx-brand">
         <BrandLogo />
-      </Link>
+      </BrandHomeLink>
       <nav className="cx-nav-links" aria-label="Main navigation">
         <Link href="/#business" aria-current={cur("business")}>Business</Link>
         <Link href="/#personal" aria-current={personal}>Personal</Link>
         <a href={PHONE_HREF} className="cx-nav-phone">{PHONE}</a>
-        <Link href="/portal" className="cx-nav-login" aria-current={cur("portal")}>Client login</Link>
+        <PortalLoginLink className="cx-nav-login" ariaCurrent={cur("portal")} />
       </nav>
       {cta && <Link href={cta.href} className="cx-btn cx-btn--light cx-btn--sm cx-nav-quote">{cta.label}</Link>}
       <details className="cx-menu">
@@ -72,7 +73,7 @@ export default function SiteNav({ active = "", overHero = false, cta = { href: "
           <Link href="/#personal" aria-current={personal}>Personal <em>weddings &amp; portraits</em></Link>
           <a href={SMS_HREF}>Text Brandon <em>{PHONE}</em></a>
           <a href={PHONE_HREF}>Call <em>{PHONE}</em></a>
-          <Link href="/portal" className="cx-menu-login" aria-current={cur("portal")}>Client login</Link>
+          <PortalLoginLink className="cx-menu-login" ariaCurrent={cur("portal")} />
         </nav>
       </details>
     </header>
