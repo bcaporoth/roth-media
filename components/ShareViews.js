@@ -4,6 +4,7 @@ import SiteNav from "./SiteNav";
 import SiteFooter from "./SiteFooter";
 import Reveal from "./Reveal";
 import BrandLogo from "./BrandLogo";
+import { BrandHomeLink } from "./SignedInLinks";
 import GalleryDays from "./GalleryDays";
 import MusicCard from "./MusicCard";
 import PremiereGate from "./PremiereGate";
@@ -250,9 +251,9 @@ export function SharedAlbum({
 function GuestBar({ label }) {
   return (
     <header className="sh-bar">
-      <Link href="/" className="cx-brand sh-bar-brand" aria-label="Roth Media — home">
+      <BrandHomeLink className="cx-brand sh-bar-brand">
         <BrandLogo />
-      </Link>
+      </BrandHomeLink>
       <span className="sh-bar-label">{label}</span>
     </header>
   );
