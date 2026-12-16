@@ -8,6 +8,7 @@ import Link from "next/link";
 import CopyChip from "./CopyChip";
 import OwedToday from "./OwedToday";
 import MusicToday from "./MusicToday";
+import TodayLeads from "./TodayLeads";
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const money = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
@@ -25,8 +26,6 @@ function Block({ kick, count, href, more, children }) {
   );
 }
 
-const LEADS_SHOWN = 5;
-
 export default function TodayBoard({ view }) {
   const { dayLabel, shoots, leads, owed, balances, numbers, notes = [], after = [], months = null, money: cash = null, music = null } = view;
   const s = shoots.next;
@@ -42,7 +41,7 @@ export default function TodayBoard({ view }) {
 
       {/* 0 — people waiting on a word from you */}
       {(notes.length > 0 || after.length > 0) && (
-        <Block kick="Waiting on you" count={notes.length + after.length} href="/portal/admin/inbox" more="Inbox">
+        <Block kick="Waiting on you" count={notes.length + after.length}>
           <ul className="tlist">
             {notes.map((n) => (
               <li key={"n" + n.id} className="trow trow-static">
@@ -116,30 +115,12 @@ export default function TodayBoard({ view }) {
         )}
       </Block>
 
-      {/* 2 — leads */}
-      <Block kick="Waiting on you" count={leads.ok ? leads.rows.length : 0} href="/portal/admin/inbox" more="Inbox">
+      {/* 2 — leads (the old Inbox tab lives here since 2026-12-16) */}
+      <Block kick="Leads" count={leads.ok ? leads.rows.filter((l) => l.waiting).length : 0}>
         {!leads.ok ? (
-          <p className="today-hint">The inbox isn&apos;t set up yet — run <code>supabase/studio.sql</code> once in the Supabase SQL editor.</p>
-        ) : leads.rows.length === 0 ? (
-          <p className="today-empty">You&apos;re caught up. Nobody is waiting on a reply.</p>
+          <p className="today-hint">Leads aren&apos;t set up yet — run <code>supabase/studio.sql</code> once in the Supabase SQL editor.</p>
         ) : (
-          <ul className="tlist">
-            {leads.rows.slice(0, LEADS_SHOWN).map((l) => (
-              <li key={l.id}>
-                <Link className="trow" href={`/portal/admin/inbox?open=${l.id}`}>
-                  <span className="trow-top">
-                    <strong>{l.name}</strong>
-                    <span className={"dchip" + (l.late ? " is-over" : "")}>{l.flag}</span>
-                  </span>
-                  {l.summary && <span className="trow-sub">{l.summary}</span>}
-                  {l.next && <span className={`trow-next ix-tone-${l.tone}`}>{l.next}</span>}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-        {leads.ok && leads.rows.length > LEADS_SHOWN && (
-          <p className="today-note"><Link href="/portal/admin/inbox">{leads.rows.length - LEADS_SHOWN} more in the Inbox →</Link></p>
+          <TodayLeads rows={leads.rows} />
         )}
         {leads.ok && !leads.followUps && <p className="today-hint">Follow-up reminders show here once you run <code>supabase/studio-2.sql</code> once.</p>}
       </Block>

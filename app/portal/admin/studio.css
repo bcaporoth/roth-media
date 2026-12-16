@@ -73,6 +73,10 @@ a.trow:hover strong { color: var(--clay); }
 .trow-top { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; min-width: 0; }
 .trow-top strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .trow-top .dchip { flex: none; }
+/* Today → Leads: a lead row is a button that opens its actions underneath (2026-12-16). */
+button.trow.tlead { width: 100%; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; }
+button.trow.tlead:hover strong { color: var(--clay); }
+.tlead-open { display: grid; gap: 0.5rem; padding: 0 0 0.8rem; }
 .trow-sub { font-size: 0.82rem; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .trow-next { font-size: 0.86rem; font-weight: 600; }
 /* Today → Owed to clients: the row on the left, "Mark done" on the right (2026-12-04). */
