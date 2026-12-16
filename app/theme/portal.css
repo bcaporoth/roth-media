@@ -1256,3 +1256,12 @@ body:has(.pt-home) .pt-home .cx-btn--light:hover { background: #f57920; color: #
 .pt-plan-quiet { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 0.9rem; color: inherit; font-size: 0.92rem; text-decoration: underline; text-underline-offset: 3px; opacity: 0.8; }
 .pt-plan-quiet:hover { opacity: 1; }
 .pt-plan span.pt-pay-go, .pt-plan span.pt-plan-quiet { opacity: 0.55; }
+/* "Where do you post?" (components/ProfilesAsk.js, 2026-12-16): the pages a
+   client added for Brandon's Epidemic safe list, Waiting or Cleared. */
+.pt-profiles-list { flex: 1 1 100%; list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.pt-profiles-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem; padding: 0.5rem 0.75rem; border: 1px solid rgba(255,255,255,0.18); border-radius: 12px; }
+.pt-profiles-plat { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 0.1rem 0.5rem; border-radius: 999px; border: 1px solid currentColor; }
+.pt-profiles-url { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; opacity: 0.85; }
+.pt-profiles-state { font-size: 0.85rem; opacity: 0.7; }
+.pt-profiles-row.is-on .pt-profiles-state { color: #f57920; opacity: 1; font-weight: 700; }
+.pt-profiles-x { min-width: 44px; min-height: 44px; border: 0; background: none; color: inherit; font-size: 1.3rem; cursor: pointer; opacity: 0.6; }

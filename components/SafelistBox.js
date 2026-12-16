@@ -5,9 +5,9 @@
 // Epidemic's Safelist page, tick "On Epidemic" once it's added there.
 import { useState } from "react";
 import CopyChip from "./CopyChip";
-import { cleanProfileLink, cleanSafelist, profileLabel, SAFELIST_MAX } from "../lib/safelist";
+import SafelistGo, { SafelistCheck } from "./SafelistGo";
+import { cleanProfileLink, cleanSafelist, profileLabel, SAFELIST_MAX, SAFELIST_URL } from "../lib/safelist";
 
-const SAFELIST_URL = "https://www.epidemicsound.com/account/safelist";
 
 export default function SafelistBox({ client, onSaved }) {
   const [list, setList] = useState(() => cleanSafelist(client?.inspo?.safelist));
@@ -55,7 +55,7 @@ export default function SafelistBox({ client, onSaved }) {
     if (!v) return setErr("Nothing copied yet. Open their profile and copy its link.");
     return add(v);
   }
-  const toggle = (p) => save(list.map((x) => (x.url === p.url ? (x.on_at ? { url: x.url, at: x.at } : { ...x, on_at: new Date().toISOString() }) : x)), p.on_at ? "Marked not added yet." : "Marked as on Epidemic.");
+  const toggle = (p) => save(list.map((x) => (x.url === p.url ? (x.on_at ? { url: x.url, at: x.at, by: x.by } : { ...x, on_at: new Date().toISOString() }) : x)), p.on_at ? "Marked not added yet." : "Marked as on Epidemic.");
   const remove = (p) => save(list.filter((x) => x.url !== p.url), "Removed.");
   const waiting = list.filter((p) => !p.on_at).map((p) => p.url).join("\n");
   const all = list.map((p) => p.url).join("\n");
@@ -63,25 +63,24 @@ export default function SafelistBox({ client, onSaved }) {
   return (
     <div className="cprof-musicq cprof-safelist" id="safelist">
       <strong>Epidemic safe list <em className={"cprof-musicq-state" + (list.length ? " is-on" : "")}>{list.length ? `${list.length} profile${list.length === 1 ? "" : "s"}` : "Empty"}</em></strong>
-      <p className="gcard-meta">Only you see this. Paste each profile {first} posts from (YouTube, Instagram, TikTok, Facebook…), copy it, and add it on <a className="cprof-sitelink" href={SAFELIST_URL} target="_blank" rel="noopener noreferrer">Epidemic&rsquo;s Safelist page ↗</a>. Tick &ldquo;On Epidemic&rdquo; once it&rsquo;s there.</p>
+      <p className="gcard-meta">{first} can add their own pages on their portal home. Or paste one here. Then: orange button, paste on <a className="cprof-sitelink" href={SAFELIST_URL} target="_blank" rel="noopener noreferrer">Epidemic</a>, back here, ✓.</p>
       <form className="cprof-quickform" onSubmit={(e) => { e.preventDefault(); add(typed); }}>
         <input type="text" inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Paste their profile link" aria-label={`A profile link for ${first}`} />
         <button type="button" className="abtn" onClick={paste} disabled={busy}>Paste link</button>
         <button type="submit" className="achip" disabled={busy}>Add</button>
       </form>
       {list.length > 0 && (
-        <ul className="cprof-safelist-list">
+        <ul className="sl-list">
           {list.map((p) => (
-            <li key={p.url} className={"cprof-safelist-row" + (p.on_at ? " is-on" : "")}>
-              <span className="cprof-safelist-plat">{p.platform}</span>
-              <a className="cprof-sitelink cprof-safelist-url" href={p.url} target="_blank" rel="noopener noreferrer">{profileLabel(p.url)}</a>
-              <span className="cprof-safelist-acts">
-                <CopyChip text={p.url} label="Copy" />
-                <label className="cprof-safelist-tick">
-                  <input type="checkbox" checked={Boolean(p.on_at)} onChange={() => toggle(p)} disabled={busy} />
-                  On Epidemic
-                </label>
-                <button type="button" className="achip" onClick={() => remove(p)} disabled={busy} aria-label={`Remove ${profileLabel(p.url)}`}>Remove</button>
+            <li key={p.url} className={"sl-row" + (p.on_at ? " is-on" : "")}>
+              <a className="sl-who" href={p.url} target="_blank" rel="noopener noreferrer">
+                <strong>{p.platform}{p.by === "client" ? ` · added by ${first}` : ""}</strong>
+                <small>{profileLabel(p.url)}</small>
+              </a>
+              <span className="sl-acts">
+                {!p.on_at && <SafelistGo url={p.url} />}
+                <SafelistCheck on={Boolean(p.on_at)} busy={busy} onClick={() => toggle(p)} name={profileLabel(p.url)} />
+                <button type="button" className="achip" onClick={() => remove(p)} disabled={busy} aria-label={`Remove ${profileLabel(p.url)}`}>×</button>
               </span>
             </li>
           ))}

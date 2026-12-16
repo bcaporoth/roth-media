@@ -1,6 +1,7 @@
 import "../app/theme/portal.css";
 import MusicCard from "./MusicCard";
 import WebsiteCard from "./WebsiteCard";
+import ProfilesAsk from "./ProfilesAsk";
 import PlanCard from "./PlanCard";
 import Link from "next/link";
 import SaveCardButton from "./SaveCardButton";
@@ -275,6 +276,7 @@ export function PortalBusinessHome({
   website = "", // the site Brandon built them: the "View your website" card (lib/website-link.js)
   hasFilm = false, // one of their galleries has a film: the card shows even with no invite link
   plans = [], // their monthly plan, live from Stripe: the "Your plan" card (lib/plan-status.js)
+  profiles = null, // their pages on Brandon's Epidemic safe list: the "Where do you post?" card (lib/safelist.js); null hides it
 }) {
   const asQs = preview ? `&as=${preview.id}` : "";
   const hasHosted = hostedGalleries.length > 0;
@@ -330,6 +332,7 @@ export function PortalBusinessHome({
       {at === "gallery" && <PlanCard plans={plans} preview={Boolean(preview)} />}
       {at === "gallery" && <WebsiteCard href={website} preview={Boolean(preview)} />}
       {at === "gallery" && <MusicCard href={musicLink} preview={Boolean(preview)} ask={hasFilm ? {} : null} />}
+      {at === "gallery" && profiles && (hasFilm || profiles.length > 0) && <ProfilesAsk initial={profiles} preview={Boolean(preview)} />}
       <NextStrip items={next.slice(0, 2)} />
 
       <nav className="cx-wrap pt-traywrap" aria-label="Your portal">

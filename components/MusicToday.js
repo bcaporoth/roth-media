@@ -11,6 +11,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import CopyChip from "./CopyChip";
+import SafelistGo, { SafelistCheck } from "./SafelistGo";
 
 const SAFELIST = "https://www.epidemicsound.com/account/safelist";
 
@@ -120,30 +121,29 @@ export default function MusicToday({ music }) {
         </ul>
       )}
       {requests.length > 0 && <p className="today-note">Copy the link, open the Safelist, press “Safelist a video”, paste. Then Mark done.</p>}
-      {/* 2026-12-16: profiles Brandon pasted on a client's page (Epidemic safe
-          list box) and hasn't ticked as added yet. */}
+      {/* 2026-12-16: client pages for the Epidemic safe list, pasted by the
+          client on their portal or by Brandon on their page, not on Epidemic
+          yet. Brandon: "brutally easy". One orange button copies the link and
+          opens Epidemic's Safelist page; paste there; back here, tap ✓. */}
       {profiles.length > 0 && (
-        <ul className="tlist">
+        <ul className="sl-list">
           {profiles.map((p) => {
             const k = pkey(p);
             return (
-              <li key={k} className={"towed tmusic-row" + (done[k] ? " is-done" : "")}>
-                <Link className="trow" href={`/portal/admin/clients/${p.clientId}#safelist`}>
-                  <span className="trow-top"><strong>{p.name}</strong></span>
-                  <span className="trow-sub">{done[k] ? "Marked on Epidemic" : `${p.platform} profile · ${p.label}`}</span>
+              <li key={k} className={"sl-row" + (done[k] ? " is-on" : "")}>
+                <Link className="sl-who" href={`/portal/admin/clients/${p.clientId}#safelist`}>
+                  <strong>{p.name} · {p.platform}</strong>
+                  <small>{p.label}</small>
                 </Link>
-                <span className="tmusic-acts">
-                  {!done[k] && <CopyChip text={p.url} label="Copy link" />}
-                  {done[k]
-                    ? <button type="button" className="towed-btn" onClick={() => markProfile(p, true)} disabled={busy === k}>{busy === k ? "Undoing…" : "Undo"}</button>
-                    : <button type="button" className="towed-btn towed-go" onClick={() => markProfile(p, false)} disabled={busy === k} aria-label={`Mark ${p.name}'s ${p.platform} profile as on Epidemic`}>{busy === k ? "Saving…" : "Added"}</button>}
+                <span className="sl-acts">
+                  {!done[k] && <SafelistGo url={p.url} />}
+                  <SafelistCheck on={done[k]} busy={busy === k} onClick={() => markProfile(p, Boolean(done[k]))} name={`${p.name}'s ${p.platform}`} />
                 </span>
               </li>
             );
           })}
         </ul>
       )}
-      {profiles.length > 0 && <p className="today-note">Client profiles for your safe list: copy, add it on Epidemic&rsquo;s Safelist page, then tap Added.</p>}
       {msg && <p className="cform-error" role="alert">{msg}</p>}
       {expiring.map((c) => (
         <p key={c.id} className="today-note tmusic-warn">
