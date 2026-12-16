@@ -40,7 +40,7 @@ export default async function WalkinAdminPage() {
               Show this to the owner. They scan it, type their name, business and email, and tap
               &ldquo;Claim my free gallery&rdquo;. They land signed in on their portal with an empty gallery,
               a ${WALKIN_GIFT} gift card for them and a ${WALKIN_GIFT} card to pass to a friend.
-              They show up in Clients and the Inbox as a walk-in, ready for your upload.
+              They show up in Clients and under Leads on Today, ready for your upload.
             </p>
             <p className="inbox-hint"><strong>{n}</strong> walk-in{n === 1 ? "" : "s"} so far.</p>
             <div className="gcard-actions">

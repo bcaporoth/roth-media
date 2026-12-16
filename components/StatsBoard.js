@@ -156,7 +156,7 @@ function LeadIntel({ data }) {
       <section className="spanel spanel-wide lintel">
         <div className="spanel-head">
           <h3>What&apos;s going on</h3>
-          <span className="gcard-meta"><Link href="/portal/admin/inbox">Open inbox →</Link></span>
+          <span className="gcard-meta"><Link href="/portal/admin/today">Open Today →</Link></span>
         </div>
         <ul className="lsignals">
           {i.signals.map((s) => (
@@ -198,7 +198,7 @@ function LeadIntel({ data }) {
                 {data.board.map((l) => (
                   <tr key={l.id} className={l.open ? "" : "is-closed"}>
                     <th scope="row" title={fullWhen(l.at)}>{age(l.ageHours)} ago</th>
-                    <td><Link href={`/portal/admin/inbox?open=${l.id}`}>{l.name}</Link><br /><span className={`itag itag-${l.status}`}>{STATUS[l.status] || l.status}</span></td>
+                    <td><Link href={`/portal/admin/today`}>{l.name}</Link><br /><span className={`itag itag-${l.status}`}>{STATUS[l.status] || l.status}</span></td>
                     <td>{l.summary || KIND[l.kind] || l.kind}</td>
                     <td><Did d={l.did} /></td>
                     <td>{l.open ? <span className="lheat" title={`Heat ${l.heat} of 100`}><span style={{ width: `${l.heat}%` }} /><b>{l.heat}</b></span> : "—"}</td>
@@ -500,7 +500,7 @@ export default function StatsBoard({ data }) {
                 <h3>Forms that came in</h3>
                 <span className="gcard-meta">
                   {data.formKinds.length ? data.formKinds.map(([kind, n]) => `${n} ${KIND[kind] || kind}`).join(" · ") : "None in this window"}
-                  {" · "}<Link href="/portal/admin/inbox">Open inbox →</Link>
+                  {" · "}<Link href="/portal/admin/today">Open Today →</Link>
                 </span>
               </div>
               <p className="inbox-hint">Everything that landed in the inbox, leads or not — intake answers and payment rows are listed here but aren&apos;t counted as leads above.</p>
@@ -514,7 +514,7 @@ export default function StatsBoard({ data }) {
                       {data.forms.map((f) => (
                         <tr key={f.id}>
                           <th scope="row">{fullWhen(f.at)}</th>
-                          <td><Link href={`/portal/admin/inbox?open=${f.id}`}>{f.name}</Link></td>
+                          <td><Link href={`/portal/admin/today`}>{f.name}</Link></td>
                           <td>{f.summary}</td>
                           <td>{KIND[f.kind] || f.kind}</td>
                           <td>{f.from}</td>
