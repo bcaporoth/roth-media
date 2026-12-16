@@ -1405,3 +1405,18 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .sl-who small { overflow-wrap: anywhere; opacity: 0.75; }
 .sl-acts { display: inline-flex; align-items: center; gap: 0.6rem; }
 .sl-list { list-style: none; margin: 0.4rem 0; padding: 0; display: grid; gap: 0.5rem; }
+/* Today → Music, the simple version (components/MusicToday.js, 2026-12-16). */
+.mt-why { margin: 0; font-size: 0.9rem; color: var(--ink-soft); line-height: 1.45; }
+.mt-clear { margin: 0.2rem 0; font-size: 1.05rem; font-weight: 700; color: #2f9e57; }
+.mt-how { margin: 0; padding-left: 1.3rem; display: grid; gap: 0.15rem; font-size: 0.88rem; color: var(--ink-soft); }
+.mt-how a { color: var(--clay); font-weight: 600; }
+.mt-self { display: grid; gap: 0.5rem; margin-top: 0.4rem; padding: 0.8rem 0.9rem; border: 1px solid var(--line); border-radius: 14px; }
+.mt-self.is-warn { border-color: var(--clay); }
+.mt-self-top { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.mt-pill { font-size: 0.8rem; font-weight: 800; padding: 0.15rem 0.6rem; border-radius: 999px; border: 1px solid currentColor; }
+.mt-pill.is-ok { color: #2f9e57; }
+.mt-pill.is-bad { color: var(--clay); }
+.mt-self .sl-acts { flex-wrap: wrap; }
+.sl-who, .sl-who:visited { color: var(--ink); text-decoration: none; }
+.sl-who:hover strong { text-decoration: underline; }
+.sl-who small { color: var(--ink-soft); }
