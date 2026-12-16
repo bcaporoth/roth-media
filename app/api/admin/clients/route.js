@@ -128,10 +128,7 @@ export async function POST(request) {
     // the link must never drop the notes: read what is on file first.
     // Their website (lib/website-link.js) rides in clients.inspo too, kept
     // the same way: a notes or music save never drops it.
-    // What kind of client they are (clients.inspo.kind, 2026-12-16): picks
-    // the questions for their intake link, call sheets and shoots. Kept the
-    // same way: a notes, music or website save never drops it.
-    if (body.inspo !== undefined || body.music !== undefined || body.website !== undefined || body.kind !== undefined) {
+    if (body.inspo !== undefined || body.music !== undefined || body.website !== undefined) {
       const { data: cur } = await db.from("clients").select("inspo").eq("id", id).maybeSingle();
       const on = cur?.inspo && typeof cur.inspo === "object" ? cur.inspo : {};
       let music = cleanMusicLink(on.music);
@@ -153,8 +150,6 @@ export async function POST(request) {
         if (typed && !website) return bad("That doesn't look like a website address. Copy it from the address bar of their site and paste it here.");
       }
       if (website) patch.inspo = { ...patch.inspo, website, website_at: website === cleanWebsiteLink(on.website) && on.website_at ? on.website_at : new Date().toISOString() };
-      const kind = body.kind !== undefined ? knownType(body.kind) : knownType(on.kind);
-      if (kind) patch.inspo = { ...patch.inspo, kind };
     }
     if (body.email !== undefined) {
       const email = cleanEmail(body.email);
@@ -178,6 +173,16 @@ export async function POST(request) {
           if (au) await db.auth.admin.updateUserById(au.id, { email, email_confirm: true });
         }
       } catch {}
+    }
+    // What kind of client they are (clients.inspo.kind, 2026-12-16): picks the
+    // questions for their intake link, call sheets and shoots. Setting it
+    // keeps the rest of inspo; any other inspo save keeps it.
+    if (body.kind !== undefined || patch.inspo) {
+      const { data: cur } = await db.from("clients").select("inspo").eq("id", id).maybeSingle();
+      const on = cur?.inspo && typeof cur.inspo === "object" ? cur.inspo : {};
+      const kind = body.kind !== undefined ? knownType(body.kind) : knownType(on.kind);
+      const { kind: _was, ...rest } = patch.inspo || on;
+      patch.inspo = kind ? { ...rest, kind } : rest;
     }
     let { error } = await db.from("clients").update(patch).eq("id", id);
     if (error && /phone|notes/i.test(error.message)) {

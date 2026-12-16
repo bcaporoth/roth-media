@@ -80,7 +80,7 @@ export default function ClientProfile({ initial, emailReady }) {
   }
   async function saveClient(patch) {
     // The music link rides inside inspo (lib/music-link.js): a notes save keeps it on screen too.
-    const local = patch.inspo ? { ...patch, inspo: { ...patch.inspo, ...(c.inspo?.music ? { music: c.inspo.music } : {}), ...(c.inspo?.website ? { website: c.inspo.website } : {}), ...(c.inspo?.kind ? { kind: c.inspo.kind } : {}) } } : patch;
+    const local = patch.inspo ? { ...patch, inspo: { ...patch.inspo, ...(c.inspo?.music ? { music: c.inspo.music } : {}), ...(c.inspo?.website ? { website: c.inspo.website } : {}) } } : patch;
     try { await api("/api/admin/clients", { action: "update", id: c.id, ...patch }); setD({ ...d, client: { ...c, ...local } }); say("Saved"); } catch (err) { fail(err); }
   }
   // Their Epidemic Sound invite link → the "Clear my video" button on their portal home.
