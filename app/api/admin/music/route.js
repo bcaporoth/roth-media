@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "../../../../lib/supabase-admin";
 import { isAdminRequest } from "../../../../lib/admin-guard";
-import { MUSIC_REQUEST, readSharedMusic, saveSharedMusic } from "../../../../lib/music-server";
+import { MUSIC_REQUEST, readSharedMusic, saveSharedMusic, markProfile } from "../../../../lib/music-server";
 import { cleanMusicLink } from "../../../../lib/music-link";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +20,12 @@ export async function POST(request) {
     try { await saveSharedMusic(db0, link); } catch (e) { return NextResponse.json({ error: e.message }, { status: 500 }); }
     const now = await readSharedMusic(db0);
     return NextResponse.json({ ok: true, shared: { link: now.link ? "on" : "", live: now.live, days: now.days, ends: now.ends } });
+  }
+  // { clientId, profile, undo? }: a client's safe list profile is on Epidemic now (lib/safelist.js).
+  if (body.profile !== undefined) {
+    if (!body.clientId || !body.profile) return NextResponse.json({ error: "Bad request" }, { status: 422 });
+    try { await markProfile(db0, body.clientId, String(body.profile), Boolean(body.undo)); } catch (e) { return NextResponse.json({ error: e.message }, { status: 500 }); }
+    return NextResponse.json({ ok: true });
   }
   const id = body.id;
   if (!id) return NextResponse.json({ error: "Bad request" }, { status: 422 });

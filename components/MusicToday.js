@@ -24,7 +24,9 @@ export default function MusicToday({ music }) {
   const [flash, setFlash] = useState("");
   if (!music?.ok) return null;
   const { requests, noLink, expiring } = music;
-  const left = requests.filter((r) => !done[r.id]).length;
+  const profiles = music.profiles || [];
+  const pkey = (p) => `p:${p.clientId}:${p.url}`;
+  const left = requests.filter((r) => !done[r.id]).length + profiles.filter((p) => !done[pkey(p)]).length;
   const soon = shared.live && shared.days !== null && shared.days <= 7;
 
   // One Epidemic invite link for every client (lib/music-server.js).
@@ -55,6 +57,20 @@ export default function MusicToday({ music }) {
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || `That did not save (${res.status})`);
       setDone((d) => { const n = { ...d }; if (undo) delete n[r.id]; else n[r.id] = true; return n; });
+    } catch (e) { setMsg(e.message); }
+    finally { setBusy(""); }
+  }
+
+  // A client's profile from their safe list (lib/safelist.js) is on Epidemic now.
+  async function markProfile(p, undo) {
+    const k = pkey(p);
+    if (busy) return;
+    setBusy(k); setMsg("");
+    try {
+      const res = await fetch("/api/admin/music", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ clientId: p.clientId, profile: p.url, undo }) });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || `That did not save (${res.status})`);
+      setDone((d) => { const n = { ...d }; if (undo) delete n[k]; else n[k] = true; return n; });
     } catch (e) { setMsg(e.message); }
     finally { setBusy(""); }
   }
@@ -104,6 +120,30 @@ export default function MusicToday({ music }) {
         </ul>
       )}
       {requests.length > 0 && <p className="today-note">Copy the link, open the Safelist, press “Safelist a video”, paste. Then Mark done.</p>}
+      {/* 2026-12-16: profiles Brandon pasted on a client's page (Epidemic safe
+          list box) and hasn't ticked as added yet. */}
+      {profiles.length > 0 && (
+        <ul className="tlist">
+          {profiles.map((p) => {
+            const k = pkey(p);
+            return (
+              <li key={k} className={"towed tmusic-row" + (done[k] ? " is-done" : "")}>
+                <Link className="trow" href={`/portal/admin/clients/${p.clientId}#safelist`}>
+                  <span className="trow-top"><strong>{p.name}</strong></span>
+                  <span className="trow-sub">{done[k] ? "Marked on Epidemic" : `${p.platform} profile · ${p.label}`}</span>
+                </Link>
+                <span className="tmusic-acts">
+                  {!done[k] && <CopyChip text={p.url} label="Copy link" />}
+                  {done[k]
+                    ? <button type="button" className="towed-btn" onClick={() => markProfile(p, true)} disabled={busy === k}>{busy === k ? "Undoing…" : "Undo"}</button>
+                    : <button type="button" className="towed-btn towed-go" onClick={() => markProfile(p, false)} disabled={busy === k} aria-label={`Mark ${p.name}'s ${p.platform} profile as on Epidemic`}>{busy === k ? "Saving…" : "Added"}</button>}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {profiles.length > 0 && <p className="today-note">Client profiles for your safe list: copy, add it on Epidemic&rsquo;s Safelist page, then tap Added.</p>}
       {msg && <p className="cform-error" role="alert">{msg}</p>}
       {expiring.map((c) => (
         <p key={c.id} className="today-note tmusic-warn">

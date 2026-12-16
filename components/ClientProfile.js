@@ -25,6 +25,7 @@ import LineIcon from "./LineIcon";
 import AddressInput from "./AddressInput";
 import CalendlyBook from "./CalendlyBook";
 import { cleanWebsiteLink, websiteLabel } from "../lib/website-link";
+import SafelistBox from "./SafelistBox";
 
 async function api(path, payload) {
   const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
@@ -79,7 +80,7 @@ export default function ClientProfile({ initial, emailReady }) {
   }
   async function saveClient(patch) {
     // The music link rides inside inspo (lib/music-link.js): a notes save keeps it on screen too.
-    const local = patch.inspo ? { ...patch, inspo: { ...patch.inspo, ...(c.inspo?.music ? { music: c.inspo.music } : {}), ...(c.inspo?.website ? { website: c.inspo.website } : {}) } } : patch;
+    const local = patch.inspo ? { ...patch, inspo: { ...patch.inspo, ...(c.inspo?.music ? { music: c.inspo.music } : {}), ...(c.inspo?.website ? { website: c.inspo.website } : {}), ...(c.inspo?.safelist ? { safelist: c.inspo.safelist } : {}) } } : patch;
     try { await api("/api/admin/clients", { action: "update", id: c.id, ...patch }); setD({ ...d, client: { ...c, ...local } }); say("Saved"); } catch (err) { fail(err); }
   }
   // Their Epidemic Sound invite link → the "Clear my video" button on their portal home.
@@ -499,6 +500,10 @@ export default function ClientProfile({ initial, emailReady }) {
               </form>
               <p className="gcard-meta" role="status">{error ? <span className="cform-error" role="alert">{error}</span> : flash ? flash : c.inspo?.music ? `${c.name.split(" ")[0] || "They"} can see the "Clear my video" button. The link lasts 30 days.` : "In Epidemic Sound: Settings, Safelist, Invites, Copy link. Then tap Paste link."}</p>
             </div>
+            {/* 2026-12-16, Brandon: "a place inside of the Studio for myself
+                where I can put in my clients' Epidemic Sound safe list and
+                copy-paste links". Their profiles, Studio only (lib/safelist.js). */}
+            <SafelistBox client={c} onSaved={(safelist) => setD((x) => ({ ...x, client: { ...x.client, inspo: { ...(x.client.inspo && typeof x.client.inspo === "object" ? x.client.inspo : {}), safelist } } }))} />
             {d.galleries.length === 0 ? <p className="gcard-meta">None yet.</p> : (
               <ul className="cprof-list cprof-gals">{d.galleries.map((g) => (
                 <li key={g.id + (g.shared ? "-s" : "")} className="cprof-gal">
