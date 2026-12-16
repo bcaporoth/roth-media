@@ -135,7 +135,7 @@ export default async function ClientPage({ params }) {
     days: await listDays(db, client.id).catch(() => null), // null = table not created yet
     account: isNoEmail(email) ? null : accountView(await findAuthUser(db, email).catch(() => null)),
     stage: clientStage({ subs: all, shoots: shoots || [], galleries }),
-    type: clientType({ subs: all, shoots: shoots || [] }),
+    type: clientType({ subs: all, shoots: shoots || [], saved: client.inspo?.kind }),
     referral: await (async () => {
       const code = await ensureReferralCode(db, client).catch(() => null);
       const { ready, rows } = await listReferrals(db, { email });

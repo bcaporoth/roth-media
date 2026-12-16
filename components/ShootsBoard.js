@@ -400,7 +400,7 @@ function DeliveryButtons({ s, d, clock }) {
 // rows, show as rows in the same list.
 const scopeOf = (kind) => (needsScripts(kind) ? "Business" : "Personal");
 const PERSONAL_NAME = { wedding: "Wedding", engagement: "Engagement", family: "Portraits" };
-export function ClientShoots({ client, type = "wedding", brief = null, days = [], onFail, onCount = null }) {
+export function ClientShoots({ client, type = "", brief = null, days = [], onFail, onCount = null }) {
   const pulled = useMemo(() => briefToShoot(brief), [brief]);
   const sh = useShoots();
   const { data, error, flash, refresh } = sh;
@@ -503,11 +503,11 @@ export function ShootPanel({ shootId, bare = false }) {
 // family) to pick which starter flow and poses come from the playbook.
 function NewProject({ client: c, type, pulled = null, onFail }) {
   const personalKind = FLOW_ONLY_KINDS.includes(type) ? type : "family";
-  const [scope, setScope] = useState(type === "business" ? "business" : "personal");
+  const [scope, setScope] = useState(type === "business" || type === "realestate" ? "business" : "personal");
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
   const kind = scope === "business" ? "business" : personalKind;
-  const fallback = scope === "business" ? "Content Day" : PERSONAL_NAME[personalKind];
+  const fallback = scope === "business" ? (type === "realestate" ? "Listing shoot" : "Content Day") : PERSONAL_NAME[personalKind];
   const post = async (url, body) => {
     const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const j = await res.json().catch(() => ({}));
