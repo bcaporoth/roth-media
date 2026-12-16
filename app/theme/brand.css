@@ -234,3 +234,10 @@ textarea.bp-input { resize: vertical; }
 .bp-row.is-empty .bp-empty-tag { justify-self: start; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #f08a7e; }
 .bp-row.is-empty input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 .bp-row.is-empty textarea { border-color: rgba(229, 112, 95, 0.75) !important; }
+/* Logo & brand files (/portal/logo, components/BrandFiles.js, 2026-12-16). */
+.bf { max-width: 760px; gap: 1.6rem; }
+.bf-block { display: grid; gap: 0.6rem; min-width: 0; }
+.bf-row { display: flex; align-items: center; gap: 0.8rem; }
+.bf-save { min-height: 44px; padding: 0 1.3rem; border: 0; border-radius: 999px; background: var(--gold); color: #141210; font: inherit; font-weight: 700; cursor: pointer; }
+.bf-save:disabled { opacity: 0.45; cursor: default; }
+.bf-save:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
