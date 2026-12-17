@@ -82,6 +82,11 @@ export default function MusicToday({ music }) {
         <p className="mt-clear">✓ Nothing to add right now.</p>
       ) : (
         <>
+          <ol className="mt-how">
+            <li>Tap the orange button. The link is copied and Epidemic opens.</li>
+            <li>On Epidemic, paste it and save.</li>
+            <li>Come back, tap ✓.</li>
+          </ol>
           <ul className="sl-list">
             {jobs.map((j) => (
               <li key={j.key} className={"sl-row" + (done[j.key] ? " is-on" : "")}>
@@ -96,11 +101,6 @@ export default function MusicToday({ music }) {
               </li>
             ))}
           </ul>
-          <ol className="mt-how">
-            <li>Tap the orange button. The link is copied and Epidemic opens.</li>
-            <li>On Epidemic, paste it and save.</li>
-            <li>Come back, tap ✓.</li>
-          </ol>
         </>
       )}
       {msg && <p className="cform-error" role="alert">{msg}</p>}
@@ -147,5 +147,5 @@ export default function MusicToday({ music }) {
 
 function platformName(url) {
   const p = platformOf(url);
-  return p === "Other" ? "Video" : p;
+  return p === "Website" ? "Video" : p;
 }

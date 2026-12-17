@@ -1420,3 +1420,9 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .sl-who, .sl-who:visited { color: var(--ink); text-decoration: none; }
 .sl-who:hover strong { text-decoration: underline; }
 .sl-who small { color: var(--ink-soft); }
+/* Safe list box in order, top to bottom (2026-12-17). */
+.sl-step { margin: 0.5rem 0 0; display: flex; align-items: center; gap: 0.5rem; font-weight: 700; font-size: 0.95rem; }
+.sl-step b { flex: 0 0 auto; display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: #f57920; color: #141210; font-size: 0.85rem; }
+.sl-site { margin: 0; }
+.sl-x { min-width: 44px; min-height: 44px; border: 0; background: none; color: var(--ink-soft); font: inherit; font-size: 1.3rem; cursor: pointer; }
+.sl-x:hover { color: var(--ink); }

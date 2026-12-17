@@ -43,7 +43,7 @@ export default function ProfilesAsk({ initial = [], preview = false }) {
           <div className="pt-pay-main">
             <span className="pt-pay-kick">Where do you post?</span>
             <strong className="pt-pay-title">Add your pages so the music is never flagged</strong>
-            <span className="pt-pay-detail">Paste the link to each page you post on: Instagram, Facebook, TikTok, YouTube. Once is enough.</span>
+            <span className="pt-pay-detail">Paste the link to each page you post on (Instagram, Facebook, TikTok, YouTube) and your website. Once is enough.</span>
           </div>
           <form className="pt-music-ask" onSubmit={add}>
             <input
