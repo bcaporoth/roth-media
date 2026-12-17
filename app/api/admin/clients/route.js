@@ -12,6 +12,7 @@ import { portalLink, inviteWords, INVITE_DAYS } from "../../../../lib/portal-inv
 import { cleanAddressBook, addressKey, clientAddresses } from "../../../../lib/client-addresses";
 import { cleanMusicLink } from "../../../../lib/music-link";
 import { cleanWebsiteLink } from "../../../../lib/website-link";
+import { cleanSafelist } from "../../../../lib/safelist";
 
 export const dynamic = "force-dynamic";
 
@@ -128,7 +129,9 @@ export async function POST(request) {
     // the link must never drop the notes: read what is on file first.
     // Their website (lib/website-link.js) rides in clients.inspo too, kept
     // the same way: a notes or music save never drops it.
-    if (body.inspo !== undefined || body.music !== undefined || body.website !== undefined) {
+    // Their Epidemic safe list profiles (lib/safelist.js) too: { safelist: [...] }
+    // replaces the list; any other inspo save keeps it.
+    if (body.inspo !== undefined || body.music !== undefined || body.website !== undefined || body.safelist !== undefined) {
       const { data: cur } = await db.from("clients").select("inspo").eq("id", id).maybeSingle();
       const on = cur?.inspo && typeof cur.inspo === "object" ? cur.inspo : {};
       let music = cleanMusicLink(on.music);
@@ -150,6 +153,8 @@ export async function POST(request) {
         if (typed && !website) return bad("That doesn't look like a website address. Copy it from the address bar of their site and paste it here.");
       }
       if (website) patch.inspo = { ...patch.inspo, website, website_at: website === cleanWebsiteLink(on.website) && on.website_at ? on.website_at : new Date().toISOString() };
+      const safelist = cleanSafelist(body.safelist !== undefined ? body.safelist : on.safelist);
+      if (safelist.length) patch.inspo = { ...patch.inspo, safelist };
     }
     if (body.email !== undefined) {
       const email = cleanEmail(body.email);

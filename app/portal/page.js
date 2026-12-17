@@ -23,6 +23,7 @@ import { referralCodeFor } from "../../lib/referrals";
 import { referralLink, referralPitch } from "../../lib/referral-rules";
 import { musicLinkFor } from "../../lib/music-server";
 import { cleanWebsiteLink } from "../../lib/website-link";
+import { cleanSafelist } from "../../lib/safelist";
 import { loadPlans } from "../../lib/plan-status";
 import "../theme/walkin.css";
 
@@ -90,6 +91,12 @@ async function getClientData(asId = "") {
     try {
       const { data: ws, error: wsErr } = await supabaseAdmin().from("clients").select("website:inspo->>website").eq("id", client.id).maybeSingle();
       if (!wsErr) client.website = cleanWebsiteLink(ws?.website);
+    } catch {}
+    // Their pages on Brandon's Epidemic safe list: the "Where do you post?"
+    // card, where they add their own (lib/safelist.js, components/ProfilesAsk.js).
+    try {
+      const { data: sl, error: slErr } = await supabaseAdmin().from("clients").select("safelist:inspo->safelist").eq("id", client.id).maybeSingle();
+      if (!slErr) client.profiles = cleanSafelist(sl?.safelist).map(({ url, platform, on_at, by }) => ({ url, platform, on: Boolean(on_at), mine: by === "client" }));
     } catch {}
     // Their Epidemic Sound invite link, when Brandon has put one on their
     // page: the home shows a "Clear my video" button (lib/music-link.js).
@@ -377,6 +384,7 @@ export default async function PortalPage({ searchParams }) {
         needPhone={Boolean(client.needPhone)}
         musicLink={client.musicLink || ""}
         website={client.website || ""}
+        profiles={client.profiles || null}
         hasFilm={Boolean(client.hasFilm)}
         plans={plans}
         name={palette.data?.business?.name || client.name}
@@ -425,6 +433,7 @@ export default async function PortalPage({ searchParams }) {
       needPhone={Boolean(client.needPhone)}
       musicLink={client.musicLink || ""}
         website={client.website || ""}
+        profiles={client.profiles || null}
         hasFilm={Boolean(client.hasFilm)}
         plans={plans}
       kick="Client Portal"

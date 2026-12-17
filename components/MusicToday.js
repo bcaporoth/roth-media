@@ -1,18 +1,22 @@
 "use client";
 
-// Today → "Music to clear" (2026-12-13). At the top, the ONE Epidemic invite
-// link every client's "Clear my video" button opens (paste it once a month).
-// Under it, three short lists:
-//  1. post links clients sent with "Send Brandon my post link": open the post,
-//     copy the link, add it on Epidemic's Safelist page, tap Mark done;
-//  2. invite links about to run out (they last 30 days);
-//  3. clients with a film and no invite link, one line of names.
-// Built by lib/music-server.js musicBoard(). Nothing here messages a client.
+// Today → Music (2026-12-13, rewritten 2026-12-16: Brandon "I have no idea
+// what any of this means. Make it ridiculously simple").
+//
+// One line says what the box is for. Then one list of jobs, each the same:
+// who, what (their Instagram page, their Facebook post…), one orange button
+// that copies the link and opens Epidemic's Safelist page, and a big ✓.
+// Jobs come from (lib/music-server.js musicBoard()):
+//  - pages clients added on their portal or Brandon pasted on their page
+//    (lib/safelist.js);
+//  - post links clients sent with "Send Brandon my post link".
+// Under the list, the self-clear link: ONE Epidemic invite link that lets
+// every client clear their own videos with no work from Brandon (30 days or
+// 5 videos, then make a new one). Nothing here messages a client.
 import { useState } from "react";
 import Link from "next/link";
-import CopyChip from "./CopyChip";
-
-const SAFELIST = "https://www.epidemicsound.com/account/safelist";
+import SafelistGo, { SafelistCheck } from "./SafelistGo";
+import { platformOf, SAFELIST_URL } from "../lib/safelist";
 
 export default function MusicToday({ music }) {
   const [done, setDone] = useState({});
@@ -23,103 +27,125 @@ export default function MusicToday({ music }) {
   const [typed, setTyped] = useState("");
   const [flash, setFlash] = useState("");
   if (!music?.ok) return null;
-  const { requests, noLink, expiring } = music;
-  const left = requests.filter((r) => !done[r.id]).length;
-  const soon = shared.live && shared.days !== null && shared.days <= 7;
+  const { requests = [], expiring = [], profiles = [] } = music;
 
-  // One Epidemic invite link for every client (lib/music-server.js).
+  // One list of jobs, oldest first: pages, then posts.
+  const jobs = [
+    ...profiles.map((p) => ({ key: `p:${p.clientId}:${p.url}`, kind: "page", clientId: p.clientId, name: p.name, what: `${p.platform} page`, label: p.label, url: p.url, p })),
+    ...requests.map((r) => ({ key: `r:${r.id}`, kind: "post", clientId: r.clientId, name: r.name, what: `${platformName(r.url)} post`, label: r.short, url: r.url, r })),
+  ];
+  const left = jobs.filter((j) => !done[j.key]).length;
+  const soon = shared.live && shared.days !== null && shared.days <= 7;
+  const linkOk = shared.live && !soon;
+
+  async function post(payload) {
+    const res = await fetch("/api/admin/music", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error || `That did not save (${res.status})`);
+    return json;
+  }
+  async function check(j) {
+    if (busy) return;
+    const undo = Boolean(done[j.key]);
+    setBusy(j.key); setMsg("");
+    try {
+      await post(j.kind === "page" ? { clientId: j.clientId, profile: j.url, undo } : { id: j.r.id, undo });
+      setDone((d) => { const n = { ...d }; if (undo) delete n[j.key]; else n[j.key] = true; return n; });
+    } catch (e) { setMsg(e.message); }
+    finally { setBusy(""); }
+  }
   async function saveShared(v) {
     if (busy) return;
     setBusy("shared"); setMsg(""); setFlash("");
     try {
-      const res = await fetch("/api/admin/music", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ shared: v }) });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error || `That did not save (${res.status})`);
+      const json = await post({ shared: v });
       setShared(json.shared); setEdit(false); setTyped("");
-      setFlash(v ? "Saved. Every client with a film now has the Clear my video button." : "Removed.");
+      setFlash(v ? "✓ Saved. Clients can clear their own videos now." : "Removed.");
     } catch (e) { setMsg(e.message); }
     finally { setBusy(""); }
   }
   async function pasteShared() {
     let v = "";
-    try { v = String(await navigator.clipboard.readText() || "").trim(); } catch { setEdit(true); return setMsg("Could not read what you copied. Paste it into the box and press Save."); }
-    if (!v) return setMsg("Nothing copied yet. In Epidemic: Safelist, Invites, Create invite link, Copy link.");
+    try { v = String(await navigator.clipboard.readText() || "").trim(); } catch { setEdit(true); return setMsg("Couldn't read the clipboard. Paste the link in the box and tap Save."); }
+    if (!v) return setMsg("Nothing copied yet. Copy the link on Epidemic first.");
     return saveShared(v);
-  }
-
-  async function mark(r, undo) {
-    if (busy) return;
-    setBusy(r.id); setMsg("");
-    try {
-      const res = await fetch("/api/admin/music", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: r.id, undo }) });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error || `That did not save (${res.status})`);
-      setDone((d) => { const n = { ...d }; if (undo) delete n[r.id]; else n[r.id] = true; return n; });
-    } catch (e) { setMsg(e.message); }
-    finally { setBusy(""); }
   }
 
   return (
     <section className="tcard tmusic">
       <header className="tcard-head">
-        <span className="kick-sm">Music to clear{left ? ` · ${left}` : ""}</span>
-        <a className="tcard-more" href={SAFELIST} target="_blank" rel="noopener noreferrer">Epidemic Safelist →</a>
+        <span className="kick-sm">🎵 Music{left ? ` · ${left} to do` : ""}</span>
       </header>
-      <div className="tmusic-shared">
-        <p className={"today-note" + (soon || (shared.link && !shared.live) ? " tmusic-warn" : "")}>
-          {shared.live
-            ? <>One clearing link for every client: <b>on</b>{shared.ends ? `, runs out ${shared.ends}${soon ? ` (${shared.days} day${shared.days === 1 ? "" : "s"})` : ""}` : ""}.</>
-            : shared.link
-              ? <>The clearing link for every client <b>ran out {shared.ends}</b>. Paste a new one.</>
-              : <>One clearing link for every client: <b>off</b>. In Epidemic: Safelist, Invites, Create invite link, Copy link. Then tap Paste link.</>}
+      <p className="mt-why">So Facebook, Instagram and YouTube don&rsquo;t flag the music in your videos, Epidemic needs each client&rsquo;s page or post. Anything below needs you.</p>
+
+      {jobs.length === 0 ? (
+        <p className="mt-clear">✓ Nothing to add right now.</p>
+      ) : (
+        <>
+          <ol className="mt-how">
+            <li>Tap the orange button. The link is copied and Epidemic opens.</li>
+            <li>On Epidemic, paste it and save.</li>
+            <li>Come back, tap ✓.</li>
+          </ol>
+          <ul className="sl-list">
+            {jobs.map((j) => (
+              <li key={j.key} className={"sl-row" + (done[j.key] ? " is-on" : "")}>
+                <Link className="sl-who" href={j.clientId ? `/portal/admin/clients/${j.clientId}#safelist` : j.url}>
+                  <strong>{j.name}</strong>
+                  <small title={j.label}>{done[j.key] ? "✓ Done" : j.what}</small>
+                </Link>
+                <span className="sl-acts">
+                  {!done[j.key] && <SafelistGo url={j.url} />}
+                  <SafelistCheck on={done[j.key]} busy={busy === j.key} onClick={() => check(j)} name={`${j.name}'s ${j.what}`} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {msg && <p className="cform-error" role="alert">{msg}</p>}
+
+      {/* The self-clear link: clients clear their own videos, no work for Brandon. */}
+      <div className={"mt-self" + (linkOk ? "" : " is-warn")}>
+        <p className="mt-self-top">
+          <strong>Self-clear link</strong>
+          <span className={"mt-pill" + (linkOk ? " is-ok" : " is-bad")}>
+            {shared.live ? (soon ? `⚠ Ends ${shared.ends}` : `✓ Working${shared.ends ? ` until ${shared.ends}` : ""}`) : shared.link ? "⚠ Ran out" : "✕ Off"}
+          </span>
         </p>
-        <span className="tmusic-acts">
-          <button type="button" className="towed-btn towed-go" onClick={pasteShared} disabled={busy === "shared"}>{busy === "shared" ? "Saving…" : shared.live ? "Paste a new link" : "Paste link"}</button>
+        <p className="mt-why">Lets clients clear their own videos with no work from you. It lasts 30 days or 5 videos, then make a new one.</p>
+        {(!linkOk || edit) && (
+          <ol className="mt-how">
+            <li><a href={SAFELIST_URL} target="_blank" rel="noopener noreferrer">Open Epidemic ↗</a> → Invites → Create invite link → Copy.</li>
+            <li>Come back and tap Paste.</li>
+          </ol>
+        )}
+        <span className="sl-acts">
+          <button type="button" className={linkOk ? "towed-btn" : "sl-go"} onClick={pasteShared} disabled={busy === "shared"}>{busy === "shared" ? "Saving…" : linkOk ? "Paste a new link" : "📋 Paste"}</button>
           {!edit && <button type="button" className="towed-btn" onClick={() => setEdit(true)}>Type it</button>}
         </span>
         {edit && (
           <form className="tmusic-form" onSubmit={(e) => { e.preventDefault(); saveShared(typed.trim()); }}>
-            <input type="text" inputMode="url" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="https://www.epidemicsound.com/client-clearing/…" aria-label="Epidemic Sound invite link for every client" />
+            <input type="text" inputMode="url" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="https://www.epidemicsound.com/client-clearing/…" aria-label="Epidemic invite link for every client" />
             <button type="submit" className="towed-btn towed-go" disabled={busy === "shared"}>Save</button>
           </form>
         )}
         {flash && <p className="today-note" role="status">{flash}</p>}
       </div>
-      {requests.length > 0 && (
-        <ul className="tlist">
-          {requests.map((r) => (
-            <li key={r.id} className={"towed tmusic-row" + (done[r.id] ? " is-done" : "")}>
-              <a className="trow" href={r.url} target="_blank" rel="noopener noreferrer">
-                <span className="trow-top"><strong>{r.name}</strong></span>
-                <span className="trow-sub">{done[r.id] ? "Marked done" : `Posted a video · ${r.short}`}</span>
-              </a>
-              <span className="tmusic-acts">
-                {!done[r.id] && <CopyChip text={r.url} label="Copy link" />}
-                {done[r.id]
-                  ? <button type="button" className="towed-btn" onClick={() => mark(r, true)} disabled={busy === r.id}>{busy === r.id ? "Undoing…" : "Undo"}</button>
-                  : <button type="button" className="towed-btn towed-go" onClick={() => mark(r, false)} disabled={busy === r.id} aria-label={`Mark ${r.name}'s link done`}>{busy === r.id ? "Saving…" : "Mark done"}</button>}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {requests.length > 0 && <p className="today-note">Copy the link, open the Safelist, press “Safelist a video”, paste. Then Mark done.</p>}
-      {msg && <p className="cform-error" role="alert">{msg}</p>}
+
+      {/* A client's own invite link (on their page) about to run out. */}
       {expiring.map((c) => (
         <p key={c.id} className="today-note tmusic-warn">
           <Link href={`/portal/admin/clients/${c.id}#music`}>
-            {c.days < 0 ? `${c.name}: the clearing link ran out ${c.ends}. Paste a new one →` : c.days === 0 ? `${c.name}: the clearing link runs out today. Paste a new one →` : `${c.name}: the clearing link runs out ${c.ends} (${c.days} day${c.days === 1 ? "" : "s"}). Paste a new one →`}
+            ⚠ {c.name}&rsquo;s own self-clear link {c.days < 0 ? `ran out ${c.ends}` : c.days === 0 ? "ends today" : `ends ${c.ends}`}. Fix →
           </Link>
         </p>
       ))}
-      {noLink.length > 0 && (
-        <p className="today-note tmusic-none">
-          No clearing link yet (they can still send you their post link):{" "}
-          {noLink.map((c, i) => (
-            <span key={c.id}>{i > 0 && ", "}<Link href={`/portal/admin/clients/${c.id}#music`}>{c.name}</Link></span>
-          ))}
-        </p>
-      )}
     </section>
   );
+}
+
+function platformName(url) {
+  const p = platformOf(url);
+  return p === "Website" ? "Video" : p;
 }
