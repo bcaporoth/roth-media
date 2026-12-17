@@ -61,10 +61,15 @@ export async function POST(request) {
       if (!isUuid(body.clientId)) return bad("Bad client");
       const { data: client } = await db.from("clients").select("id").eq("id", body.clientId).maybeSingle();
       if (!client) return bad("Client not found", 404);
-      const patch = cleanDayPatch({ title: body.title || "Shoot day", date: body.date, start_time: body.start_time || "09:00", end_time: body.end_time, location: body.location });
+      // A job (2026-12-17, "everything I do is a project"): a website, a
+      // listing edit, anything with no scripts and no poses. It stays off the
+      // Shoots calendar and holds its gallery, quote, bills and forms.
+      const job = body.kind === "job";
+      const patch = cleanDayPatch({ title: body.title || (job ? "Project" : "Shoot day"), date: body.date, start_time: body.start_time || (job ? "" : "09:00"), end_time: body.end_time, location: body.location });
       // Started from a shoot that's already on the calendar → tie the day to it, no second entry.
       const shootId = isUuid(body.shootId) ? body.shootId : null;
-      const { data, error } = await db.from("shoot_days").insert({ client_id: client.id, ...patch, ...(shootId ? { shoot_id: shootId } : {}) }).select("id").single();
+      const { data, error } = await db.from("shoot_days").insert({ client_id: client.id, ...patch, ...(shootId ? { shoot_id: shootId } : {}), ...(job ? { kind: "job" } : {}) }).select("id").single();
+      if (error && job && /kind/.test(error.message)) throw new Error("Run supabase/projects-everywhere.sql once in the Supabase SQL editor first.");
       if (error) throw new Error(/shoot_days/.test(error.message) ? "Run supabase/shoot-days.sql once in the Supabase SQL editor first." : error.message);
       // 2026-12-02, Brandon: the starter set (the Pinned Three + the B-roll
       // basics) "doesn't necessarily need to be inside of here". A first shoot
@@ -84,7 +89,7 @@ export async function POST(request) {
         return NextResponse.json({ ok: true, id: data.id });
       }
       // Dated from the start → it's on the Shoots calendar right away.
-      if (patch.date && !shootId) {
+      if (patch.date && !shootId && !job) {
         const { data: who } = await db.from("clients").select("name, email").eq("id", client.id).maybeSingle();
         await syncShoot(db, { id: data.id, shoot_id: null, client: who || {} }, { ...patch });
       }
@@ -171,8 +176,47 @@ export async function POST(request) {
       // A dated day lives on the Shoots calendar too (prep sheet, night-before
       // email, drive time). Made once, then kept in step with the day.
       const next = { ...day, ...allowed };
-      const shootId = me.role === "brandon" && next.date ? await syncShoot(db, day, next) : day.shoot_id || null;
+      const shootId = me.role === "brandon" && next.date && day.kind !== "job" ? await syncShoot(db, day, next) : day.shoot_id || null;
       return NextResponse.json({ ok: true, shootId });
+    }
+
+    // Show this project on the client's portal, or keep it to Brandon.
+    if (body.action === "day-show") {
+      if (me.role !== "brandon") return bad("Not authorized", 403);
+      const { error } = await db.from("shoot_days").update({ show_client: Boolean(body.show), updated_at: now() }).eq("id", day.id);
+      if (error) throw new Error(/show_client/.test(error.message) ? "Run supabase/projects-everywhere.sql once in the Supabase SQL editor first." : error.message);
+      return NextResponse.json({ ok: true, show: Boolean(body.show) });
+    }
+
+    // File one of the client's things under this project, or take it out:
+    //   type gallery (galleries.day_id), agreement (a bill, signed quote or
+    //   form: agreements.day_id), quote (one still waiting: submissions.utm.day_id).
+    // Only that client's own things.
+    if (body.action === "day-file") {
+      if (me.role !== "brandon") return bad("Not authorized", 403);
+      if (!isUuid(body.id)) return bad("Bad item");
+      const to = body.on ? day.id : null;
+      const email = String(day.client?.email || "").toLowerCase();
+      const sqlHint = (e) => new Error(/day_id/.test(e.message) ? "Run supabase/projects-everywhere.sql once in the Supabase SQL editor first." : e.message);
+      if (body.type === "gallery") {
+        const { data, error } = await db.from("galleries").update({ day_id: to }).eq("id", body.id).eq("client_id", day.client_id).select("id");
+        if (error) throw sqlHint(error);
+        if (!data?.length) return bad("Not their gallery", 404);
+      } else if (body.type === "agreement") {
+        if (!email) return bad("This client has no email");
+        const { data, error } = await db.from("agreements").update({ day_id: to }).eq("id", body.id).ilike("client_email", email).select("id");
+        if (error) throw sqlHint(error);
+        if (!data?.length) return bad("Not theirs", 404);
+      } else if (body.type === "quote") {
+        if (!email) return bad("This client has no email");
+        const { data: row } = await db.from("submissions").select("id, utm").eq("id", body.id).eq("kind", "quote_offer").ilike("email", email).maybeSingle();
+        if (!row) return bad("Not their quote", 404);
+        const utm = { ...(row.utm || {}) };
+        if (to) utm.day_id = to; else delete utm.day_id;
+        const { error } = await db.from("submissions").update({ utm }).eq("id", row.id);
+        if (error) throw new Error(error.message);
+      } else return bad("Bad item");
+      return NextResponse.json({ ok: true });
     }
 
     if (body.action === "day-delete") {
