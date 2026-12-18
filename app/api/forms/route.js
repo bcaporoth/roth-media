@@ -68,6 +68,9 @@ export async function POST(request) {
   };
   // Intakes remember what they're for (wedding/family/business) → Studio → Clients.
   if (sub.kind === "intake" && TYPE_LABEL[body.type]) sub.utm = { ...sub.utm, type: body.type };
+  // A website inquiry remembers what it was for (2026-12-16), so the client's
+  // profile asks the right questions (real estate, not wedding).
+  if (sub.kind === "quote" && TYPE_LABEL[body.category] && !sub.utm.type) sub.utm = { ...sub.utm, type: body.category };
   if (!sub.name && !sub.email && !sub.phone)
     return NextResponse.json({ error: "Add a name, email, or phone." }, { status: 422 });
 

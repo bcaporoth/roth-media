@@ -43,7 +43,7 @@ export default async function BriefPage({ searchParams }) {
     const db = supabaseAdmin();
     const [{ data: subs }, { data: c }, b] = await Promise.all([
       db.from("submissions").select("id, created_at, updated_at, kind, fields, utm, name, phone").in("kind", ["intake", "welcome"]).eq("email", email).order("created_at", { ascending: false }).limit(20),
-      db.from("clients").select("name, phone").eq("email", email).maybeSingle(),
+      db.from("clients").select("name, phone, inspo").eq("email", email).maybeSingle(),
       email === ADMIN_EMAIL ? false : emailHasBrand(db, email),
     ]);
     hasBrand = b;
@@ -72,7 +72,7 @@ export default async function BriefPage({ searchParams }) {
           : "A few quick questions about you and what you're after. About three minutes. Next, you'll fill in the details for each thing you pick."} />
         <section className="cx-section cx-section--tight">
           <div className="cx-wrap cx-wrap--narrow">
-            <WelcomeForm name={name} phone={phone} services={welcome?.services || []} initial={welcome?.answers || {}} editing={Boolean(welcome)} />
+            <WelcomeForm name={name} phone={phone} services={welcome?.services || (TYPES.some((t) => t.id === client?.inspo?.kind) ? [client.inspo.kind] : [])} initial={welcome?.answers || {}} editing={Boolean(welcome)} />
           </div>
         </section>
       </PortalFrame>
@@ -84,7 +84,10 @@ export default async function BriefPage({ searchParams }) {
   // Business clients answer their business questions on "Your brand" now.
   const picked = TYPES.map((t) => t.id).filter((id) => ((welcome?.services || []).includes(id) || byType[id]) && !(id === "business" && hasBrand));
   if (!picked.length && hasBrand && welcome) redirect("/portal/brand");
-  const services = picked.length ? picked : TYPES.map((t) => t.id).filter((id) => !(id === "business" && hasBrand));
+  // Nothing picked yet: the kind Brandon set on their profile (2026-12-16), so
+  // a real estate agent never sees wedding or portrait questions.
+  const kind = TYPES.some((t) => t.id === client?.inspo?.kind) ? client.inspo.kind : "";
+  const services = picked.length ? picked : kind ? [kind] : TYPES.map((t) => t.id).filter((id) => !(id === "business" && hasBrand));
   const wanted = TYPES.some((t) => t.id === sp.type) && services.includes(sp.type) ? sp.type : "";
   const current = wanted || services.find((t) => !byType[t]) || services[0];
   const initialByType = Object.fromEntries(services.map((t) => [t, byType[t]?.answers || {}]));

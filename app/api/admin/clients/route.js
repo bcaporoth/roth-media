@@ -4,7 +4,7 @@ import { supabaseAdmin, ADMIN_EMAIL } from "../../../../lib/supabase-admin";
 import { resendConfigured, sendEmail, sendBatch } from "../../../../lib/resend";
 import { wrapHtml, merge, firstName, unsubscribeUrl } from "../../../../lib/client-email";
 import { addMember } from "../../../../lib/album-access";
-import { CALL, DISCOVERY, INTAKE, TYPE_LABEL, typeOf } from "../../../../lib/intake";
+import { CALL, DISCOVERY, INTAKE, TYPE_LABEL, typeOf, knownType } from "../../../../lib/intake";
 import { isNoEmail, standInEmail } from "../../../../lib/no-email";
 import { findAuthUser, accountView } from "../../../../lib/auth-users";
 import { sendSetupCode } from "../../../../lib/setup-code";
@@ -173,6 +173,16 @@ export async function POST(request) {
           if (au) await db.auth.admin.updateUserById(au.id, { email, email_confirm: true });
         }
       } catch {}
+    }
+    // What kind of client they are (clients.inspo.kind, 2026-12-16): picks the
+    // questions for their intake link, call sheets and shoots. Setting it
+    // keeps the rest of inspo; any other inspo save keeps it.
+    if (body.kind !== undefined || patch.inspo) {
+      const { data: cur } = await db.from("clients").select("inspo").eq("id", id).maybeSingle();
+      const on = cur?.inspo && typeof cur.inspo === "object" ? cur.inspo : {};
+      const kind = body.kind !== undefined ? knownType(body.kind) : knownType(on.kind);
+      const { kind: _was, ...rest } = patch.inspo || on;
+      patch.inspo = kind ? { ...rest, kind } : rest;
     }
     let { error } = await db.from("clients").update(patch).eq("id", id);
     if (error && /phone|notes/i.test(error.message)) {
@@ -406,14 +416,14 @@ export async function POST(request) {
   if (body.action === "intake-sent") {
     const email = cleanEmail(body.email);
     if (!EMAIL_RE.test(email)) return bad("Bad email");
-    const type = typeOf(body.type);
+    const type = knownType(body.type); // "" = not known yet: they pick on the form
     const { data: dup } = await db.from("submissions").select("id").eq("kind", "intake_sent").eq("email", email).maybeSingle();
     if (dup) return NextResponse.json({ ok: true, id: dup.id, already: true });
     const { data, error } = await db.from("submissions").insert({
       kind: "intake_sent", status: "contacted", read_at: new Date().toISOString(),
       name: String(body.name || "").slice(0, 120), email, phone: String(body.phone || "").slice(0, 40),
-      subject: `Intake link sent — ${body.name || email}`, summary: `${TYPE_LABEL[type]} intake link sent`,
-      fields: [], source_path: "/portal/admin/clients", utm: { type },
+      subject: `Intake link sent — ${body.name || email}`, summary: `${type ? `${TYPE_LABEL[type]} intake` : "Intake"} link sent`,
+      fields: [], source_path: "/portal/admin/clients", utm: type ? { type } : {},
     }).select("id").single();
     if (error) return bad(error.message, 500);
     return NextResponse.json({ ok: true, id: data.id });
