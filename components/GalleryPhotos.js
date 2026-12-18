@@ -823,7 +823,16 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo, onEmail }) 
 function MediaViewer({ item, index, total, name, savedName, saving, onName, onPrev, onNext, onSave, onDone, onClose }) {
   const film = item.kind === "video";
   const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [item.filename]);
+  const [loading, setLoading] = useState(film);
+  const [slow, setSlow] = useState(false); // big originals can take a while to start
+  useEffect(() => {
+    setFailed(false);
+    setLoading(film);
+    setSlow(false);
+    if (!film) return;
+    const t = setTimeout(() => setSlow(true), 8000);
+    return () => clearTimeout(t);
+  }, [item.filename, film]);
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === "Escape") onClose();
@@ -855,14 +864,33 @@ function MediaViewer({ item, index, total, name, savedName, saving, onName, onPr
             /* eslint-disable-next-line @next/next/no-img-element */
             item.thumbUrl ? <img src={item.thumbUrl} alt="" /> : <span className="gview-none">Can’t show this one here</span>
           ) : film ? (
-            <video key={item.filename} src={item.viewUrl} poster={item.thumbUrl || undefined} controls autoPlay playsInline preload="auto" onError={() => setFailed(true)} />
+            <video
+              key={item.filename}
+              src={item.viewUrl}
+              poster={item.thumbUrl || undefined}
+              controls
+              autoPlay
+              playsInline
+              preload="auto"
+              onCanPlay={() => setLoading(false)}
+              onPlaying={() => setLoading(false)}
+              onError={() => setFailed(true)}
+            />
           ) : (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img key={item.filename} src={item.viewUrl} alt="" onError={() => setFailed(true)} />
           )}
           {!last && <button type="button" className="gview-arrow is-next" aria-label="Next" disabled={saving} onClick={onNext}>›</button>}
         </div>
-        {failed && film && <p className="gview-note">This film won’t play in this browser. The picture above is its first frame.</p>}
+        {film && !failed && loading && (
+          <p className="gview-note">{slow ? "Still loading. Big original files can take a bit to start." : "Loading the film…"}</p>
+        )}
+        {film && (failed || slow) && (
+          <p className="gview-note">
+            {failed ? "This film won’t play here. The picture above is its first frame. " : ""}
+            {(item.rawUrl || item.viewUrl) && <a href={item.rawUrl || item.viewUrl} target="_blank" rel="noreferrer">Open the film in a new tab ↗</a>}
+          </p>
+        )}
         <form className="gview-name" onSubmit={(e) => { e.preventDefault(); last ? onDone() : onNext(); }}>
           <input
             value={name}
