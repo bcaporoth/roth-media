@@ -526,6 +526,11 @@ export async function POST(request) {
         album: m.section || null,
         coverName: jpgName(m.filename),
         thumbUrl: await signedUrl(photoKey(galleryId, "thumb", jpgName(m.filename))).catch(() => null),
+        // Full-size look for the Studio viewer (2026-12-18, Brandon: name films
+        // without leaving the edit page). Same files the client gallery plays.
+        viewUrl: await signedUrl(
+          m.kind === "video" ? photoKey(galleryId, "orig", m.filename) : photoKey(galleryId, "web", jpgName(m.filename))
+        ).catch(() => null),
       }))
     );
     return NextResponse.json({ cover: gallery.cover_filename, dayCovers: resolveDesign(gallery.design).covers, folders: resolveDesign(gallery.design).folders, names: resolveDesign(gallery.design).names, albumDates: albumDates(media, gallery.design), items });
