@@ -1415,3 +1415,4 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .gview-btns .achip { min-height: 46px; padding: 0 1rem; color: #f4efe6; border-color: rgba(255, 255, 255, 0.45); white-space: nowrap; }
 .gview-btns .achip.is-go { background: #f4f4f2; border-color: #f4f4f2; color: #141414; font-weight: 600; }
 .gview-note, .gview-file { margin: 0; font-size: 0.75rem; opacity: 0.65; overflow-wrap: anywhere; }
+.gview-note a { color: #f4efe6; text-decoration: underline; }
