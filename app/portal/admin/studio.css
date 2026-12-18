@@ -1388,3 +1388,30 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .semail-links a { color: var(--clay); }
 .semail-frame { width: 100%; height: 520px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
 .semail-text { white-space: pre-wrap; font: inherit; font-size: 0.9rem; margin: 0; padding: 0.8rem; border: 1px solid var(--line); border-radius: 10px; }
+
+/* Viewer (2026-12-18, Brandon: films look alike, so name them while watching).
+   ▶ Play / ⤢ sits on each tile; the viewer plays it with the name box under it. */
+.gfiles-tilewrap { position: relative; }
+.gfiles-view { position: absolute; left: 0.35rem; bottom: 0.35rem; min-height: 28px; padding: 0.1rem 0.55rem; border: 0; border-radius: 999px; background: rgba(20, 17, 13, 0.78); color: #f4efe6; font: inherit; font-size: 0.72rem; font-weight: 600; line-height: 1; cursor: pointer; }
+.gfiles-view:not(.is-film) { width: 28px; padding: 0; font-size: 0.9rem; opacity: 0; transition: opacity 0.12s; }
+.gfiles-grid li:hover .gfiles-view, .gfiles-view:focus-visible { opacity: 1; }
+@media (hover: none) { .gfiles-view:not(.is-film) { opacity: 1; } }
+.gfiles-view:hover { background: #14110e; }
+.gview { position: fixed; inset: 0; z-index: 1100; display: grid; place-items: center; padding: 12px; background: rgba(8, 8, 8, 0.9); }
+.gview-box { display: grid; gap: 0.6rem; width: min(960px, 100%); max-height: calc(100dvh - 24px); color: #f4efe6; }
+.gview-top { display: flex; justify-content: space-between; align-items: center; }
+.gview-count { font-size: 0.85rem; opacity: 0.8; }
+.gview-x { width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 1.1rem; cursor: pointer; }
+.gview-media { position: relative; display: grid; place-items: center; min-height: 0; background: #000; border-radius: 12px; overflow: hidden; }
+.gview-media video, .gview-media img { display: block; width: 100%; max-height: calc(100dvh - 230px); object-fit: contain; background: #000; }
+.gview-none { padding: 3rem 1rem; opacity: 0.7; }
+.gview-arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 1; width: 44px; height: 64px; border: 0; border-radius: 10px; background: rgba(20, 17, 13, 0.6); color: #fff; font-size: 2rem; line-height: 1; cursor: pointer; }
+.gview-arrow.is-prev { left: 8px; }
+.gview-arrow.is-next { right: 8px; }
+.gview-arrow:disabled { opacity: 0.4; cursor: wait; }
+.gview-name { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.gview-name input { flex: 1 1 240px; min-height: 46px; box-sizing: border-box; padding: 0.4rem 0.75rem; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 10px; background: rgba(255, 255, 255, 0.06); color: #fff; font: inherit; font-size: 16px; }
+.gview-btns { display: flex; gap: 0.5rem; }
+.gview-btns .achip { min-height: 46px; padding: 0 1rem; color: #f4efe6; border-color: rgba(255, 255, 255, 0.45); white-space: nowrap; }
+.gview-btns .achip.is-go { background: #f4f4f2; border-color: #f4f4f2; color: #141414; font-weight: 600; }
+.gview-note, .gview-file { margin: 0; font-size: 0.75rem; opacity: 0.65; overflow-wrap: anywhere; }
