@@ -13,7 +13,7 @@
 // server's album-assign / album-rename / day-rename / album-order /
 // remove-media actions do the work.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import TypedConfirm from "./TypedConfirm";
 import { splitAlbum, joinAlbum, cleanPart, albumLink, albumParam, albumNameIdeas, folderNameIdeas, ALBUM_ICON, FOLDER_ICON } from "../lib/albums";
 
@@ -80,7 +80,8 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo, onEmail }) 
   // naming them needs the film itself, right here). Opens on a tile's ▶/⤢ or
   // its name; plays the film or shows the big photo with the name box under
   // it, and ← / → walk the album so a whole batch gets named in one go.
-  const [viewer, setViewer] = useState(null); // { list: [filename…], i } or null
+  const [viewer, setViewer] = useState(null); // { list: [filename…], i, coverDay? } or null
+  const [galleryCover, setGalleryCover] = useState(null); // the gallery's main cover (Look → Cover)
   const [vName, setVName] = useState("");
   const [vSaving, setVSaving] = useState(false);
   const toolsBtn = (k, what) => (
@@ -109,6 +110,7 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo, onEmail }) 
       const j = await api({ action: "list-media", galleryId: gallery.id });
       setItems(j.items || []);
       setDayCovers(j.dayCovers || {});
+      setGalleryCover(j.cover || null);
       setSavedFolders(j.folders || {});
       setNames(j.names || {});
       setAlbumDates(j.albumDates || {});
@@ -138,9 +140,10 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo, onEmail }) 
   }
 
   const shown = (f) => names[f] || String(f).replace(/\.[^.]+$/, "");
-  function openViewer(files, i) {
+  // coverDay: opened from an album's "★ Cover" button, to pick its cover.
+  function openViewer(files, i, coverDay = null) {
     const list = files.map((x) => x.filename);
-    setViewer({ list, i });
+    setViewer({ list, i: Math.max(0, i), coverDay });
     setVName(names[list[i]] || "");
     setQuick(null);
     setMsg("");
@@ -231,9 +234,27 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo, onEmail }) 
       const j = await api({ action: "set-day-cover", galleryId: gallery.id, day, filename });
       setDayCovers(j.dayCovers || {});
       setPicked(new Set());
-      setMsg(filename ? `That's now the cover of “${day}”. Clients see it on the album tile and in text previews.` : `“${day}” uses its first photo as the cover again.`);
+      setMsg(filename ? `★ That's now the cover of “${day}”. Clients see it on the album's tile.` : `“${day}” uses its first photo as the cover again.`);
+      onChanged?.();
+      return true;
+    } catch (e) { setMsg(e.message); return false; } finally { setBusy(false); }
+  }
+  // The gallery's main cover (the same one Look → Cover sets).
+  async function setMainCover(coverName) {
+    setBusy(true); setMsg("");
+    try {
+      const j = await api({ action: "set-cover", galleryId: gallery.id, coverFilename: coverName });
+      setGalleryCover(j.cover || null);
+      setMsg("★ That's now the gallery's main cover.");
       onChanged?.();
     } catch (e) { setMsg(e.message); } finally { setBusy(false); }
+  }
+  // "★ Cover" on an album: opens the viewer on that album's files, starting
+  // at today's cover, so the new one is a swipe and a tap away (2026-12-18).
+  function pickCover(D) {
+    const files = D.folders.flatMap((F) => F.files);
+    const cur = coverOf(D);
+    openViewer(files, cur ? files.findIndex((f) => f.filename === cur.filename) : 0, D.day);
   }
 
   // ── selection ──
@@ -408,6 +429,8 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo, onEmail }) 
         onFocus={(e) => e.target.select()}
         maxLength={60}
         placeholder={placeholder}
+        enterKeyHint="done"
+        autoCapitalize="words"
         onChange={(e) => setRenameTo(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Escape") setRenaming(null); }}
       />
@@ -586,6 +609,21 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo, onEmail }) 
                           👁 See it
                         </a>
                       )}
+                      {/* 2026-12-18: the album's cover, one tap to change it. */}
+                      {!isTop && !D.empty && (() => {
+                        const c = coverOf(D);
+                        return (
+                          <button type="button" className="achip gph-coverchip" disabled={busy} onClick={() => pickCover(D)} title="Pick the photo or film clients see on this album's tile">
+                            {c?.thumbUrl && !broken.has(c.filename) ? (
+                              /* eslint-disable-next-line @next/next/no-img-element */
+                              <img src={c.thumbUrl} alt="" />
+                            ) : (
+                              <span aria-hidden="true">★</span>
+                            )}
+                            Cover
+                          </button>
+                        );
+                      })()}
                       {n > 0 && D.empty && D.folders.length === 0 && (
                         <button type="button" className="achip gph-here" disabled={busy} onClick={() => moveTo(D.day, TOP)}>
                           Move {n} here
@@ -797,8 +835,20 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo, onEmail }) 
         const f = viewer.list[viewer.i];
         const it = items.find((x) => x.filename === f);
         if (!it) return null;
+        const day = splitAlbum(it.album).day || "";
+        const D = day ? namedDays.find((x) => x.day === day) : null;
+        const isCover = Boolean(D && coverOf(D)?.filename === f);
         return (
           <MediaViewer
+            coverDay={viewer.coverDay}
+            day={day}
+            isCover={isCover}
+            isPicked={Boolean(day && dayCovers[day] === f)}
+            isMainCover={Boolean(it.coverName && galleryCover === it.coverName)}
+            busy={busy}
+            onCover={async () => { if ((await setCover(day, f)) && viewer.coverDay) setViewer(null); }}
+            onUncover={() => setCover(day, null)}
+            onMainCover={it.kind !== "video" && it.coverName ? () => setMainCover(it.coverName) : null}
             item={it}
             index={viewer.i}
             total={viewer.list.length}
@@ -820,11 +870,21 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo, onEmail }) 
 
 // Full-screen look at one photo or film, with its name box right under it.
 // Enter = save and go to the next one; Esc = close (nothing unsaved is kept).
-function MediaViewer({ item, index, total, name, savedName, saving, onName, onPrev, onNext, onSave, onDone, onClose }) {
+//
+// Phones (2026-12-18, Brandon: "janky when trying to rename things" on the
+// phone): the name box doesn't grab focus (so the keyboard doesn't jump up
+// over the film), the viewer sizes itself to what's left above the keyboard
+// once it's up, a swipe left/right goes to the next/previous one, and a stray
+// tap outside never throws away a name that's been typed.
+function MediaViewer({ item, index, total, name, savedName, saving, onName, onPrev, onNext, onSave, onDone, onClose, coverDay, day, isCover, isPicked, isMainCover, busy, onCover, onUncover, onMainCover }) {
   const film = item.kind === "video";
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(film);
   const [slow, setSlow] = useState(false); // big originals can take a while to start
+  const [touch] = useState(() => typeof window !== "undefined" && Boolean(window.matchMedia?.("(pointer: coarse)").matches));
+  const [typing, setTyping] = useState(false);
+  const [vv, setVv] = useState(null); // the visible part of the screen (shrinks when the keyboard is up)
+  const swipe = useRef(null);
   useEffect(() => {
     setFailed(false);
     setLoading(film);
@@ -834,10 +894,22 @@ function MediaViewer({ item, index, total, name, savedName, saving, onName, onPr
     return () => clearTimeout(t);
   }, [item.filename, film]);
   useEffect(() => {
+    const v = window.visualViewport;
+    if (!v) return;
+    const fit = () => setVv({ top: Math.round(v.offsetTop), h: Math.round(v.height) });
+    fit();
+    v.addEventListener("resize", fit);
+    v.addEventListener("scroll", fit);
+    return () => {
+      v.removeEventListener("resize", fit);
+      v.removeEventListener("scroll", fit);
+    };
+  }, []);
+  useEffect(() => {
     const onKey = (e) => {
       if (e.key === "Escape") onClose();
-      const typing = e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName);
-      if (typing) return;
+      const typingNow = e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName);
+      if (typingNow) return;
       if (e.key === "ArrowLeft" && index > 0) onPrev();
       if (e.key === "ArrowRight" && index < total - 1) onNext();
     };
@@ -851,15 +923,44 @@ function MediaViewer({ item, index, total, name, savedName, saving, onName, onPr
   }, [index, total, onClose, onPrev, onNext]);
   const changed = name.trim() !== savedName;
   const last = index >= total - 1;
+  // Swipe on the picture: left = next, right = previous. Not on a film's
+  // controls strip at the bottom, so scrubbing still works.
+  function touchStart(e) {
+    const t = e.touches[0];
+    const box = e.currentTarget.getBoundingClientRect();
+    swipe.current = film && t.clientY > box.bottom - 64 ? null : { x: t.clientX, y: t.clientY };
+  }
+  function touchEnd(e) {
+    const s = swipe.current;
+    swipe.current = null;
+    if (!s || saving) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - s.x;
+    const dy = t.clientY - s.y;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    if (dx < 0 && !last) onNext();
+    if (dx > 0 && index > 0) onPrev();
+  }
+  // Tapping Save / Next / an arrow while typing keeps the keyboard up, so
+  // nothing jumps under the finger and the next name can be typed straight away.
+  const keepKeyboard = (e) => { if (typing) e.preventDefault(); };
+  const style = vv ? { top: vv.top, bottom: "auto", height: vv.h, "--vvh": `${vv.h}px` } : undefined;
   return (
-    <div className="gview" role="dialog" aria-modal="true" aria-label={film ? "Play and name this film" : "See and name this photo"} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div
+      className={"gview" + (touch ? " is-touch" : "") + (typing ? " is-typing" : "")}
+      style={style}
+      role="dialog"
+      aria-modal="true"
+      aria-label={film ? "Play and name this film" : "See and name this photo"}
+      onClick={(e) => { if (e.target === e.currentTarget && !changed && !touch) onClose(); }}
+    >
       <div className="gview-box">
         <div className="gview-top">
-          <span className="gview-count">{index + 1} of {total}</span>
+          <span className="gview-count">{index + 1} of {total}{coverDay ? ` · ${coverDay}` : ""}</span>
           <button type="button" className="gview-x" aria-label="Close" onClick={onClose}>✕</button>
         </div>
-        <div className="gview-media">
-          {index > 0 && <button type="button" className="gview-arrow is-prev" aria-label="Previous" disabled={saving} onClick={onPrev}>‹</button>}
+        <div className="gview-media" onTouchStart={touchStart} onTouchEnd={touchEnd}>
+          {index > 0 && <button type="button" className="gview-arrow is-prev" onPointerDown={keepKeyboard} aria-label="Previous" disabled={saving} onClick={onPrev}>‹</button>}
           {!item.viewUrl || failed ? (
             /* eslint-disable-next-line @next/next/no-img-element */
             item.thumbUrl ? <img src={item.thumbUrl} alt="" /> : <span className="gview-none">Can’t show this one here</span>
@@ -869,7 +970,8 @@ function MediaViewer({ item, index, total, name, savedName, saving, onName, onPr
               src={item.viewUrl}
               poster={item.thumbUrl || undefined}
               controls
-              autoPlay
+              autoPlay={!coverDay}
+              muted={Boolean(coverDay)}
               playsInline
               preload="auto"
               onCanPlay={() => setLoading(false)}
@@ -880,9 +982,10 @@ function MediaViewer({ item, index, total, name, savedName, saving, onName, onPr
             /* eslint-disable-next-line @next/next/no-img-element */
             <img key={item.filename} src={item.viewUrl} alt="" onError={() => setFailed(true)} />
           )}
-          {!last && <button type="button" className="gview-arrow is-next" aria-label="Next" disabled={saving} onClick={onNext}>›</button>}
+          {!last && <button type="button" className="gview-arrow is-next" onPointerDown={keepKeyboard} aria-label="Next" disabled={saving} onClick={onNext}>›</button>}
+          {isCover && <span className="gview-badge">★ Cover</span>}
         </div>
-        {film && !failed && loading && (
+        {film && !failed && loading && !coverDay && (
           <p className="gview-note">{slow ? "Still loading. Big original files can take a bit to start." : "Loading the film…"}</p>
         )}
         {film && (failed || slow) && (
@@ -891,24 +994,51 @@ function MediaViewer({ item, index, total, name, savedName, saving, onName, onPr
             {(item.rawUrl || item.viewUrl) && <a href={item.rawUrl || item.viewUrl} target="_blank" rel="noreferrer">Open the film in a new tab ↗</a>}
           </p>
         )}
-        <form className="gview-name" onSubmit={(e) => { e.preventDefault(); last ? onDone() : onNext(); }}>
-          <input
-            value={name}
-            onChange={(e) => onName(e.target.value)}
-            placeholder={film ? "Name this film" : "Name this photo"}
-            aria-label={`Name for ${item.filename}`}
-            maxLength={80}
-            autoFocus
-          />
-          <span className="gview-btns">
-            {last ? (
-              <button type="submit" className="achip is-go" disabled={saving}>{saving ? "Saving…" : changed ? "Save" : "Done"}</button>
+        {!coverDay && (
+          <form className="gview-name" onSubmit={(e) => { e.preventDefault(); last ? onDone() : onNext(); }}>
+            <input
+              value={name}
+              onChange={(e) => onName(e.target.value)}
+              onFocus={() => setTyping(true)}
+              onBlur={() => setTyping(false)}
+              placeholder={film ? "Name this film" : "Name this photo"}
+              aria-label={`Name for ${item.filename}`}
+              maxLength={80}
+              autoFocus={!touch}
+              enterKeyHint={last ? "done" : "next"}
+              autoCapitalize="sentences"
+            />
+            <span className="gview-btns">
+              {last ? (
+                <button type="submit" className="achip is-go" disabled={saving} onPointerDown={keepKeyboard}>{saving ? "Saving…" : changed ? "Save" : "Done"}</button>
+              ) : (
+                <button type="submit" className="achip is-go" disabled={saving} onPointerDown={keepKeyboard}>{saving ? "Saving…" : changed ? "Save & next →" : "Next →"}</button>
+              )}
+              {!last && changed && <button type="button" className="achip" disabled={saving} onPointerDown={keepKeyboard} onClick={onSave}>Save</button>}
+            </span>
+          </form>
+        )}
+        {/* Album cover, right here (2026-12-18, "make a cover easier"). */}
+        {day && (
+          <div className={"gview-cover" + (coverDay ? " is-picking" : "")}>
+            {coverDay && !isCover && <p className="gview-hint">{touch ? "Swipe" : "Use the arrows"} to the one you want, then tap the star.</p>}
+            {isCover ? (
+              <span className="gview-covered">★ This is the cover of “{day}”{isPicked ? "" : " (its first photo)"}</span>
             ) : (
-              <button type="submit" className="achip is-go" disabled={saving}>{saving ? "Saving…" : changed ? "Save & next →" : "Next →"}</button>
+              <button type="button" className="achip gview-coverbtn" disabled={busy || saving} onClick={onCover}>★ Make it the cover of “{day}”</button>
             )}
-            {!last && changed && <button type="button" className="achip" disabled={saving} onClick={onSave}>Save</button>}
-          </span>
-        </form>
+            {isCover && isPicked && (
+              <button type="button" className="achip" disabled={busy || saving} onClick={onUncover}>Use the first photo again</button>
+            )}
+            {onMainCover && !coverDay && (
+              isMainCover ? (
+                <span className="gview-covered is-soft">Gallery’s main cover ✓</span>
+              ) : (
+                <button type="button" className="achip gview-maincover" disabled={busy || saving} onClick={onMainCover}>Make it the gallery’s main cover</button>
+              )
+            )}
+          </div>
+        )}
         <p className="gview-file">File: {item.filename}</p>
       </div>
     </div>
