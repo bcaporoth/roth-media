@@ -21,6 +21,7 @@ import { confirmTap } from "../lib/confirm-tap";
 import { callOf, callLabel, callLink } from "../lib/call";
 import CopyButton from "./CopyButton";
 import QuickBill from "./QuickBill";
+import { PAY_METHODS } from "../lib/paid-by-hand";
 import LineIcon from "./LineIcon";
 import AddressInput from "./AddressInput";
 import CalendlyBook from "./CalendlyBook";
@@ -35,6 +36,7 @@ async function api(path, payload) {
 const fmt = (d) => (d ? new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", ...(String(d).length <= 10 ? { timeZone: "UTC" } : {}) }) : "");
 const money = (c) => (c / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
 const today = () => new Date().toISOString().slice(0, 10);
+const localDay = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
 
 export default function ClientProfile({ initial, emailReady }) {
   const [d, setD] = useState(initial);
@@ -198,13 +200,15 @@ export default function ClientProfile({ initial, emailReady }) {
       say(stop ? "Plan will stop at the end of the paid month" : "Plan is back on");
     } catch (err) { fail(err); }
   }
-  // Paid outside Studio. It counts as money collected today.
-  async function markPaid(a) {
-    if (!confirmTap(`Mark "${a.what || a.title}" as paid? Use this when they paid you outside the site.`)) return;
+  // Paid outside Studio (a check, cash, Venmo). Mark paid opens a small form:
+  // how they paid, the check number, the day it came in. It counts as money collected that day.
+  const [paying, setPaying] = useState(null); // the bill whose Mark paid form is open
+  async function markPaid(a, f) {
     try {
-      await api("/api/admin/agreements", { markPaid: true, id: a.id });
-      setD((x) => ({ ...x, agreements: (x.agreements || []).map((y) => (y.id === a.id ? { ...y, paid: true, status: "Paid", tone: "done", owed: 0 } : y)) }));
-      say("Marked paid");
+      const r = await api("/api/admin/agreements", { markPaid: true, id: a.id, method: f.method, ref: f.ref, date: f.date });
+      setD((x) => ({ ...x, agreements: (x.agreements || []).map((y) => (y.id === a.id ? { ...y, paid: true, status: "Paid", tone: "done", owed: 0, detail: [y.amount, r.line].filter(Boolean).join(" · ") } : y)) }));
+      setPaying(null);
+      say(r.detailsSaved === false ? "Marked paid. To keep the check number too, run supabase/paid-by-hand.sql once" : "Marked paid");
     } catch (err) { fail(err); }
   }
   async function deleteCall(call) {
@@ -455,8 +459,9 @@ export default function ClientProfile({ initial, emailReady }) {
                 {a.planLine && <span className="gcard-meta cprof-planline"> · {a.planLine}</span>}
                 {(a.planState === "active" || a.planState === "failed") && <button type="button" className="cprof-signdel" onClick={() => planStop(a, true)}>Stop this plan</button>}
                 {a.planState === "stopping" && <button type="button" className="cprof-signdel" onClick={() => planStop(a, false)}>Keep it going</button>}
-                {!a.paid && !a.plan && !a.general && <button type="button" className="cprof-signdel" onClick={() => markPaid(a)}>Mark paid</button>}
+                {!a.paid && !a.plan && !a.general && <button type="button" className="cprof-signdel" onClick={() => setPaying(paying === a.id ? null : a.id)}>Mark paid</button>}
                 {!a.paid && !(a.general && a.signed) && <button type="button" className="cprof-signdel" onClick={() => deleteAgreement(a)} aria-label={`Delete ${a.title}`}>Delete</button>}
+                {paying === a.id && <PaidForm what={a.what || a.title} amount={a.amount} onSave={(f) => markPaid(a, f)} onCancel={() => setPaying(null)} />}
               </li>
             ))}</ul>
           )}
@@ -547,8 +552,9 @@ export default function ClientProfile({ initial, emailReady }) {
                     <span className={"itag " + (a.tone === "done" ? "itag-booked" : a.tone === "part" ? "itag-contacted" : "")}>{a.status}</span>{" "}
                     <strong>{a.what || "Bill"}</strong> <span className="gcard-meta">· {a.detail}</span>{" "}
                     <a href={a.href} target="_blank" rel="noreferrer">Open</a>
-                    {!a.paid && <button type="button" className="cprof-signdel" onClick={() => markPaid(a)}>Mark paid</button>}
+                    {!a.paid && <button type="button" className="cprof-signdel" onClick={() => setPaying(paying === a.id ? null : a.id)}>Mark paid</button>}
                     {!a.paid && <button type="button" className="cprof-signdel" onClick={() => deleteAgreement(a)} aria-label={`Delete the bill for ${a.what || a.title}`}>Delete</button>}
+                    {paying === a.id && <PaidForm what={a.what || a.title} amount={a.amount} onSave={(f) => markPaid(a, f)} onCancel={() => setPaying(null)} />}
                   </li>
                 ))}
                 {quotes.map((q) => (
@@ -663,6 +669,27 @@ export default function ClientProfile({ initial, emailReady }) {
       </section>
       )}
     </div>
+  );
+}
+
+// Mark paid: how they paid, the check number and the day it came in.
+// Check and today are already picked, so a check is: type the number, tap Save.
+function PaidForm({ what, amount, onSave, onCancel }) {
+  const day = localDay(); // the day on his phone, not in London
+  const [f, setF] = useState({ method: "check", ref: "", date: day });
+  const [busy, setBusy] = useState(false);
+  const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
+  return (
+    <form className="cprof-paidform" onSubmit={async (e) => { e.preventDefault(); setBusy(true); await onSave(f); setBusy(false); }}>
+      <span className="gcard-meta">{what}{amount ? ` · ${amount}` : ""} — paid outside the site</span>
+      <span className="cprof-paidrow">
+        <select value={f.method} onChange={set("method")} aria-label="How they paid">{Object.entries(PAY_METHODS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+        {f.method !== "cash" && <input value={f.ref} onChange={set("ref")} placeholder={f.method === "check" ? "Check number" : "Note (optional)"} aria-label={f.method === "check" ? "Check number" : "Note"} maxLength={40} inputMode={f.method === "check" ? "numeric" : "text"} autoFocus />}
+        <input type="date" value={f.date} max={day} onChange={set("date")} aria-label="Day it came in" />
+        <button type="submit" className="abtn" disabled={busy}>{busy ? "Saving…" : "Save as paid"}</button>
+        <button type="button" className="achip" onClick={onCancel}>Cancel</button>
+      </span>
+    </form>
   );
 }
 
