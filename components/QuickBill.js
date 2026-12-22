@@ -97,7 +97,7 @@ export default function QuickBill({ client, noEmail = false, onMade = null }) {
                 <span aria-hidden="true">$</span>
                 <input value={cAmt} onChange={(e) => setCAmt(e.target.value)} inputMode="decimal" placeholder="0" aria-label="Amount in dollars" />
               </span>
-              <button type="submit" className="achip" disabled={!canAdd}>Add</button>
+              <button type="submit" className="qbill-anyadd" disabled={!canAdd}>Add</button>
             </div>
           </form>
           {!menu ? (!msg && <p className="gcard-meta">Loading your prices…</p>) : <p className="gcard-meta">Or tap what you did. Tap again for one more.</p>}
