@@ -20,6 +20,7 @@ import GiftLinkCopy from "./GiftLinkCopy";
 import HeroFilm from "./HeroFilm";
 import { KIND_LABEL, STATUSES, STATUS_LABEL } from "../lib/content-plan";
 import { titleSize, mediaCounts } from "../lib/gallery-title";
+import { projectLine } from "../lib/project-items";
 
 // The client side of the portal, in the Cinema design: the lobby (signed
 // out), the client home, the account page and the gallery "premiere".
@@ -258,6 +259,7 @@ export function PortalBusinessHome({
   brief = false,
   plan = null,
   days = [],
+  projects = [], // lib/project-items.js groupProjects: Now, Coming up, Done, each project with its gallery, bills and forms
   next = [],
   clientName = "",
   months = [],
@@ -297,9 +299,13 @@ export function PortalBusinessHome({
   // Center page. Settings stays in the top bar. Services & prices left the
   // tab row (the Shop link in the menu opens it; ?tab=menu still works).
   // Projects only shows once there is one.
+  const nProjects = projects.reduce((n, g) => n + g.projects.length, 0);
+  const nLive = projects.filter((g) => g.key !== "done").reduce((n, g) => n + g.projects.length, 0);
   const TABS = [
     ["gallery", "Galleries", "image", albums || null, true],
-    ["shoots", "Projects", "camera", days.length || null, days.length > 0 || Boolean(plan)],
+    // 2026-12-17, Brandon: "everything I do is a project". The number is how
+    // many are going on now or coming up.
+    ["shoots", "Projects", "camera", nLive || null, nProjects > 0 || Boolean(plan)],
     ["forms", "Forms", "page", papersTodo || null, true],
     ["money", "Quotes & payments", "dollar", billsTodo || null, true],
   ].filter((t) => t[4]);
@@ -345,9 +351,9 @@ export function PortalBusinessHome({
 
       {at === "shoots" && (
         <>
-          {days.length > 0
-            ? <DaysSection days={days} />
-            : <section id="days" className="cx-wrap"><p className="pt-empty">No project yet. When Brandon starts one, it shows up here with its scripts.</p></section>}
+          {nProjects > 0
+            ? <ProjectsSection groups={projects} />
+            : <section id="days" className="cx-wrap"><p className="pt-empty">No projects to show yet. Your galleries, forms and quotes are in the tabs above.</p></section>}
           {plan && <PlanSection plan={plan} />}
         </>
       )}
@@ -757,6 +763,49 @@ function CalendarSection({ clientId, clientName, days, place = "" }) {
 
 // Shoot days: the scripts for a day of filming, written together. Opening
 // one lands on the same page Brandon works from.
+// The Projects tab (2026-12-17, Brandon: "everything I do is a project", and
+// clients see "past, present and future" ones). Now, Coming up, Done; each
+// project carries its own gallery, quote, bills and forms.
+function ProjectsSection({ groups }) {
+  const fmt = (d) => (d ? new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "");
+  return (
+    <section id="days" className="cx-wrap pt-projs" aria-label="Your projects">
+      {groups.map((g) => (
+        <div key={g.key} className={"pt-projgroup is-" + g.key}>
+          <h2 className="cx-kick">{g.label}</h2>
+          <ul className="pt-projlist">
+            {g.projects.map((p) => {
+              const line = projectLine(p);
+              const todo = [...p.bills, ...p.forms].filter((x) => x.state === "todo" && x.href);
+              return (
+                <li key={p.id} className="pt-proj">
+                  <a href={`/portal/days/${p.id}`} className="pt-proj-head">
+                    {p.date && <span className="pt-day-when">{fmt(p.date)}</span>}
+                    <strong className="pt-day-title">{p.title}</strong>
+                    {line && <span className="pt-day-meta">{line}</span>}
+                  </a>
+                  {(p.galleries.length > 0 || todo.length > 0 || p.needs_plan) && (
+                    <div className="pt-proj-things">
+                      {p.needs_plan && <a className="pt-pay-go" href={`/portal/days/${p.id}#plan`}>Plan your shoot</a>}
+                      {todo.map((x) => <a key={x.key} className="pt-pay-go" href={x.href}>{goLabel(x)}</a>)}
+                      {p.galleries.map((gl) => (
+                        <Link key={gl.id} href={`/portal/gallery/${gl.id}`} className="pt-proj-chip">
+                          <LineIcon name="image" size={16} /> {p.galleries.length > 1 ? gl.title : "Open the gallery"}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+// eslint-disable-next-line no-unused-vars
 function DaysSection({ days }) {
   const fmt = (d) => (d ? new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "long", day: "numeric" }) : "Date to be set");
   const STATUS = { planning: "Planning", locked: "Locked in", filmed: "Filmed", delivered: "Delivered" };

@@ -76,8 +76,13 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo, onEmail }) 
   const [dating, setDating] = useState(null); // album whose date box is open
   const [newAlbum, setNewAlbum] = useState("");
   const [names, setNames] = useState({}); // { filename: "Name people see" }
-  const [naming1, setNaming1] = useState(null); // filename whose name box is open
-  const [name1, setName1] = useState("");
+  // The viewer (2026-12-18, Brandon: "a lot of my vids look the same", so
+  // naming them needs the film itself, right here). Opens on a tile's ▶/⤢ or
+  // its name; plays the film or shows the big photo with the name box under
+  // it, and ← / → walk the album so a whole batch gets named in one go.
+  const [viewer, setViewer] = useState(null); // { list: [filename…], i } or null
+  const [vName, setVName] = useState("");
+  const [vSaving, setVSaving] = useState(false);
   const toolsBtn = (k, what) => (
     <button type="button" className={"achip gph-more" + (tools === k ? " is-on" : "")} aria-expanded={tools === k} aria-label={`More for ${what}`} title="More: move up or down, or delete when empty" onClick={() => setTools((t) => (t === k ? "" : k))}>
       {tools === k ? "Done" : "⋯"}
@@ -133,19 +138,44 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo, onEmail }) 
   }
 
   const shown = (f) => names[f] || String(f).replace(/\.[^.]+$/, "");
-  function startName1(f) {
-    setNaming1(f);
-    setName1(names[f] || "");
+  function openViewer(files, i) {
+    const list = files.map((x) => x.filename);
+    setViewer({ list, i });
+    setVName(names[list[i]] || "");
     setQuick(null);
     setMsg("");
   }
-  function saveName1(e) {
-    e.preventDefault();
-    const f = naming1;
-    const to = name1.trim();
-    setNaming1(null);
-    if (to === (names[f] || "")) return;
-    run({ action: "media-name", filename: f, name: to }, (j) => (j.name ? `Named “${j.name}” ✓` : "Name taken off ✓"));
+  function goViewer(i, nameMap = names) {
+    if (!viewer || i < 0 || i >= viewer.list.length) return;
+    setViewer({ ...viewer, i });
+    setVName(nameMap[viewer.list[i]] || "");
+  }
+  // Save the name in the box (only when it changed), then step: +1 next, 0 stay, null close.
+  async function saveViewer(step) {
+    if (!viewer) return;
+    const f = viewer.list[viewer.i];
+    const to = vName.trim();
+    let nameMap = names;
+    if (to !== (names[f] || "")) {
+      setVSaving(true);
+      try {
+        const j = await api({ action: "media-name", galleryId: gallery.id, filename: f, name: to });
+        nameMap = { ...names };
+        if (j.name) nameMap[f] = j.name;
+        else delete nameMap[f];
+        setNames(nameMap);
+        setMsg(j.name ? `Named “${j.name}” ✓` : "Name taken off ✓");
+        onChanged?.();
+      } catch (e) {
+        setMsg(e.message);
+        setVSaving(false);
+        return; // keep the box open so nothing typed is lost
+      }
+      setVSaving(false);
+    }
+    if (step === null) setViewer(null);
+    else if (step) goViewer(viewer.i + step, nameMap);
+    else setVName(nameMap[f] || "");
   }
 
   if (items === null) return <p className="cover-picker-hint">Loading photos…</p>;
@@ -388,11 +418,12 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo, onEmail }) 
 
   const grid = (files) => (
     <ul className="gfiles-grid gph-grid">
-      {files.map((it) => {
+      {files.map((it, idx) => {
         const on = picked.has(it.filename);
         const showImg = it.thumbUrl && !broken.has(it.filename);
         return (
-          <li key={it.filename} className={naming1 === it.filename ? "is-naming" : undefined}>
+          <li key={it.filename}>
+            <div className="gfiles-tilewrap">
             <button
               type="button"
               className={"gfiles-tile" + (on ? " is-on" : "")}
@@ -408,42 +439,32 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo, onEmail }) 
                 ) : (
                   <span className="gfiles-blank" aria-hidden="true">{it.kind === "video" ? "▶" : "—"}</span>
                 )}
-                {it.kind === "video" && showImg && <span className="gfiles-badge" aria-hidden="true">▶</span>}
                 {on && <span className="gfiles-tick" aria-hidden="true">✓</span>}
                 {coverSet.has(it.filename) && <span className="gfiles-cover">★ Cover</span>}
               </span>
             </button>
-            {naming1 === it.filename ? (
-              <form className="gfiles-nameform" onSubmit={saveName1}>
-                <input
-                  value={name1}
-                  onChange={(e) => setName1(e.target.value)}
-                  placeholder={it.kind === "video" ? "Name this film" : "Name this photo"}
-                  aria-label={`Name for ${it.filename}`}
-                  maxLength={80}
-                  autoFocus
-                  onFocus={(e) => e.target.select()}
-                  onKeyDown={(e) => { if (e.key === "Escape") setNaming1(null); }}
-                />
-                <span className="gfiles-nameform-btns">
-                  <button type="submit" className="achip is-go" disabled={busy}>Save</button>
-                  <button type="button" className="achip" onClick={() => setNaming1(null)}>Cancel</button>
-                </span>
-              </form>
-            ) : (
-              <button
-                type="button"
-                className={"gfiles-name" + (names[it.filename] ? " is-named" : "")}
-                disabled={busy}
-                onClick={() => startName1(it.filename)}
-                title={names[it.filename] ? `Rename (file: ${it.filename})` : `Give it a name clients will see (file: ${it.filename})`}
-              >
-                {/* 2026-12-03: an unnamed file says "Add a name", never its
-                    camera/export file name (DJI_0412…); clients see a name
-                    only when Brandon gave it one. */}
-                <span aria-hidden="true">✎</span> {names[it.filename] || "Add a name"}
-              </button>
-            )}
+            <button
+              type="button"
+              className={"gfiles-view" + (it.kind === "video" ? " is-film" : "")}
+              aria-label={`${it.kind === "video" ? "Play" : "View"} ${shown(it.filename)}`}
+              title={it.kind === "video" ? "Play this film here" : "See this photo big"}
+              onClick={() => openViewer(files, idx)}
+            >
+              {it.kind === "video" ? "▶ Play" : "⤢"}
+            </button>
+            </div>
+            <button
+              type="button"
+              className={"gfiles-name" + (names[it.filename] ? " is-named" : "")}
+              disabled={busy}
+              onClick={() => openViewer(files, idx)}
+              title={names[it.filename] ? `Rename (file: ${it.filename})` : `Give it a name clients will see (file: ${it.filename})`}
+            >
+              {/* 2026-12-03: an unnamed file says "Add a name", never its
+                  camera/export file name (DJI_0412…); clients see a name
+                  only when Brandon gave it one. */}
+              <span aria-hidden="true">✎</span> {names[it.filename] || "Add a name"}
+            </button>
             {quick === it.filename ? (
               <span className="gfiles-quick" role="group" aria-label={`Delete ${it.filename}?`}>
                 <button type="button" className="achip achip-danger" disabled={busy} onClick={() => remove([it.filename])}>
@@ -772,6 +793,124 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo, onEmail }) 
         </div>}
       </div>
       {msg && <p className="cover-picker-hint gfiles-msg" role="status">{msg}</p>}
+      {viewer && (() => {
+        const f = viewer.list[viewer.i];
+        const it = items.find((x) => x.filename === f);
+        if (!it) return null;
+        return (
+          <MediaViewer
+            item={it}
+            index={viewer.i}
+            total={viewer.list.length}
+            name={vName}
+            savedName={names[f] || ""}
+            saving={vSaving}
+            onName={setVName}
+            onPrev={() => saveViewer(-1)}
+            onNext={() => saveViewer(1)}
+            onSave={() => saveViewer(0)}
+            onDone={() => saveViewer(null)}
+            onClose={() => setViewer(null)}
+          />
+        );
+      })()}
+    </div>
+  );
+}
+
+// Full-screen look at one photo or film, with its name box right under it.
+// Enter = save and go to the next one; Esc = close (nothing unsaved is kept).
+function MediaViewer({ item, index, total, name, savedName, saving, onName, onPrev, onNext, onSave, onDone, onClose }) {
+  const film = item.kind === "video";
+  const [failed, setFailed] = useState(false);
+  const [loading, setLoading] = useState(film);
+  const [slow, setSlow] = useState(false); // big originals can take a while to start
+  useEffect(() => {
+    setFailed(false);
+    setLoading(film);
+    setSlow(false);
+    if (!film) return;
+    const t = setTimeout(() => setSlow(true), 8000);
+    return () => clearTimeout(t);
+  }, [item.filename, film]);
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === "Escape") onClose();
+      const typing = e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName);
+      if (typing) return;
+      if (e.key === "ArrowLeft" && index > 0) onPrev();
+      if (e.key === "ArrowRight" && index < total - 1) onNext();
+    };
+    window.addEventListener("keydown", onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [index, total, onClose, onPrev, onNext]);
+  const changed = name.trim() !== savedName;
+  const last = index >= total - 1;
+  return (
+    <div className="gview" role="dialog" aria-modal="true" aria-label={film ? "Play and name this film" : "See and name this photo"} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="gview-box">
+        <div className="gview-top">
+          <span className="gview-count">{index + 1} of {total}</span>
+          <button type="button" className="gview-x" aria-label="Close" onClick={onClose}>✕</button>
+        </div>
+        <div className="gview-media">
+          {index > 0 && <button type="button" className="gview-arrow is-prev" aria-label="Previous" disabled={saving} onClick={onPrev}>‹</button>}
+          {!item.viewUrl || failed ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            item.thumbUrl ? <img src={item.thumbUrl} alt="" /> : <span className="gview-none">Can’t show this one here</span>
+          ) : film ? (
+            <video
+              key={item.filename}
+              src={item.viewUrl}
+              poster={item.thumbUrl || undefined}
+              controls
+              autoPlay
+              playsInline
+              preload="auto"
+              onCanPlay={() => setLoading(false)}
+              onPlaying={() => setLoading(false)}
+              onError={() => setFailed(true)}
+            />
+          ) : (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img key={item.filename} src={item.viewUrl} alt="" onError={() => setFailed(true)} />
+          )}
+          {!last && <button type="button" className="gview-arrow is-next" aria-label="Next" disabled={saving} onClick={onNext}>›</button>}
+        </div>
+        {film && !failed && loading && (
+          <p className="gview-note">{slow ? "Still loading. Big original files can take a bit to start." : "Loading the film…"}</p>
+        )}
+        {film && (failed || slow) && (
+          <p className="gview-note">
+            {failed ? "This film won’t play here. The picture above is its first frame. " : ""}
+            {(item.rawUrl || item.viewUrl) && <a href={item.rawUrl || item.viewUrl} target="_blank" rel="noreferrer">Open the film in a new tab ↗</a>}
+          </p>
+        )}
+        <form className="gview-name" onSubmit={(e) => { e.preventDefault(); last ? onDone() : onNext(); }}>
+          <input
+            value={name}
+            onChange={(e) => onName(e.target.value)}
+            placeholder={film ? "Name this film" : "Name this photo"}
+            aria-label={`Name for ${item.filename}`}
+            maxLength={80}
+            autoFocus
+          />
+          <span className="gview-btns">
+            {last ? (
+              <button type="submit" className="achip is-go" disabled={saving}>{saving ? "Saving…" : changed ? "Save" : "Done"}</button>
+            ) : (
+              <button type="submit" className="achip is-go" disabled={saving}>{saving ? "Saving…" : changed ? "Save & next →" : "Next →"}</button>
+            )}
+            {!last && changed && <button type="button" className="achip" disabled={saving} onClick={onSave}>Save</button>}
+          </span>
+        </form>
+        <p className="gview-file">File: {item.filename}</p>
+      </div>
     </div>
   );
 }

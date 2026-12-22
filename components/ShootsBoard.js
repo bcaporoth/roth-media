@@ -430,8 +430,8 @@ export function ClientShoots({ client, type = "", brief = null, days = [], onFai
   }
   // One list: no date yet first, then newest first.
   const rows = [
-    ...mine.map((sx) => ({ key: "s" + sx.id, date: sx.date || "", name: sx.title, scope: scopeOf(sx.kind), href: dayByShoot[sx.id] ? dayHref(dayByShoot[sx.id]) : "", shoot: sx })),
-    ...loose.map((dd) => ({ key: "d" + dd.id, date: dd.date || "", name: dd.title, scope: "Business", href: dayHref(dd) })),
+    ...mine.map((sx) => ({ key: "s" + sx.id, date: sx.date || "", name: sx.title, scope: scopeOf(sx.kind), href: dayByShoot[sx.id] ? dayHref(dayByShoot[sx.id]) : "", shoot: sx, hidden: dayByShoot[sx.id]?.show_client === false })),
+    ...loose.map((dd) => ({ key: "d" + dd.id, date: dd.date || "", name: dd.title, scope: dd.kind === "job" ? "Job" : "Business", href: dayHref(dd), hidden: dd.show_client === false })),
     ...myProjects.map((pr) => ({ key: "p" + pr.id, date: "", when: "Many days", name: pr.title, scope: scopeOf(pr.kind), href: `/portal/admin/projects/${pr.id}` })),
   ].sort((a, b) => (a.date === b.date ? 0 : !a.date ? -1 : !b.date ? 1 : a.date < b.date ? 1 : -1));
 
@@ -459,7 +459,7 @@ export function ClientShoots({ client, type = "", brief = null, days = [], onFai
             const inner = (
               <>
                 <span className="proj-when">{r.when || (r.date ? fmtDate(r.date) : "No date yet")}</span>
-                <strong className="proj-name">{r.name}</strong>
+                <strong className="proj-name">{r.name}{r.hidden ? <em className="proj-hidden"> · hidden from them</em> : null}</strong>
                 <span className={"proj-tag" + (r.scope === "Business" ? " is-business" : "")}>{r.scope}</span>
                 <span className="proj-go" aria-hidden="true">›</span>
               </>
@@ -507,7 +507,7 @@ function NewProject({ client: c, type, pulled = null, onFail }) {
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
   const kind = scope === "business" ? "business" : personalKind;
-  const fallback = scope === "business" ? (type === "realestate" ? "Listing shoot" : "Content Day") : PERSONAL_NAME[personalKind];
+  const fallback = scope === "job" ? "Project" : scope === "business" ? (type === "realestate" ? "Listing shoot" : "Content Day") : PERSONAL_NAME[personalKind];
   const post = async (url, body) => {
     const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const j = await res.json().catch(() => ({}));
@@ -522,6 +522,13 @@ function NewProject({ client: c, type, pulled = null, onFail }) {
     const where = pulled?.address || "";
     setBusy(true);
     try {
+      // Any other job (2026-12-17, "everything I do is a project"): no
+      // calendar shoot, no scripts. Just a home for its gallery, quote and forms.
+      if (scope === "job") {
+        const day = await post("/api/days", { action: "day-create", clientId: c.id, title: name, date, kind: "job" });
+        window.location.href = `/portal/admin/clients/${c.id}/days/${day.id}`;
+        return;
+      }
       const { shoot } = await post("/api/admin/shoots", { action: "create", title: name, kind, client_name: c.name || "", client_email: c.email || "", client_phone: c.phone || "", date, address: where, notes: pulled?.notes || "", brief_shots: pulled?.shots || [] });
       const day = await post("/api/days", { action: "day-create", clientId: c.id, title: name, date, location: where, shootId: shoot.id });
       window.location.href = `/portal/admin/clients/${c.id}/days/${day.id}`;
@@ -533,6 +540,7 @@ function NewProject({ client: c, type, pulled = null, onFail }) {
         <legend>What is it?</legend>
         <button type="button" aria-pressed={scope === "business"} className="proj-size" onClick={() => setScope("business")}><strong>Business</strong><em>Gets scripts</em></button>
         <button type="button" aria-pressed={scope === "personal"} className="proj-size" onClick={() => setScope("personal")}><strong>Personal</strong><em>Gets flow and poses</em></button>
+        <button type="button" aria-pressed={scope === "job"} className="proj-size" onClick={() => setScope("job")}><strong>Other job</strong><em>Website, listing, edit: holds its gallery, quote and forms</em></button>
       </fieldset>
       <label className="proj-new-name">Name<input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={fallback} maxLength={120} /></label>
       <label>Date<input type="date" name="date" /></label>

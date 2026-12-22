@@ -526,6 +526,17 @@ export async function POST(request) {
         album: m.section || null,
         coverName: jpgName(m.filename),
         thumbUrl: await signedUrl(photoKey(galleryId, "thumb", jpgName(m.filename))).catch(() => null),
+        // Full-size look for the Studio viewer (2026-12-18, Brandon: name films
+        // without leaving the edit page). Same files the client gallery plays.
+        // iPhone .mov files are stored as video/quicktime, which Chrome won't
+        // play from a link even though it decodes the same H.264/HEVC inside an
+        // .mp4. Asking R2 to label the stream video/mp4 lets it play (2026-12-18).
+        viewUrl: await signedUrl(
+          m.kind === "video" ? photoKey(galleryId, "orig", m.filename) : photoKey(galleryId, "web", jpgName(m.filename)),
+          m.kind === "video" ? { contentType: "video/mp4" } : undefined
+        ).catch(() => null),
+        // Same film with its real label, for "Open in a new tab" if it still won't play here.
+        rawUrl: m.kind === "video" ? await signedUrl(photoKey(galleryId, "orig", m.filename)).catch(() => null) : null,
       }))
     );
     return NextResponse.json({ cover: gallery.cover_filename, dayCovers: resolveDesign(gallery.design).covers, folders: resolveDesign(gallery.design).folders, names: resolveDesign(gallery.design).names, albumDates: albumDates(media, gallery.design), items });
