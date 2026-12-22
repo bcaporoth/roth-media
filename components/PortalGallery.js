@@ -472,9 +472,12 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
     if (item.kind === "video") return 9 / 16;
     return item.w && item.h ? item.h / item.w : 0.75;
   };
+  // One film or photo on its own fills a phone's width instead of sitting in
+  // the left half beside an empty column (2026-12-22).
   const dealt = (entries) => {
-    const columns = Array.from({ length: cols }, () => []);
-    const heights = Array.from({ length: cols }, () => 0);
+    const n = cols === 2 && entries.length === 1 ? 1 : cols;
+    const columns = Array.from({ length: n }, () => []);
+    const heights = Array.from({ length: n }, () => 0);
     entries.forEach(([item, i]) => {
       const c = heights.indexOf(Math.min(...heights));
       columns[c].push([item, i]);
