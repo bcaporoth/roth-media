@@ -10,6 +10,7 @@ import { directionsUrl } from "../lib/client-addresses";
 import BalanceList from "./BalanceList";
 import NotesThread from "./NotesThread";
 import ReviewButton from "./ReviewButton";
+import BrandFilesBox from "./BrandFilesBox";
 import ClientLogin from "./ClientLogin";
 import SendPortal from "./SendPortal";
 import { openContact } from "./ContactLinks";
@@ -41,7 +42,8 @@ export default function ClientProfile({ initial, emailReady }) {
   const [d, setD] = useState(initial);
   const [flash, setFlash] = useState("");
   const [error, setError] = useState("");
-  const [type, setType] = useState(initial.type || "wedding");
+  // "" until known (2026-12-16): no more wedding questions for a real estate agent.
+  const [type, setType] = useState(initial.type || "");
   const [openCall, setOpenCall] = useState(initial.calls[0]?.id || null);
   const [pasting, setPasting] = useState(false);
   const [planning, setPlanning] = useState(false);
@@ -151,7 +153,14 @@ export default function ClientProfile({ initial, emailReady }) {
       if (how === "mail") openContact(`mailto:${c.email}?subject=${encodeURIComponent("Before we talk")}&body=${encodeURIComponent(`Hi ${c.name.split(" ")[0] || ""},\n\nBefore our call, could you fill this in? It takes about five minutes and means we skip the basics:\n${link}\n\n— Brandon`)}`);
     } catch (err) { fail(err); }
   }
+  // What kind of client they are, saved on them (2026-12-16). Sets the
+  // questions on the intake link, call sheets and new shoots.
+  async function saveKind(t) {
+    setType(t);
+    try { await api("/api/admin/clients", { action: "update", id: c.id, kind: t }); setD((x) => ({ ...x, client: { ...x.client, inspo: { ...(x.client.inspo || {}), kind: t } } })); say(`Saved: ${TYPE_LABEL[t]} questions`); } catch (err) { fail(err); }
+  }
   async function newCall() {
+    if (!type) { setTab("settings"); fail(new Error("Pick what kind of client they are first, under Questions to use.")); return; }
     // Nothing is copied: the sheet shows their brief beside each question and stores only your notes.
     try {
       const r = await api("/api/admin/clients", { action: "call-save", email: c.email, name: c.name, phone: c.phone, type, answers: {}, checks: {}, callDate: today() });
@@ -313,6 +322,9 @@ export default function ClientProfile({ initial, emailReady }) {
         <p className="gcard-meta" role="status">{c.inspo?.website ? <>{`${c.name.split(" ")[0] || "They"} can see the "View your website" button. `}<a className="cprof-sitelink" href={c.inspo.website} target="_blank" rel="noopener noreferrer">Open {websiteLabel(c.inspo.website)} ↗</a></> : "Copy the site's address from The Local Spot, then tap Paste link. Clear the box and Save to take it off."}</p>
       </div>
 
+      {/* Logo & brand files the client uploaded (lib/brand-files.js, 2026-12-16). */}
+      <BrandFilesBox files={d.brandFiles} firstName={c.name.split(" ")[0] || ""} />
+
       {/* The progress bar was removed 2026-11-30 (Brandon: "this is also
           redundant and takes up space"). The stage tag by their name says it. */}
 
@@ -403,12 +415,19 @@ export default function ClientProfile({ initial, emailReady }) {
           <div className="cprof-sub">
             <div className="cprof-cardhead"><h3>Their brief{d.intakes.length > 0 && <em className="cprof-count">{d.intakes.length}</em>}</h3>
               <div className="gcard-actions">
-                {!isNoEmail(c.email) && <a className="achip" href={`/portal/admin/clients/${c.id}/intake?step=shoot`}>{d.intakes.length ? "Edit with them" : "Fill in with them"}</a>}
+                {!isNoEmail(c.email) && <a className="achip" href={`/portal/admin/clients/${c.id}/intake?step=shoot${type ? `&type=${type}` : ""}`}>{d.intakes.length ? "Edit with them" : "Fill in with them"}</a>}
                 <button type="button" className="achip" onClick={() => intakeSent("copy")}>Copy intake link</button>
                 {c.phone && <button type="button" className="achip" onClick={() => intakeSent("sms")}>Text it</button>}
                 <button type="button" className="achip" onClick={() => intakeSent("mail")}>Email it</button>
               </div>
             </div>
+            {!type && (
+              <div className="cprof-type" role="group" aria-label="What kind of client">
+                <span className="kick-sm">What kind of client?</span>
+                {TYPES.map((t) => <button key={t.id} type="button" className="ifilter" onClick={() => saveKind(t.id)}>{t.label}</button>)}
+                <p className="sm-typehint">Pick one so their brief asks the right questions.</p>
+              </div>
+            )}
             {d.intakes.length === 0 && (
               <p className="gcard-meta">{d.intakeSent ? `Link sent ${fmt(d.intakeSent.created_at)} — nothing back yet.` : "Nothing yet — send them the link. Their answers feed the call sheet and the day plan."}</p>
             )}
@@ -593,8 +612,8 @@ export default function ClientProfile({ initial, emailReady }) {
           <AddressBook list={d.addresses || []} copy={copy} clientId={c.id} onFail={fail} onChange={(addresses) => setD((x) => ({ ...x, addresses }))} />
           <div className="cprof-type">
             <span className="kick-sm" id="cprof-type-label">Questions to use</span>
-            {TYPES.map((t) => <button key={t.id} type="button" aria-pressed={type === t.id} aria-describedby="cprof-type-hint" className={"ifilter" + (type === t.id ? " is-on" : "")} onClick={() => setType(t.id)}>{t.label}</button>)}
-            <p className="sm-typehint" id="cprof-type-hint" title="Not a saved setting — it starts on whatever their last intake, call sheet or shoot was.">For the intake link, new call sheets and new shoots.</p>
+            {TYPES.map((t) => <button key={t.id} type="button" aria-pressed={type === t.id} aria-describedby="cprof-type-hint" className={"ifilter" + (type === t.id ? " is-on" : "")} onClick={() => saveKind(t.id)}>{t.label}</button>)}
+            <p className="sm-typehint" id="cprof-type-hint">{type ? "Saved on them. Sets the questions on their intake link, new call sheets and new shoots." : "Not picked yet. Pick one so their intake link and call sheets ask the right questions. Until then, the intake link lets them pick."}</p>
           </div>
         </div>
       )}

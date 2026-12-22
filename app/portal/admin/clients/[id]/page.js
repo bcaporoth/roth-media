@@ -13,6 +13,7 @@ import { resendConfigured } from "../../../../../lib/resend";
 import { BOOKING_COLS, bookingView } from "../../../../../lib/money-view";
 import { loadBrand } from "../../../../../lib/brand-server";
 import { completeness } from "../../../../../lib/brand";
+import { loadBrandFiles } from "../../../../../lib/brand-files";
 import { listDays } from "../../../../../lib/scripts-server";
 import { findAuthUser, accountView } from "../../../../../lib/auth-users";
 import { isNoEmail } from "../../../../../lib/no-email";
@@ -120,7 +121,7 @@ export default async function ClientPage({ params }) {
     intakeSent: all.find((s) => s.kind === "intake_sent") || null,
     calls: all.filter((s) => s.kind === "call"),
     discovery: all.find((s) => s.kind === "discovery") || null,
-    messages: all.filter((s) => !["intake", "intake_sent", "discovery", "call", "cart", "addresses", "quote_offer", "quote_settings"].includes(s.kind)),
+    messages: all.filter((s) => !["intake", "intake_sent", "discovery", "call", "cart", "addresses", "brand_note", "quote_offer", "quote_settings"].includes(s.kind)),
     // Quotes sent to them (Studio → Money → Quotes), newest first.
     quotes: all.filter((s) => s.kind === "quote_offer" && s.utm?.status !== "deleted").map((s) => ({ id: s.id, created_at: s.created_at, summary: s.summary || "", status: s.utm?.status || "sent", token: s.utm?.token || "", paid: s.utm?.paid || 0, viewedAt: s.utm?.viewedAt || null, sentAt: s.utm?.sentAt || s.created_at, payBy: s.utm?.payBy || "", billId: s.utm?.billId || "" })),
     shoots: shoots || [],
@@ -131,10 +132,12 @@ export default async function ClientPage({ params }) {
     agreements,
     agreementsReady,
     brand,
+    // Logo & brand files the client uploaded (lib/brand-files.js): the box at the top.
+    brandFiles: await loadBrandFiles(db, client).catch(() => ({ ready: false, logos: [], others: [], note: "" })),
     days: await listDays(db, client.id).catch(() => null), // null = table not created yet
     account: isNoEmail(email) ? null : accountView(await findAuthUser(db, email).catch(() => null)),
     stage: clientStage({ subs: all, shoots: shoots || [], galleries }),
-    type: clientType({ subs: all, shoots: shoots || [] }),
+    type: clientType({ subs: all, shoots: shoots || [], saved: client.inspo?.kind }),
   };
   const newCount = await newLeadCount();
   return (

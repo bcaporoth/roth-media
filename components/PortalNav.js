@@ -53,6 +53,9 @@ export default function PortalNav({ email, isAdmin = false, active = "", brand =
     // isn't needed right now). /portal/brand still works by link.
     biz && { key: "days", href: home("tab=shoots"), full: "Projects", short: "Projects", icon: "days", title: "Your projects and the scripts we film from" },
     !isAdmin && !biz && { key: "brief", href: "/portal/brief", full: "Your brief", short: "Brief", icon: "brief", title: "Your shoot brief — the questions I plan the day from" },
+    // Logo & brand files (2026-12-16, Brandon: "a space for my clients to
+    // update logos and whatnot"): every client, no palette needed first.
+    !isAdmin && { key: "logo", href: "/portal/logo", full: "Logo & files", short: "Logo", icon: "brand", title: "Upload or update your logo and brand files" },
     // "Your calendar" left the client menu 2026-11-30 (Brandon doesn't want a
     // calendar for clients); booking a call took its place.
     !isAdmin && { key: "call", href: "/portal/call", full: "Book a call", short: "Call", icon: "call", title: "Pick a time for a call with Brandon" },
