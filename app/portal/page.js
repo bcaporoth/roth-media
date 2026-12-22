@@ -1,5 +1,4 @@
 import PortalLogin from "../../components/PortalLogin";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import PortalNav from "../../components/PortalNav";
 import { PortalLobby, PortalNotice, PortalBusinessHome } from "../../components/PortalViews";
@@ -16,15 +15,10 @@ import { unreadFor } from "../../lib/notes-server";
 import { publishedMonths } from "../../lib/months-server";
 import { normHex } from "../../lib/brand-color";
 import { latestBrief, welcomeOf, briefsByType, TYPE_LABEL } from "../../lib/intake";
-import { loadWalkin, giftLink } from "../../lib/walkin";
 import { loadPortalAgreements } from "../../lib/portal-agreements";
-import { getQuoteSettings } from "../../lib/quotes-server";
-import { referralCodeFor } from "../../lib/referrals";
-import { referralLink, referralPitch } from "../../lib/referral-rules";
 import { musicLinkFor } from "../../lib/music-server";
 import { cleanWebsiteLink } from "../../lib/website-link";
 import { loadPlans } from "../../lib/plan-status";
-import "../theme/walkin.css";
 
 export const dynamic = "force-dynamic";
 
@@ -253,12 +247,6 @@ export default async function PortalPage({ searchParams }) {
 
   if (user && next) redirect(next);
   if (user && !wantGalleries && adminConfigured && user.email?.toLowerCase() === ADMIN_EMAIL) redirect("/portal/admin");
-  // Staff (not a client, not Brandon) → their projects.
-  if (user && !client && adminConfigured) {
-    const { data: staff } = await supabaseAdmin().from("staff").select("id").eq("email", user.email.toLowerCase()).eq("active", true).maybeSingle().then((r) => r, () => ({ data: null }));
-    if (staff) redirect("/portal/crew");
-  }
-
   if (!user) {
     return (
       <PortalLobby
@@ -291,10 +279,6 @@ export default async function PortalPage({ searchParams }) {
   }
 
   const total = payments.reduce((sum, p) => sum + p.amount_cents, 0);
-  // Projects (a documentary, say) this client is on → one nav link each.
-  const { data: myProjects } = adminConfigured ? await supabaseAdmin().from("projects").select("id, title").eq("client_id", client.id).then((r) => r, () => ({ data: [] })) : { data: [] };
-  const projectLinks = (myProjects || []).length ? (myProjects || []).map((pr) => <li key={pr.id} className="pnav-tab"><Link className="pnav-link" href={`/portal/projects/${pr.id}`} title="Where the film is and what we need from you">Your project</Link></li>) : null;
-
   const isAdmin = user.email?.toLowerCase() === ADMIN_EMAIL;
 
   // Their brief (latest intake row) — shown as a card so they can keep it current.
@@ -335,27 +319,8 @@ export default async function PortalPage({ searchParams }) {
     const plan = adminConfigured ? await loadPublishedPlan(supabaseAdmin(), client.id) : null;
     const days = adminConfigured ? await listDays(supabaseAdmin(), client.id, { forClient: true }).catch(() => null) : null;
     const months = adminConfigured ? await publishedMonths(supabaseAdmin(), client.id).catch(() => []) : [];
-    // The menu tab: Brandon's hourly rate and price list, the same ones the quote builder uses.
-    const menu = adminConfigured ? await getQuoteSettings(supabaseAdmin()).then((q) => ({ rate: q.rate, blocks: q.blocks }), () => null) : null;
     const unpaid = months.find((m) => !m.paid_at && m.pay_url && m.price_cents > 0);
     if (unpaid) todo.push({ who: "you", text: `${unpaid.label} content — pay link ready`, href: "/portal?tab=gallery#months" });
-    // Walk-ins (lib/walkin.js): their gift card and the one to pass on.
-    let gifts = null;
-    if (adminConfigured && !isAdmin) {
-      const w = await loadWalkin(supabaseAdmin(), user.email);
-      if (w?.utm?.gift?.amount > 0) {
-        const code = await referralCodeFor(supabaseAdmin(), user.email);
-        const pitch = referralPitch("business");
-        gifts = {
-          amount: Number(w.utm.gift.amount),
-          used: w.utm.gift.usedAt ? new Date(w.utm.gift.usedAt).toLocaleDateString("en-US", { month: "long", day: "numeric" }) : "",
-          from: w.utm.gift.from ? [w.utm.gift.fromName, w.utm.gift.fromBusiness].filter(Boolean).join(" at ") : "",
-          // Same words as the referral program; the link lands on "You've been gifted".
-          friend: code ? { code, link: giftLink(code), kick: pitch.kick, title: pitch.title, body: pitch.body, button: pitch.button, sms: pitch.text(code).replace(referralLink(code, "business"), giftLink(code)) } : null,
-        };
-      }
-    }
-    if (gifts && !gifts.used) todo.unshift({ who: "you", text: `You have a $${gifts.amount} gift card, and one to give a friend`, href: "/portal?tab=gifts#gifts" });
     // Agreements tab: what they need to sign, and what they already signed.
     const agreements = adminConfigured && !isAdmin ? await loadPortalAgreements(supabaseAdmin(), user.email).catch(() => []) : [];
     // Their monthly plan, live from Stripe: the "Your plan" card (lib/plan-status.js).
@@ -372,7 +337,7 @@ export default async function PortalPage({ searchParams }) {
     if (upcoming) todo.push({ who: "soon", text: `${upcoming.title} — ${new Date(upcoming.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}${upcoming.scripts ? ` · ${upcoming.scripts} script${upcoming.scripts === 1 ? "" : "s"} to read` : ""}`, href: `/portal/days/${upcoming.id}` });
     return (
       <PortalBusinessHome
-        nav={<PortalNav email={user.email} active={["menu", "plans"].includes(sp?.tab) ? "shop" : sp?.tab === "shoots" ? "days" : "galleries"} brand extra={projectLinks} asId={asId} />}
+        nav={<PortalNav email={user.email} active={sp?.tab === "shoots" ? "days" : "galleries"} brand asId={asId} />}
         preview={preview}
         needPhone={Boolean(client.needPhone)}
         musicLink={client.musicLink || ""}
@@ -391,9 +356,7 @@ export default async function PortalPage({ searchParams }) {
         plan={plan}
         days={days || []}
         months={months}
-        gifts={gifts}
         agreements={agreements}
-        menu={menu}
         formTodo={formTodo}
         tab={typeof sp?.tab === "string" ? sp.tab : "gallery"}
         next={keepAs(todo)}
@@ -420,7 +383,7 @@ export default async function PortalPage({ searchParams }) {
 
   return (
     <PortalBusinessHome
-      nav={<PortalNav email={user.email} isAdmin={isAdmin && !asId} active="galleries" extra={projectLinks} asId={asId} />}
+      nav={<PortalNav email={user.email} isAdmin={isAdmin && !asId} active="galleries" asId={asId} />}
       preview={preview}
       needPhone={Boolean(client.needPhone)}
       musicLink={client.musicLink || ""}

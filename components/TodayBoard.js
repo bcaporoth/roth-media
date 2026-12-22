@@ -30,7 +30,7 @@ export default function TodayBoard({ view }) {
   const { dayLabel, shoots, leads, owed, balances, numbers, notes = [], after = [], months = null, money: cash = null, music = null } = view;
   const s = shoots.next;
   const usd = (c) => (c / 100).toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
-  const STEP_WORD = { review: "ask for a review", referral: "send the $100 friend code", rebook: "say “book next year”" };
+  const STEP_WORD = { review: "ask for a review", rebook: "say “book next year”" };
   return (
     <div className="today">
       <p className="today-date">{dayLabel}</p>

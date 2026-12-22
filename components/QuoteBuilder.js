@@ -6,7 +6,7 @@
 // own Messages or Gmail — nothing sends on its own). Blocks & rate live in
 // the panel at the bottom. Math in lib/quotes.js; saved via /api/admin/quotes.
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import PriceTile from "./PriceTile";
 import { aboutTime, groupBlocks, lineInfo, money, optionTotals, quoteTotals, quoteExpired, quoteExpiry, QUOTE_DAYS } from "../lib/quotes";
 import { confirmTap } from "../lib/confirm-tap";
@@ -24,7 +24,6 @@ const blankQuote = (prefill = {}) => ({
   business: prefill.business || "", when: prefill.when || "", note: "", recommended: 0,
   options: LABELS.map((label) => ({ label, lines: [] })),
   from: prefill.from || "",
-  credit: null,
 });
 // "Set your price" is his own reminder on a price with no number yet, never the client's.
 const lineFrom = (b) => ({ block: b.id, name: b.name, unit: b.unit, qty: 1, shoot: b.shoot, edit: b.edit, flat: b.flat, note: /set your price/i.test(b.note || "") ? "" : b.note || "" });
@@ -146,17 +145,7 @@ export default function QuoteBuilder({ initial = [], settings: initialSettings, 
   const set = (k) => (e) => setQ((x) => ({ ...x, [k]: e.target.value }));
   const rate = settings.rate;
   const filled = q.options.filter((o) => o.lines.length);
-  const totals = useMemo(() => q.options.map((o) => quoteTotals(o, { rate, credit: q.credit })), [q.options, rate, q.credit]);
-
-  // Gift cards and credits this person can use (walk-in gift card, a
-  // friend's link, a thank-you credit). Looked up from their email.
-  const [credits, setCredits] = useState([]);
-  async function findCredits(email) {
-    const e = String(email || "").trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) { setCredits([]); return; }
-    try { const j = await api({ action: "credits", email: e }); setCredits(j.credits || []); } catch { setCredits([]); }
-  }
-  useEffect(() => { if (prefill?.email) findCredits(prefill.email); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const totals = useMemo(() => q.options.map((o) => quoteTotals(o, { rate })), [q.options, rate]);
 
   function setOption(i, o) { setQ((x) => ({ ...x, options: x.options.map((y, j) => (j === i ? o : y)) })); }
 
@@ -175,7 +164,6 @@ export default function QuoteBuilder({ initial = [], settings: initialSettings, 
       setMade({ url: j.url, copy: j.copy, phone: q.phone, email: q.email, name: q.name });
       setQ(blankQuote());
       setShown(1); setMore(false); setDayIso("");
-      setCredits([]);
     } catch (e2) { setErr(e2.message); }
     finally { setBusy(false); }
   }
@@ -221,7 +209,7 @@ export default function QuoteBuilder({ initial = [], settings: initialSettings, 
           <h3 className="qb-step">1. Who is it for?</h3>
           <div className="cpn-row">
             <label className="cpn-f"><span>Name *</span><input value={q.name} onChange={set("name")} required /></label>
-            <label className="cpn-f"><span>Email * <small>the receipt goes here</small></span><input type="email" value={q.email} onChange={(e) => setQ((x) => ({ ...x, email: e.target.value, credit: null }))} onBlur={(e) => findCredits(e.target.value)} required /></label>
+            <label className="cpn-f"><span>Email * <small>the receipt goes here</small></span><input type="email" value={q.email} onChange={(e) => setQ((x) => ({ ...x, email: e.target.value }))} required /></label>
           </div>
           {more || q.phone || q.business ? (
             <div className="cpn-row">
@@ -242,12 +230,6 @@ export default function QuoteBuilder({ initial = [], settings: initialSettings, 
             </label>
           </div>
           <label className="cpn-f"><span>About the day <small>they read this on the quote, your words</small></span><textarea rows={2} value={q.note} onChange={set("note")} /></label>
-
-          {credits.length > 0 && (
-            <p className="gcard-meta qb-credits">
-              <strong>They have {credits.map((c) => `${money(c.amount)} (${c.label})`).join(" and ")} to use.</strong> You don&apos;t take it off here. They can tick it on the quote page if they want to use it, or keep it for later.
-            </p>
-          )}
 
           <h3 className="qb-step">3. Tap what they get</h3>
           <div className={"qb-opts" + (shown > 1 ? "" : " is-one")}>

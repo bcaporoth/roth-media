@@ -10,7 +10,6 @@ import BookCall from "./BookCall";
 import { WORK_TITLE, WORK_STEPS } from "../lib/call";
 import { track } from "../lib/track";
 import { ASK } from "../lib/quotes";
-import { isReferralCode, REFERRAL_AMOUNT } from "../lib/referral-rules";
 import { PLANS, PLAN_ADS, planById } from "../lib/plans";
 
 // `plan` (t1|t2|t3) comes from /quote?for=business&plan=… when they tapped a
@@ -55,14 +54,6 @@ export default function BusinessAsk({ plan = "", flash = "" }) {
   const [who, setWho] = useState({ name: "", email: "", sid: "" }); // for the call picker after the form
   useEffect(() => { if (status === "sent") topRef.current?.scrollIntoView({ block: "start" }); }, [status]);
 
-  // Came in through a friend's link (?ref=FRIEND-NAME-1234): say so, and file
-  // the code with the request so Brandon can take the $100 off the quote.
-  const [friend, setFriend] = useState("");
-  useEffect(() => {
-    try { const c = String(new URLSearchParams(window.location.search).get("ref") || "").trim().toUpperCase(); if (isReferralCode(c)) setFriend(c); } catch {}
-  }, []);
-  const friendName = friend ? (() => { const s = friend.split("-")[1] || ""; return s.charAt(0) + s.slice(1).toLowerCase(); })() : "";
-
   const started = useRef(false);
   const touch = () => { if (!started.current) { started.current = true; track("quote_started", { category: "business" }); } };
 
@@ -88,7 +79,6 @@ export default function BusinessAsk({ plan = "", flash = "" }) {
       ["when", String(data.when || "").trim()],
       ["anything else", String(data.notes || "").trim()],
       ["best way to reach", data.reach || ""],
-      ["friend code", friend],
       ["first name", data.firstName], ["last name", data.lastName], ["email", data.email], ["phone", data.phone],
     ].filter(([, v]) => String(v || "").trim());
     try {
@@ -130,13 +120,6 @@ export default function BusinessAsk({ plan = "", flash = "" }) {
   return (
     <form className="qt-form ba-form" onSubmit={submit} onInput={touch} ref={topRef}>
       <input type="text" name="_honey" className="cform-honey qt-honey" tabIndex={-1} autoComplete="off" aria-hidden="true" />
-      {friend && (
-        <div className="qt-friend" role="status">
-          <strong>{friendName} sent you ${REFERRAL_AMOUNT} off.</strong>
-          <span>It&apos;s already on your quote. Nothing to type.</span>
-        </div>
-      )}
-
       {flash && (
         <section className="ba-step ba-flash">
           <p className="ba-num">Flash Film</p>

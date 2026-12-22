@@ -12,7 +12,7 @@ import { EMAIL } from "../lib/site";
 // looked exactly like it. Now, once the page knows someone is signed in, the
 // logo and the login link take them home instead:
 //   Brandon (the admin)  -> /portal/admin  (Studio)
-//   anyone else signed in -> /portal       (their portal; crew get sent on to /portal/crew there)
+//   anyone else signed in -> /portal       (their portal)
 // Signed-out visitors see the same links as before. The check reads the
 // session the browser already has (no network call), after the first paint,
 // so the pages stay static.

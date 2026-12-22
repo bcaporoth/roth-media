@@ -9,24 +9,21 @@ import { agreementText } from "../lib/agreements";
 
 const money = (n) => `$${Math.round(Number(n) || 0).toLocaleString("en-US")}`;
 
-export default function QuoteOffer({ token, options, recommended = 0, picked = null, credit = null, creditOn = false, note = "", when = "", business = "", name = "", checkout = true }) {
+export default function QuoteOffer({ token, options, recommended = 0, picked = null, note = "", when = "", business = "", name = "", checkout = true }) {
   const [sel, setSel] = useState(picked ?? (options[recommended] ? recommended : 0));
   const [status, setStatus] = useState("idle");
   const [err, setErr] = useState("");
   const o = options.find((x) => x.i === sel) || options[0];
   const many = options.length > 1;
-  // Their gift card: off unless they tick it. Not ticked = it stays on their account.
-  const [use, setUse] = useState(creditOn);
-  const off = credit && use && o.canUse ? credit.amount : 0;
-  const pay = o.total - off;
-  const text = agreementText("shoot", { client_name: name, business, period: when, amount_cents: pay * 100, lines: off ? [...o.lines, `${money(off)} off: ${credit.label} (${money(o.total)} before)`] : o.lines });
+  const pay = o.total;
+  const text = agreementText("shoot", { client_name: name, business, period: when, amount_cents: pay * 100, lines: o.lines });
 
   async function onSubmit(e) {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(e.currentTarget).entries());
     setStatus("going"); setErr("");
     try {
-      const res = await fetch("/api/q", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, option: o.i, useCredit: off > 0, signature: d.signature, agree: Boolean(d.agree), website: d.website }) });
+      const res = await fetch("/api/q", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, option: o.i, signature: d.signature, agree: Boolean(d.agree), website: d.website }) });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j.error || "Something went wrong");
       if (j.url) { window.location.assign(j.url); return; }
@@ -75,16 +72,6 @@ export default function QuoteOffer({ token, options, recommended = 0, picked = n
           <label className="cx-check"><input type="checkbox" name="agree" required /> <span>I&apos;ve read this agreement and agree to it{business ? ` for ${business}` : ""}.</span></label>
         </div>
       </section>
-
-      {credit && o.canUse && (
-        <label className={"qo-gift" + (use ? " is-on" : "")}>
-          <input type="checkbox" checked={use} onChange={(e) => setUse(e.target.checked)} />
-          <span>
-            <strong>Use my {money(credit.amount)} gift card on this</strong>
-            <small>{use ? `${money(o.total)} becomes ${money(pay)}.` : "Leave it unticked to keep it for another time."} {credit.label}.</small>
-          </span>
-        </label>
-      )}
 
       <div className="mx-pa-pay">
         {status === "error" && <p className="cx-error" role="alert">{err}</p>}

@@ -14,7 +14,6 @@ import ClientLogin from "./ClientLogin";
 import SendPortal from "./SendPortal";
 import { openContact } from "./ContactLinks";
 import { dueFor, STEPS, rebookText } from "../lib/after-delivery";
-import { referralText } from "../lib/referral-rules";
 import { usd } from "../lib/money-view";
 import { CALL, TYPES, TYPE_LABEL, intakeUrl, typeOf, latestBrief, INTAKE } from "../lib/intake";
 import { confirmTap } from "../lib/confirm-tap";
@@ -525,15 +524,6 @@ export default function ClientProfile({ initial, emailReady }) {
             )}
           </section>
 
-          {d.cart && (
-            <section className="cprof-card cprof-deliv cprof-mtab" id="cart">
-              <div className="cprof-cardhead"><h2>In their cart</h2><span className="gcard-meta">Updated {fmt(d.cart.updated_at || d.cart.created_at)} · from their Shop page</span></div>
-              {(d.cart.fields || []).length === 0 ? <p className="gcard-meta">Empty right now.</p> : (
-                <ul className="cprof-list">{d.cart.fields.map(([k, v]) => <li key={k}><strong>{k}</strong> <span className="gcard-meta">· {v}</span></li>)}</ul>
-              )}
-            </section>
-          )}
-
           {/* What they have right now: every bill and quote, first on the tab. */}
           <section className="cprof-card cprof-mtab" id="quotes">
             <div className="cprof-cardhead"><h2>Bills and quotes{bills.length + quotes.length > 0 && <em className="cprof-count">{bills.length + quotes.length}</em>}</h2>
@@ -583,8 +573,6 @@ export default function ClientProfile({ initial, emailReady }) {
               </>
             )}
           </section>
-          {/* The Friend code card sat here. 2026-12-04, Brandon: "get rid of
-              friend code for now." The referral program itself still runs. */}
         </div>
       </div>
 
@@ -767,14 +755,13 @@ function CallSheet({ call, client, brief, open, onToggle, onDelete, onError }) {
   );
 }
 
-// After delivery, per gallery: Sent → Review asked → Friend code sent →
-// Rebook nudge. The next step is the one lit up; the words are Brandon's
+// After delivery, per gallery: Sent → Review asked → Rebook nudge. The next step is the one lit up; the words are Brandon's
 // approved pitch copy, opened in his own Messages/Mail; a tap stamps it.
 // The symbol beside each tab name (components/LineIcon.js).
 const TAB_ICON = { shoots: "camera", paper: "page", notes: "pencil", gals: "image", money: "dollar", settings: "sliders", meet: "calendar" };
 
 function AfterDelivery({ gallery: g, client: c, type, say, fail }) {
-  const [stamps, setStamps] = useState({ referral_sent_at: g.referral_sent_at || null, rebook_nudged_at: g.rebook_nudged_at || null });
+  const [stamps, setStamps] = useState({ rebook_nudged_at: g.rebook_nudged_at || null });
   const gg = { ...g, ...stamps };
   const due = dueFor(gg);
   const has = (k) => Boolean(gg[STEPS.find((st) => st.key === k).at]);
@@ -783,7 +770,7 @@ function AfterDelivery({ gallery: g, client: c, type, say, fail }) {
   async function mark(field, undo = false) {
     try {
       const r = await api("/api/admin/gallery", { action: "mark", galleryId: g.id, field, undo });
-      setStamps((x) => ({ ...x, [field === "referral" ? "referral_sent_at" : "rebook_nudged_at"]: r.at }));
+      setStamps((x) => ({ ...x, rebook_nudged_at: r.at }));
       say(undo ? "Unmarked" : "Marked sent ✓");
     } catch (err) { fail(err); }
   }
@@ -800,12 +787,6 @@ function AfterDelivery({ gallery: g, client: c, type, say, fail }) {
         {STEPS.map((st) => <li key={st.key} className={has(st.key) ? "is-done" : due?.step === st.key ? "is-due" : ""}>{has(st.key) ? "✓ " : ""}{st.label}{has(st.key) ? ` ${fmt(gg[st.at])}` : ""}</li>)}
       </ol>
       {due?.step === "review" && <span className="cprof-chainact"><ReviewButton galleryId={g.id} clientEmail={noEmail ? "" : c.email} requestedAt={g.review_requested_at} /></span>}
-      {due?.step === "referral" && (
-        <span className="cprof-chainact">
-          {c.referral_code ? sendLinks(referralText(c.referral_code, type), "$100 for a friend") : <span className="gcard-meta">No friend code yet — reload the page once they've booked.</span>}
-          <button type="button" className="achip" onClick={() => mark("referral")}>Mark sent</button>
-        </span>
-      )}
       {due?.step === "rebook" && (
         <span className="cprof-chainact">
           {sendLinks(rebookText(c.name, type, g.event_date), "Next year?")}

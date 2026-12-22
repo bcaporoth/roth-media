@@ -52,7 +52,7 @@ export default function ClientsBoard({ initial, emailReady }) {
     return clients.filter((c) => {
       if (stage && c.stage !== stage) return false;
       if (!q) return true;
-      return [c.name, c.email, c.phone, STAGE_LABEL[c.stage], TYPE_LABEL[c.type], c.walkin ? "walk-in walkin" : "", c.gifted ? "gifted gift" : "", ...(c.galleries || []).map((g) => g.title)].join(" ").toLowerCase().includes(q);
+      return [c.name, c.email, c.phone, STAGE_LABEL[c.stage], TYPE_LABEL[c.type], c.walkin ? "walk-in walkin" : "", ...(c.galleries || []).map((g) => g.title)].join(" ").toLowerCase().includes(q);
     }).sort((a, b) => {
       // By email: people with no email yet go last. By name: a missing name falls back to the email.
       const mail = (c) => (isNoEmail(c.email) ? "\uffff" : String(c.email || "").toLowerCase());
@@ -176,7 +176,7 @@ export default function ClientsBoard({ initial, emailReady }) {
           const key = c.id || `lead-${c.email}`;
           const body = (
             <>
-            <strong>{c.name || (isNoEmail(c.email) ? "Unnamed" : c.email)} <span className={`itag stage-${c.stage}`}>{STAGE_LABEL[c.stage]}</span>{c.type && <span className="itag">{TYPE_LABEL[c.type]}</span>}{c.walkin && <span className="itag">Walk-in</span>}{c.gifted && <span className="itag">Gifted</span>}</strong>
+            <strong>{c.name || (isNoEmail(c.email) ? "Unnamed" : c.email)} <span className={`itag stage-${c.stage}`}>{STAGE_LABEL[c.stage]}</span>{c.type && <span className="itag">{TYPE_LABEL[c.type]}</span>}{c.walkin && <span className="itag">Walk-in</span>}</strong>
             <span className="gcard-meta">{isNoEmail(c.email) ? "no email yet" : c.email}{c.phone ? ` · ${c.phone}` : ""}</span>
             <span className="gcard-meta">
               {c.lead ? `Inquired ${fmt(c.created_at)} · not on the roster yet` : null}

@@ -7,7 +7,6 @@ import { clientAddresses } from "../../../../../lib/client-addresses";
 import { requireAdminPage } from "../../../../../lib/admin-guard";
 import { supabaseAdmin } from "../../../../../lib/supabase-admin";
 import { r2Configured, signedUrl, photoKey } from "../../../../../lib/r2";
-import { ensureReferralCode, listReferrals } from "../../../../../lib/referrals";
 import { newLeadCount } from "../../../../../lib/studio-data";
 import { clientStage, clientType } from "../../../../../lib/intake";
 import { resendConfigured } from "../../../../../lib/resend";
@@ -31,8 +30,8 @@ export default async function ClientPage({ params }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const db = supabaseAdmin();
-  let { data: client, error } = await db.from("clients").select("id, email, name, phone, notes, created_at, referral_code, inspo").eq("id", id).maybeSingle();
-  if (error) ({ data: client, error } = await db.from("clients").select("id, email, name, phone, notes, created_at, referral_code").eq("id", id).maybeSingle());
+  let { data: client, error } = await db.from("clients").select("id, email, name, phone, notes, created_at, inspo").eq("id", id).maybeSingle();
+  if (error) ({ data: client, error } = await db.from("clients").select("id, email, name, phone, notes, created_at").eq("id", id).maybeSingle());
   if (error) ({ data: client, error } = await db.from("clients").select("id, email, name, phone, notes, created_at").eq("id", id).maybeSingle());
   if (error) ({ data: client } = await db.from("clients").select("id, email, name, created_at").eq("id", id).maybeSingle());
   if (!client) notFound();
@@ -41,7 +40,7 @@ export default async function ClientPage({ params }) {
   const [{ data: subs }, { data: shoots }, { data: owned }, { data: payments }] = await Promise.all([
     db.from("submissions").select("id, created_at, updated_at, kind, name, email, phone, subject, summary, fields, notes, status, utm").eq("email", email).order("created_at", { ascending: false }),
     db.from("shoots").select("id, title, kind, status, date, start_time, address, place_label, notes").eq("client_email", email).order("date", { ascending: false, nullsFirst: false }).then((r) => r, () => ({ data: [] })),
-    db.from("galleries").select("id, title, share_token, cover_filename, media_count, event_date, created_at, ready_sent_at, review_requested_at, referral_sent_at, rebook_nudged_at").eq("client_id", client.id).order("created_at", { ascending: false })
+    db.from("galleries").select("id, title, share_token, cover_filename, media_count, event_date, created_at, ready_sent_at, review_requested_at, rebook_nudged_at").eq("client_id", client.id).order("created_at", { ascending: false })
       .then((r) => (r.error ? db.from("galleries").select("id, title, share_token, cover_filename, media_count, event_date, created_at").eq("client_id", client.id).order("created_at", { ascending: false }) : r)),
     db.from("payments").select("id, amount_cents, paid_on, note").eq("client_id", client.id).order("paid_on", { ascending: false }).then((r) => r, () => ({ data: [] })),
   ]);
@@ -115,13 +114,12 @@ export default async function ClientPage({ params }) {
   const addresses = clientAddresses({ subs: all, days: dayPlaces || [], shoots: shoots || [] });
   const data = {
     addresses,
-    client: { ...client, phone: client.phone || "", notes: client.notes || "", referral_code: client.referral_code || "" },
+    client: { ...client, phone: client.phone || "", notes: client.notes || "" },
     intakes: all.filter((s) => s.kind === "intake"),
     intakeSent: all.find((s) => s.kind === "intake_sent") || null,
     calls: all.filter((s) => s.kind === "call"),
     discovery: all.find((s) => s.kind === "discovery") || null,
     messages: all.filter((s) => !["intake", "intake_sent", "discovery", "call", "cart", "addresses", "quote_offer", "quote_settings"].includes(s.kind)),
-    cart: all.find((s) => s.kind === "cart") || null, // their Shop cart (lib/shop.js)
     // Quotes sent to them (Studio → Money → Quotes), newest first.
     quotes: all.filter((s) => s.kind === "quote_offer" && s.utm?.status !== "deleted").map((s) => ({ id: s.id, created_at: s.created_at, summary: s.summary || "", status: s.utm?.status || "sent", token: s.utm?.token || "", paid: s.utm?.paid || 0, viewedAt: s.utm?.viewedAt || null })),
     shoots: shoots || [],
@@ -136,11 +134,6 @@ export default async function ClientPage({ params }) {
     account: isNoEmail(email) ? null : accountView(await findAuthUser(db, email).catch(() => null)),
     stage: clientStage({ subs: all, shoots: shoots || [], galleries }),
     type: clientType({ subs: all, shoots: shoots || [] }),
-    referral: await (async () => {
-      const code = await ensureReferralCode(db, client).catch(() => null);
-      const { ready, rows } = await listReferrals(db, { email });
-      return { ready, code, sent: rows.filter((r) => r.referrer_email === email), got: rows.find((r) => r.referred_email === email) || null };
-    })(),
   };
   const newCount = await newLeadCount();
   return (

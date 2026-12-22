@@ -44,8 +44,6 @@ export const STUDIO_TABS = [
       // 2026-12-11: his week on top, every open project underneath. lib/plate.js
       { key: "plate", label: "My plate", href: "/portal/admin/plate" },
       { key: "shoots", label: "List", href: "/portal/admin/shoots" },
-      // 2026-12-11 Brandon: the big multi-day Projects page (built for St. Mary's) is on the back burner.
-      // The tab is hidden; the page and its data stay at /portal/admin/projects.
       { key: "playbook", label: "Playbook", href: "/portal/admin/playbook" },
       { key: "scripts", label: "Scripts", href: "/portal/admin/scripts" },
     ],
@@ -66,12 +64,6 @@ export const STUDIO_TABS = [
       { key: "money-home", label: "Money", href: "/portal/admin/money" },
       { key: "pay", label: "Payments", href: "/portal/admin/pay" },
       { key: "quotes", label: "Quotes", href: "/portal/admin/quotes" },
-      // Partners is parked (2026-12-04, Brandon: "get rid of this… not usable
-      // right now, put on backburner"). The page and its code are kept;
-      // /portal/admin/partners sends him to Payments. To bring it back, put
-      // this line back and flip PARKED in that page:
-      // { key: "partners", label: "Partners", href: "/portal/admin/partners" },
-      { key: "coupons", label: "Coupons", href: "/portal/admin/coupons" },
     ],
   },
   {
@@ -79,11 +71,9 @@ export const STUDIO_TABS = [
     label: "More",
     href: "/portal/admin/walkin",
     subs: [
-      // 2026-12-11 Brandon: "we can hide the stats page… doesn't have any value to me." Tab hidden, page kept at /portal/admin/stats.
       { key: "walkin", label: "Walk-in", href: "/portal/admin/walkin" },
       { key: "card", label: "Card & QR", href: "/portal/admin/card" },
       { key: "vault", label: "Vault", href: "/portal/admin/vault" },
-      // 2026-12-11 Brandon: "can also eliminate the staff page." Tab hidden, page kept at /portal/admin/staff.
       { key: "look", label: "✦ Look", look: true },
     ],
   },
