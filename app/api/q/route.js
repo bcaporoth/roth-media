@@ -3,84 +3,127 @@ import crypto from "node:crypto";
 import { stripe, stripeConfigured } from "../../../lib/stripe";
 import { adminConfigured, supabaseAdmin } from "../../../lib/supabase-admin";
 import { TEXT_VERSION, agreementText } from "../../../lib/agreements";
-import { getQuoteByToken, patchQuote } from "../../../lib/quotes-server";
-import { lineFull, lineLabel, money, quoteTotals, quoteExpired, QUOTE_DAYS } from "../../../lib/quotes";
+import { claimQuote, getQuoteByToken, patchQuote } from "../../../lib/quotes-server";
+import { lineFull, lineInfo, lineLabel, money, packageName, quoteTotals, quoteExpired, QUOTE_DAYS } from "../../../lib/quotes";
+import { billIdOf } from "../../../lib/proposal";
 import { clip } from "../../../lib/visitor";
 import { creditsFor } from "../../../lib/walkin";
+import { resendConfigured, sendEmail } from "../../../lib/resend";
+import { LEAD_ALERT_TO, leadAlertEmail } from "../../../lib/studio-emails";
 
 export const dynamic = "force-dynamic";
 const bad = (msg, status = 422) => NextResponse.json({ error: msg }, { status });
+const newToken = () => crypto.randomBytes(9).toString("base64url");
 
-// /q/<token>: the client picked an option and typed their name. The price
-// comes from the stored quote, never the browser. Their pick becomes a
-// signed Content Day agreement (the same table /sign uses), then Stripe
-// Checkout for the full amount. lib/booking.js marks it paid.
+// /q/<token>, steps 2 and 3 (lib/proposal.js). The price comes from the
+// stored quote, never the browser.
+//   sign  → saves the signed agreement (kind "job", no money on it) and makes
+//           the bill (kind "invoice") from the option they picked
+//   card  → Stripe Checkout for that bill; lib/booking.js marks it paid
+//   check → the bill stays open, marked "waiting on their check"; Brandon
+//           taps Mark paid when it arrives
 export async function POST(request) {
-  if (!adminConfigured) return bad("Quotes aren't switched on yet — text Brandon at 845-549-4425.", 503);
+  if (!adminConfigured) return bad("Proposals aren't switched on yet. Text Brandon at 845-549-4425.", 503);
   const b = await request.json().catch(() => ({}));
   if (b.website) return bad("Bad request");
   const db = supabaseAdmin();
   const q = await getQuoteByToken(db, clip(b.token, 40));
-  if (!q || q.status === "void" || q.status === "deleted") return bad("That link has expired — text Brandon for a new one.", 404);
-  if (q.status === "paid") return bad("This one's already paid — thank you!", 409);
-  if (quoteExpired(q)) return bad(`This quote was good for ${QUOTE_DAYS} days and has expired — text Brandon at 845-549-4425 for a fresh one.`, 410);
+  if (!q || q.status === "void" || q.status === "deleted") return bad("That link has expired. Text Brandon for a new one.", 404);
+  if (q.status === "paid") return bad("This one's already paid. Thank you!", 409);
+  if (b.action === "sign") return sign(request, db, q, b);
+  if (b.action === "card" || b.action === "check") return pay(request, db, q, b.action);
+  return bad("Bad request", 400);
+}
+
+async function sign(request, db, q, b) {
+  if (q.status === "signed") return bad("You already signed this one. Refresh the page to pay.", 409);
+  if (quoteExpired(q)) return bad(`This proposal was good for ${QUOTE_DAYS} days and has expired. Text Brandon at 845-549-4425 for a fresh one.`, 410);
   const idx = Number(b.option);
   const option = Number.isInteger(idx) ? (q.options || [])[idx] : null;
   if (!option) return bad("Pick one of the options first");
   const signature = clip(b.signature, 120);
   if (!b.agree || signature.length < 2) return bad("Type your name to sign, and check the box");
 
-  // Their gift card / credit, only if they ticked the box — looked up here,
+  // Their gift card / credit, only if they ticked the box: looked up here,
   // never taken from the browser. Not ticked = it stays on their account.
   let credit = b.useCredit ? (await creditsFor(db, q.email))[0] || null : null;
   if (credit && quoteTotals(option, { rate: q.rate }).total - credit.amount < 5) credit = null;
   const priced = quoteTotals(option, { rate: q.rate, credit });
   const total = priced.total;
-  const lines = option.lines.map(lineLabel);
-  if (priced.off) lines.push(`${money(priced.off)} off: ${credit.label} (${money(priced.list)} before)`);
+  // Brandon changed the proposal while they had it open: they must sign the
+  // price they can see.
+  if (Number(b.total) !== total) return bad("This proposal was just updated. Refresh the page to see the new one.", 409);
+  const offLine = priced.off ? [`${money(priced.off)} off: ${credit.label} (${money(priced.list)} before)`] : [];
   const now = new Date().toISOString();
-  const base = {
-    kind: "shoot", client_name: q.name, client_email: q.email, client_phone: q.phone || "",
-    business: q.business || "", site_url: "", amount_cents: total * 100, period: q.when || "",
-    note: clip(`${option.label}: ${lines.join(" · ")}`, 600),
-  };
-  const row = {
-    ...base,
-    token: crypto.randomBytes(9).toString("base64url"),
-    sign_required: true, status: "signed",
-    signed_name: signature, signed_at: now,
+
+  // Only one signature can win, even on a double tap.
+  const agreementToken = newToken();
+  if (!(await claimQuote(db, q, { status: "signed", picked: idx, total, credit, agreementToken, signedName: signature, signedAt: now }))) return bad("This proposal just changed. Refresh the page.", 409);
+  const undo = async () => { try { await patchQuote(db, q.id, { status: "sent", picked: null, agreementToken: "", signedName: "", signedAt: "" }); } catch {} };
+
+  const who = { client_name: q.name, client_email: q.email, client_phone: q.phone || "", business: q.business || "", site_url: "" };
+  const { data: ag, error } = await db.from("agreements").insert({
+    ...who, token: agreementToken, kind: "job", amount_cents: 0, period: clip(q.when, 60),
+    note: clip([...option.lines.map(lineLabel), ...offLine].join(" · "), 600),
+    sign_required: true, status: "signed", signed_name: signature, signed_at: now,
     signed_ip: (request.headers.get("x-forwarded-for") || "").split(",")[0].trim(),
     signed_ua: clip(request.headers.get("user-agent"), 200),
-    // The agreement spells out what each line is; the short labels above
-    // stay for the receipt and the note.
-    agreement_text: agreementText("shoot", { ...base, lines: [...option.lines.map(lineFull), ...lines.slice(option.lines.length)] }),
-    text_version: `${TEXT_VERSION}-quote`,
-  };
-  const { data: ag, error } = await db.from("agreements").insert(row).select("id, token").single();
-  if (error) return bad("Couldn't save your signature — try again or text Brandon.", 500);
-  // A different pick than last time: the old unpaid agreement is voided.
-  if (q.agreementId && q.agreementId !== ag.id) {
-    try { await db.from("agreements").update({ status: "void" }).eq("id", q.agreementId).neq("status", "paid"); } catch {}
-  }
-  await patchQuote(db, q.id, { status: "signed", picked: idx, total, credit, agreementId: ag.id, agreementToken: ag.token, signedName: signature, signedAt: now });
-  if (!stripeConfigured) return NextResponse.json({ signed: true, url: "" });
+    agreement_text: agreementText("shoot", { ...who, proposal: true, period: q.when || "", amount_cents: total * 100, lines: [...option.lines.map(lineFull), ...offLine] }),
+    text_version: `${TEXT_VERSION}-proposal`,
+  }).select("id").single();
+  if (error) { await undo(); return bad("Couldn't save your signature. Try again or text Brandon.", 500); }
 
+  const { data: bill, error: billError } = await db.from("agreements").insert({
+    ...who, token: newToken(), kind: "invoice", amount_cents: total * 100,
+    period: clip(option.lines.map((l) => lineInfo(l).title).join(" + "), 60), // a bill's "what it's for"
+    note: clip([...option.lines.map(lineLabel), ...offLine].join(" · "), 600),
+    sign_required: false, status: "sent", agreement_text: "", text_version: TEXT_VERSION,
+  }).select("id").single();
+  if (billError) {
+    try { await db.from("agreements").update({ status: "void" }).eq("id", ag.id); } catch {}
+    await undo();
+    return bad("Couldn't make your bill. Try again or text Brandon.", 500);
+  }
+  await patchQuote(db, q.id, { agreementId: ag.id, billId: bill.id });
+  return NextResponse.json({ signed: true });
+}
+
+async function pay(request, db, q, how) {
+  if (q.status !== "signed") return bad("Sign the agreement first", 409);
+  const { data: bill } = await db.from("agreements").select("id, token, status, amount_cents").eq("id", billIdOf(q)).maybeSingle();
+  if (!bill || bill.status === "void") return bad("That bill was taken back. Text Brandon at 845-549-4425.", 404);
+  if (bill.status === "paid") return bad("This one's already paid. Thank you!", 409);
+  const option = (q.options || [])[q.picked] || { label: "", lines: [] };
+  const amt = money(bill.amount_cents / 100);
+  const who = q.business || q.name;
+
+  if (how === "check") {
+    if (q.payBy !== "check") {
+      await patchQuote(db, q.id, { payBy: "check", checkAt: new Date().toISOString() });
+      if (resendConfigured) {
+        const fields = [["what it's for", option.lines.map((l) => lineInfo(l).title).join(" + ")], ["amount", amt], ["when", q.when || ""], ["name", q.name], ["email", q.email], ["phone", q.phone || ""], ["business", q.business || ""]].filter(([, v]) => v);
+        try { await sendEmail({ to: LEAD_ALERT_TO, ...leadAlertEmail({ kind: "booking", name: q.name, email: q.email, phone: q.phone || "", subject: `Signed, paying by check: ${who} · ${amt}`, summary: `${who} signed and is sending a check for ${amt}. Tap Mark paid when it arrives.`, fields }) }); } catch {}
+      }
+    }
+    return NextResponse.json({ ok: true });
+  }
+
+  if (!stripeConfigured) return bad("Card payment isn't switched on yet. Text Brandon at 845-549-4425.", 503);
   const origin = new URL(request.url).origin;
   const site = /(^|\.)rothmediaco\.com$/.test(new URL(origin).hostname) || /localhost/.test(origin) ? origin : "https://rothmediaco.com";
-  const who = q.business || q.name;
-  const metadata = { kind: "agreement", agreement: String(ag.id), token: ag.token, agreement_kind: "shoot", quote: String(q.id), option: option.label, name: q.name, business: q.business || "", phone: q.phone || "" };
+  const metadata = { kind: "agreement", agreement: String(bill.id), token: bill.token, agreement_kind: "invoice", quote: String(q.id), option: packageName(option), name: q.name, business: q.business || "", phone: q.phone || "" };
   try {
     const session = await stripe("POST", "/checkout/sessions", {
       mode: "payment",
-      line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: total * 100, product_data: { name: `${option.label} — ${who}${q.when ? ` · ${q.when}` : ""}`, description: clip(lines.join(" · "), 300) } } }],
+      line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: bill.amount_cents, product_data: { name: `${packageName(option)} — ${who}${q.when ? ` · ${q.when}` : ""}`, description: clip(option.lines.map(lineLabel).join(" · "), 300) || undefined } } }],
       customer_email: q.email,
       metadata,
-      payment_intent_data: { description: `Quote: ${option.label} — ${who}`, metadata },
+      payment_intent_data: { description: `Proposal: ${packageName(option)} — ${who}`, metadata },
       success_url: `${site}/q/${q.token}?s={CHECKOUT_SESSION_ID}`,
       cancel_url: `${site}/q/${q.token}`,
-      custom_text: { submit: { message: `That's ${money(total)}, paid in full. Receipt by email; Brandon will be in touch to plan the shoot.` } },
+      custom_text: { submit: { message: `That's ${amt}, paid in full. Receipt by email; Brandon will be in touch to plan the shoot.` } },
     });
-    return NextResponse.json({ signed: true, url: session.url });
+    return NextResponse.json({ url: session.url });
   } catch (err) {
     return bad(err.message, 502);
   }

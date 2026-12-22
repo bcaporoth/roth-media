@@ -472,7 +472,7 @@ const MENU_SECTIONS = [
   { title: "Ads, posting & website", ids: ["ads", "posting", "website"] },
 ];
 // "upkeep" (2026-12-07) is Brandon's own billing button: the website row already says what upkeep costs each month.
-const MENU_HIDE = ["halfday", "fullday", "photos", "headshots", "lighting", "mics", "second", "highlight", "interview", "upkeep"];
+const MENU_HIDE = ["content-day", "event", "day-event", "halfday", "fullday", "photos", "headshots", "lighting", "mics", "second", "highlight", "interview", "upkeep"];
 // What a line is called on the client's list (the quote builder keeps its own names).
 const MENU_NAME = { "project-small": "Small project", "project-big": "Big project", reel: "Extra reel", shortfilm: "Extra short film", photoset: "Photo set", coverage: "Extra hour on site", homevideo: "Inside the house", "house-all": "The whole property" };
 const MENU_NOTE = { coverage: "One more hour of filming" };

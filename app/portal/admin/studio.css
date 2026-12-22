@@ -677,7 +677,7 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .qb-opt-foot strong { font-size: 1.5rem; }
 .qb-made { display: grid; gap: 0.6rem; border-color: var(--clay, #b06a4f); }
 .qb-made-title, .qb-made-link { margin: 0; }
-.qb-made-link a { word-break: break-all; }
+.qb-made-link a { word-break: break-all; color: inherit; }
 .qb-card-opts { list-style: none; margin: 0.3rem 0; padding: 0; display: grid; gap: 0.25rem; }
 .qb-card-opts li { display: flex; justify-content: space-between; gap: 0.6rem; font-size: 0.92rem; }
 .qb-card-opts li.is-picked { font-weight: 700; color: var(--clay, #b06a4f); }
@@ -1421,3 +1421,14 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .gview-btns .achip.is-go { background: #f4f4f2; border-color: #f4f4f2; color: #141414; font-weight: 600; }
 .gview-note, .gview-file { margin: 0; font-size: 0.75rem; opacity: 0.65; overflow-wrap: anywhere; }
 .gview-note a { color: #f4efe6; text-decoration: underline; }
+
+/* 2026-12-22: the proposal's words in Studio → Money → Proposals (QuoteBuilder.js). */
+.qb-words { display: grid; gap: 0.6rem; justify-items: start; }
+.qb-words > .cpn-f, .qb-look { width: 100%; }
+.qb-look { padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: 12px; line-height: 1.6; max-height: 30rem; overflow: auto; }
+.qb-look .pf-words > * { margin: 0 0 0.8rem; }
+.qb-look h3 { font-size: 1.2rem; }
+.qb-look h4 { font-size: 1rem; }
+.qb-look ul { padding-left: 1.2rem; }
+.qb-look table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.qb-look :is(th, td) { text-align: left; vertical-align: top; padding: 0.4rem 0.6rem 0.4rem 0; border-bottom: 1px solid var(--line); }

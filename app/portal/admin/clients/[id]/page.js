@@ -17,7 +17,7 @@ import { completeness } from "../../../../../lib/brand";
 import { listDays } from "../../../../../lib/scripts-server";
 import { findAuthUser, accountView } from "../../../../../lib/auth-users";
 import { isNoEmail } from "../../../../../lib/no-email";
-import { AGREEMENT_KINDS, money as agMoney, offerExpired } from "../../../../../lib/agreements";
+import { AGREEMENT_KINDS, money as agMoney, offerExpired, signOnly } from "../../../../../lib/agreements";
 import { loadPlans } from "../../../../../lib/plan-status";
 import { paidLine, selectPaid } from "../../../../../lib/paid-by-hand";
 
@@ -69,12 +69,12 @@ export default async function ClientPage({ params }) {
         const k = AGREEMENT_KINDS[a.kind] || AGREEMENT_KINDS.upkeep;
         const needsSign = a.kind !== "invoice" && a.sign_required;
         const [status, tone] = a.status === "paid" ? [a.sign_required && a.signed_at ? "Signed and paid" : "Paid", "done"]
-          : a.status === "signed" && a.kind === "general" ? ["Signed", "done"]
+          : a.status === "signed" && signOnly(a.kind) ? ["Signed", "done"]
           : a.status === "signed" ? ["Signed, not paid yet", "part"]
           : offerExpired(a) ? ["Expired", ""]
           : [needsSign ? "Waiting on their signature" : "Waiting on payment", ""];
         const amt = a.amount_cents ? agMoney(a.status === "paid" ? a.paid_cents || a.amount_cents : a.amount_cents) : "";
-        return { id: a.id, title: `${k.title}${a.period ? ` · ${a.period}` : ""}`, status, tone, detail: [amt, a.signed_at ? `signed ${on(a.signed_at)}` : `sent ${on(a.created_at)}`, a.status === "paid" ? paidLine(a) : ""].filter(Boolean).join(" · "), href: `/sign/${a.token}`, paid: a.status === "paid", signed: Boolean(a.signed_at), bill: a.kind === "invoice", plan: a.kind === "plan", general: a.kind === "general", what: a.period || "", amount: amt, owed: a.status === "paid" || a.kind === "general" || offerExpired(a) ? 0 : a.amount_cents || 0 };
+        return { id: a.id, title: `${k.title}${a.period ? ` · ${a.period}` : ""}`, status, tone, detail: [amt, a.signed_at ? `signed ${on(a.signed_at)}` : `sent ${on(a.created_at)}`, a.status === "paid" ? paidLine(a) : ""].filter(Boolean).join(" · "), href: `/sign/${a.token}`, paid: a.status === "paid", signed: Boolean(a.signed_at), bill: a.kind === "invoice", plan: a.kind === "plan", general: a.kind === "general", signOnly: signOnly(a.kind), what: a.period || "", amount: amt, owed: a.status === "paid" || signOnly(a.kind) || offerExpired(a) ? 0 : a.amount_cents || 0 };
       });
     }
   } catch { agreementsReady = false; }
@@ -124,7 +124,7 @@ export default async function ClientPage({ params }) {
     messages: all.filter((s) => !["intake", "intake_sent", "discovery", "call", "cart", "addresses", "quote_offer", "quote_settings"].includes(s.kind)),
     cart: all.find((s) => s.kind === "cart") || null, // their Shop cart (lib/shop.js)
     // Quotes sent to them (Studio → Money → Quotes), newest first.
-    quotes: all.filter((s) => s.kind === "quote_offer" && s.utm?.status !== "deleted").map((s) => ({ id: s.id, created_at: s.created_at, summary: s.summary || "", status: s.utm?.status || "sent", token: s.utm?.token || "", paid: s.utm?.paid || 0, viewedAt: s.utm?.viewedAt || null })),
+    quotes: all.filter((s) => s.kind === "quote_offer" && s.utm?.status !== "deleted").map((s) => ({ id: s.id, created_at: s.created_at, summary: s.summary || "", status: s.utm?.status || "sent", token: s.utm?.token || "", paid: s.utm?.paid || 0, viewedAt: s.utm?.viewedAt || null, sentAt: s.utm?.sentAt || s.created_at, payBy: s.utm?.payBy || "", billId: s.utm?.billId || "" })),
     shoots: shoots || [],
     galleries,
     payments: payments || [],
