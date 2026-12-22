@@ -3,9 +3,11 @@ import { setPlanStop } from "../../../../lib/plan-status";
 import crypto from "node:crypto";
 import { isAdminRequest } from "../../../../lib/admin-guard";
 import { supabaseAdmin } from "../../../../lib/supabase-admin";
-import { AGREEMENT_KINDS, TEXT_VERSION, agreementText, sendCopy } from "../../../../lib/agreements";
+import { AGREEMENT_KINDS, TEXT_VERSION, agreementText, sendCopy, signOnly } from "../../../../lib/agreements";
+import { billPaidByHand } from "../../../../lib/booking";
 import { planById } from "../../../../lib/plans";
 import { clip } from "../../../../lib/visitor";
+import { PAY_METHODS, missingPaidCols, paidLine, receivedAt } from "../../../../lib/paid-by-hand";
 
 export const dynamic = "force-dynamic";
 const bad = (msg, status = 422) => NextResponse.json({ error: msg }, { status });
@@ -17,7 +19,7 @@ export async function POST(request) {
   if (!(await isAdminRequest())) return bad("Not authorized", 401);
   const b = await request.json().catch(() => ({}));
   if (b.void && b.id) {
-    const { error } = await supabaseAdmin().from("agreements").update({ status: "void" }).eq("id", b.id).neq("status", "paid").or("kind.neq.general,status.neq.signed"); // a signed working agreement stays
+    const { error } = await supabaseAdmin().from("agreements").update({ status: "void" }).eq("id", b.id).neq("status", "paid").or("kind.not.in.(general,job),status.neq.signed"); // what they signed stays
     return error ? bad("Couldn't void that", 500) : NextResponse.json({ ok: true });
   }
   // Stop a monthly plan at the end of the month already paid for, or undo that
@@ -33,12 +35,22 @@ export async function POST(request) {
     const { data: row } = await db.from("agreements").select("id, kind, status, amount_cents").eq("id", b.id).maybeSingle();
     if (!row) return bad("That bill isn't here any more", 404);
     if (row.kind === "plan") return bad("A monthly plan is paid through Stripe");
-    if (row.kind === "general") return bad("There is nothing to pay on a working agreement");
+    if (signOnly(row.kind)) return bad("There is nothing to pay on this one. Mark its bill paid instead.");
     if (row.status === "paid" || row.status === "void") return bad("That one is already closed");
-    const { error } = await db.from("agreements").update({ status: "paid", paid_cents: row.amount_cents, paid_at: new Date().toISOString() }).eq("id", b.id);
-    return error ? bad("Couldn't mark that paid", 500) : NextResponse.json({ ok: true });
+    // How they paid, the check number and the day it came in (2026-12-21, Croft paying by check).
+    const method = PAY_METHODS[b.method] ? b.method : "";
+    const ref = clip(String(b.ref || "").trim(), 40);
+    const at = receivedAt(String(b.date || ""));
+    if (!at) return bad("Pick the day the payment came in (today or earlier)");
+    const base = { status: "paid", paid_cents: row.amount_cents, paid_at: at };
+    let { error } = await db.from("agreements").update({ ...base, paid_method: method, paid_ref: ref }).eq("id", b.id);
+    let detailsSaved = !error;
+    if (missingPaidCols(error)) { ({ error } = await db.from("agreements").update(base).eq("id", b.id)); detailsSaved = false; } // supabase/paid-by-hand.sql not run yet
+    if (error) return bad("Couldn't mark that paid", 500);
+    try { await billPaidByHand(db, row.id, { paid: row.amount_cents / 100, method }); } catch {} // from a proposal → its step 4
+    return NextResponse.json({ ok: true, detailsSaved, line: paidLine(detailsSaved ? { ...base, paid_method: method, paid_ref: ref } : base) });
   }
-  const kind = AGREEMENT_KINDS[b.kind] ? b.kind : "upkeep";
+  const kind = AGREEMENT_KINDS[b.kind] && b.kind !== "job" ? b.kind : "upkeep";
   // A monthly plan: the tier, its fee and an optional ads fee (dollars a
   // month). The total is what Stripe charges every month.
   const tier = kind === "plan" ? planById(String(b.plan || "")) : null;

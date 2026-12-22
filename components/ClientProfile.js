@@ -20,6 +20,8 @@ import { confirmTap } from "../lib/confirm-tap";
 import { callOf, callLabel, callLink } from "../lib/call";
 import CopyButton from "./CopyButton";
 import QuickBill from "./QuickBill";
+import PaidForm from "./PaidForm";
+import { quoteStage } from "../lib/quotes";
 import LineIcon from "./LineIcon";
 import AddressInput from "./AddressInput";
 import CalendlyBook from "./CalendlyBook";
@@ -197,13 +199,15 @@ export default function ClientProfile({ initial, emailReady }) {
       say(stop ? "Plan will stop at the end of the paid month" : "Plan is back on");
     } catch (err) { fail(err); }
   }
-  // Paid outside Studio. It counts as money collected today.
-  async function markPaid(a) {
-    if (!confirmTap(`Mark "${a.what || a.title}" as paid? Use this when they paid you outside the site.`)) return;
+  // Paid outside Studio (a check, cash, Venmo). Mark paid opens a small form:
+  // how they paid, the check number, the day it came in. It counts as money collected that day.
+  const [paying, setPaying] = useState(null); // the bill whose Mark paid form is open
+  async function markPaid(a, f) {
     try {
-      await api("/api/admin/agreements", { markPaid: true, id: a.id });
-      setD((x) => ({ ...x, agreements: (x.agreements || []).map((y) => (y.id === a.id ? { ...y, paid: true, status: "Paid", tone: "done", owed: 0 } : y)) }));
-      say("Marked paid");
+      const r = await api("/api/admin/agreements", { markPaid: true, id: a.id, method: f.method, ref: f.ref, date: f.date });
+      setD((x) => ({ ...x, agreements: (x.agreements || []).map((y) => (y.id === a.id ? { ...y, paid: true, status: "Paid", tone: "done", owed: 0, detail: [y.amount, r.line].filter(Boolean).join(" · ") } : y)), quotes: (x.quotes || []).map((q) => (q.billId === a.id ? { ...q, status: "paid", paid: (a.owed || 0) / 100 } : q)) }));
+      setPaying(null);
+      say(r.detailsSaved === false ? "Marked paid. To keep the check number too, run supabase/paid-by-hand.sql once" : "Marked paid");
     } catch (err) { fail(err); }
   }
   async function deleteCall(call) {
@@ -223,7 +227,9 @@ export default function ClientProfile({ initial, emailReady }) {
   const paidQuote = quotes.find((q) => q.status === "paid") || null;
   const needsDay = paidQuote && !(d.shoots || []).length && !(d.days || []).length;
   const planFrom = inquiry || d.messages.find((m) => m.kind === "booking") || null;
-  const quoteState = (q) => (q.status === "paid" ? "Paid $" + Number(q.paid || 0).toLocaleString("en-US") : q.status === "signed" ? "Signed, not paid yet" : q.status === "void" ? "Voided" : q.viewedAt ? "Opened" : "Sent");
+  const quoteState = (q) => quoteStage(q).label;
+  // Bills from a proposal whose client said "I'll pay by check".
+  const checkBills = new Set(quotes.filter((q) => q.payBy === "check" && q.status === "signed").map((q) => q.billId));
   async function planDay() {
     if (!planFrom || planning) return;
     setPlanning(true);
@@ -454,8 +460,9 @@ export default function ClientProfile({ initial, emailReady }) {
                 {a.planLine && <span className="gcard-meta cprof-planline"> · {a.planLine}</span>}
                 {(a.planState === "active" || a.planState === "failed") && <button type="button" className="cprof-signdel" onClick={() => planStop(a, true)}>Stop this plan</button>}
                 {a.planState === "stopping" && <button type="button" className="cprof-signdel" onClick={() => planStop(a, false)}>Keep it going</button>}
-                {!a.paid && !a.plan && !a.general && <button type="button" className="cprof-signdel" onClick={() => markPaid(a)}>Mark paid</button>}
-                {!a.paid && !(a.general && a.signed) && <button type="button" className="cprof-signdel" onClick={() => deleteAgreement(a)} aria-label={`Delete ${a.title}`}>Delete</button>}
+                {!a.paid && !a.plan && !a.signOnly && <button type="button" className="cprof-signdel" onClick={() => setPaying(paying === a.id ? null : a.id)}>Mark paid</button>}
+                {!a.paid && !(a.signOnly && a.signed) && <button type="button" className="cprof-signdel" onClick={() => deleteAgreement(a)} aria-label={`Delete ${a.title}`}>Delete</button>}
+                {paying === a.id && <PaidForm what={a.what || a.title} amount={a.amount} onSave={(f) => markPaid(a, f)} onCancel={() => setPaying(null)} />}
               </li>
             ))}</ul>
           )}
@@ -527,24 +534,25 @@ export default function ClientProfile({ initial, emailReady }) {
           {/* What they have right now: every bill and quote, first on the tab. */}
           <section className="cprof-card cprof-mtab" id="quotes">
             <div className="cprof-cardhead"><h2>Bills and quotes{bills.length + quotes.length > 0 && <em className="cprof-count">{bills.length + quotes.length}</em>}</h2>
-              <a className="achip" href={quoteHref}>+ Build a quote</a>
+              <a className="achip" href={quoteHref}>+ New proposal</a>
             </div>
-            {bills.length + quotes.length === 0 && <p className="gcard-meta">Nothing sent yet. Tap a price under Quick bill, or build a quote.</p>}
+            {bills.length + quotes.length === 0 && <p className="gcard-meta">Nothing sent yet. Tap a price under Quick bill, or make a proposal.</p>}
             {bills.length + quotes.length > 0 && (
               <ul className="cprof-list cprof-signs cprof-sent">
                 {bills.map((a) => (
                   <li key={a.id}>
-                    <span className={"itag " + (a.tone === "done" ? "itag-booked" : a.tone === "part" ? "itag-contacted" : "")}>{a.status}</span>{" "}
+                    <span className={"itag " + (a.tone === "done" ? "itag-booked" : a.tone === "part" || checkBills.has(a.id) ? "itag-contacted" : "")}>{!a.paid && checkBills.has(a.id) ? "Waiting on their check" : a.status}</span>{" "}
                     <strong>{a.what || "Bill"}</strong> <span className="gcard-meta">· {a.detail}</span>{" "}
                     <a href={a.href} target="_blank" rel="noreferrer">Open</a>
-                    {!a.paid && <button type="button" className="cprof-signdel" onClick={() => markPaid(a)}>Mark paid</button>}
+                    {!a.paid && <button type="button" className="cprof-signdel" onClick={() => setPaying(paying === a.id ? null : a.id)}>Mark paid</button>}
                     {!a.paid && <button type="button" className="cprof-signdel" onClick={() => deleteAgreement(a)} aria-label={`Delete the bill for ${a.what || a.title}`}>Delete</button>}
+                    {paying === a.id && <PaidForm what={a.what || a.title} amount={a.amount} onSave={(f) => markPaid(a, f)} onCancel={() => setPaying(null)} />}
                   </li>
                 ))}
                 {quotes.map((q) => (
                   <li key={q.id}>
                     <span className={"itag " + (q.status === "paid" ? "itag-booked" : q.status === "signed" ? "itag-contacted" : "")}>{quoteState(q)}</span>{" "}
-                    <strong>Quote</strong> <span className="gcard-meta">· {q.summary} · sent {fmt(q.created_at)}</span>{" "}
+                    <strong>Proposal</strong> <span className="gcard-meta">· {q.summary} · sent {fmt(q.created_at)}</span>{" "}
                     {q.token && <a href={"/q/" + q.token} target="_blank" rel="noreferrer">Open</a>}
                   </li>
                 ))}

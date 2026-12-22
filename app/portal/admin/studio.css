@@ -681,7 +681,17 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .qb-opt-foot strong { font-size: 1.5rem; }
 .qb-made { display: grid; gap: 0.6rem; border-color: var(--clay, #b06a4f); }
 .qb-made-title, .qb-made-link { margin: 0; }
-.qb-made-link a { word-break: break-all; }
+.qb-made-link a { word-break: break-all; color: inherit; }
+/* 2026-12-22: the proposal's words in Studio → Money → Proposals (QuoteBuilder.js). */
+.qb-words { display: grid; gap: 0.6rem; justify-items: start; }
+.qb-words > .cpn-f, .qb-look { width: 100%; }
+.qb-look { padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: 12px; line-height: 1.6; max-height: 30rem; overflow: auto; }
+.qb-look .pf-words > * { margin: 0 0 0.8rem; }
+.qb-look h3 { font-size: 1.2rem; }
+.qb-look h4 { font-size: 1rem; }
+.qb-look ul { padding-left: 1.2rem; }
+.qb-look table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.qb-look :is(th, td) { text-align: left; vertical-align: top; padding: 0.4rem 0.6rem 0.4rem 0; border-bottom: 1px solid var(--line); }
 .qb-card-opts { list-style: none; margin: 0.3rem 0; padding: 0; display: grid; gap: 0.25rem; }
 .qb-card-opts li { display: flex; justify-content: space-between; gap: 0.6rem; font-size: 0.92rem; }
 .qb-card-opts li.is-picked { font-weight: 700; color: var(--clay, #b06a4f); }
@@ -1229,6 +1239,11 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .cprof-quickform { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.2rem 0; max-width: 34rem; }
 .cprof-quickform input { flex: 1 1 14rem; min-width: 0; min-height: 2.75rem; padding: 0.5rem 0.8rem; border-radius: 12px; border: 1px solid var(--line); background: rgba(127, 127, 127, 0.1); color: var(--ink); font: inherit; font-size: 1rem; }
 .cprof-quickform input:focus-visible { outline: 2px solid #f57920; outline-offset: 1px; }
+.cprof-paidform { display: flex; flex-direction: column; gap: 0.4rem; margin: 0.5rem 0 0.2rem; padding: 0.6rem 0.7rem; border: 1px solid var(--line); border-radius: 12px; }
+.cprof-paidrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.cprof-paidrow select, .cprof-paidrow input { min-height: 2.75rem; padding: 0.5rem 0.8rem; border-radius: 12px; border: 1px solid var(--line); background: rgba(127, 127, 127, 0.1); color: var(--ink); font: inherit; font-size: 1rem; }
+.cprof-paidrow input:not([type=date]) { flex: 1 1 9rem; min-width: 0; }
+.cprof-paidrow select:focus-visible, .cprof-paidrow input:focus-visible { outline: 2px solid #f57920; outline-offset: 1px; }
 /* 2026-12-10: the music clearing link box above the galleries list (ClientProfile.js). */
 .cprof-musicq { margin: 0 0 1rem; padding: 0.8rem 0.9rem; border: 1px solid var(--line); border-radius: 12px; display: grid; gap: 0.4rem; }
 .cprof-musicq > strong { font-size: 0.95rem; }

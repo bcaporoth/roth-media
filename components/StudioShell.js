@@ -63,7 +63,7 @@ export const STUDIO_TABS = [
       // 2026-12-11: what came in (read from Stripe), what is owed, what is on its way to the bank.
       { key: "money-home", label: "Money", href: "/portal/admin/money" },
       { key: "pay", label: "Payments", href: "/portal/admin/pay" },
-      { key: "quotes", label: "Quotes", href: "/portal/admin/quotes" },
+      { key: "quotes", label: "Proposals", href: "/portal/admin/quotes" },
     ],
   },
   {
