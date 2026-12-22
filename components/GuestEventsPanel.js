@@ -19,6 +19,7 @@ async function api(payload) {
 
 const fmtBytes = (n) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : `${Math.round(n / 1e6)} MB`);
 const fmtSize = (n) => (n >= 1e6 ? fmtBytes(n) : `${Math.max(1, Math.round(n / 1e3))} KB`);
+const fmtLocal = (d) => new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" });
 const KIND_LABEL = { photo: "Photo", video: "Video", message: "Video message" };
 
 // What guests sent for one event: a thumbnail list with Download, and Remove
