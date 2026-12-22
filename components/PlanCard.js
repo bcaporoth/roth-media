@@ -26,7 +26,7 @@ export default function PlanCard({ plans, preview = false }) {
               <span className="pt-pay-kick">{p.state === "failed" ? "Your plan needs you" : p.state === "stopping" ? "Your plan is stopping" : "Your plan"}</span>
               <strong className="pt-pay-title">{p.title} · {p.amount} a month</strong>
               <span className="pt-pay-detail">{(CLIENT_LINE[p.state] || (() => p.line))(p)}</span>
-              {p.state === "active" && <span className="pt-pay-detail">Month to month. Stop any time and it runs to the end of the month you paid for.</span>}
+              {p.state === "active" && <span className="pt-pay-detail">Month to month. Stop any time. Service runs through the end of the billing period you already paid for.</span>}
             </div>
             <div className="pt-plan-go">
               {GO[p.state].map(([label, quiet]) => preview
