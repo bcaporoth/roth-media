@@ -7,6 +7,10 @@
 // one button makes a plain invoice (agreements table, kind "invoice": no
 // signing, just Pay) that shows at the top of their portal home. Nothing is
 // emailed or texted: the portal shows it, and the link is here to copy.
+//
+// 2026-12-16: "Any amount" row on top. Brandon: "do allow me to just make
+// one-off invoices for any amount that I would like." Type what it's for and
+// the dollars, tap Add, and it joins the same bill as the price tiles.
 
 import { useEffect, useState } from "react";
 import { groupBlocks, optionTotals } from "../lib/quotes";
@@ -19,7 +23,7 @@ async function post(path, payload) {
   if (!res.ok) throw new Error(json.error || `Request failed (${res.status})`);
   return json;
 }
-const dollars = (n) => "$" + Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 2 });
+const dollars = (n) => { const v = Number(n || 0); return "$" + v.toLocaleString("en-US", { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
 
 export default function QuickBill({ client, noEmail = false, onMade = null }) {
   const [menu, setMenu] = useState(null); // { rate, blocks } from the quote builder's price list
@@ -27,6 +31,9 @@ export default function QuickBill({ client, noEmail = false, onMade = null }) {
   const [busy, setBusy] = useState(false);
   const [made, setMade] = useState(null); // { url, total, what }
   const [msg, setMsg] = useState("");
+  const [custom, setCustom] = useState([]); // [{ id, what, amount }] typed by hand
+  const [cWhat, setCWhat] = useState("");
+  const [cAmt, setCAmt] = useState("");
 
   useEffect(() => {
     post("/api/admin/quotes", { action: "list" })
@@ -36,15 +43,30 @@ export default function QuickBill({ client, noEmail = false, onMade = null }) {
 
   const first = String(client.name || "").trim().split(/\s+/)[0] || "them";
   const priceOf = (b) => optionTotals({ lines: [{ ...b, qty: 1 }] }, menu?.rate || 125).total;
-  const lines = (menu?.blocks || []).filter((b) => picked[b.id] > 0).map((b) => ({ b, n: picked[b.id], each: priceOf(b) }));
-  const total = lines.reduce((a, l) => a + l.each * l.n, 0);
-  const what = lines.map((l) => (l.n > 1 ? `${l.n} × ${shortName(l.b.name)}` : shortName(l.b.name))).join(", ");
+  const lines = [
+    ...(menu?.blocks || []).filter((b) => picked[b.id] > 0).map((b) => ({ id: b.id, name: shortName(b.name), n: picked[b.id], each: priceOf(b) })),
+    ...custom.map((c) => ({ id: c.id, name: c.what, n: 1, each: c.amount, custom: true })),
+  ];
+  const total = Math.round(lines.reduce((a, l) => a + l.each * l.n, 0) * 100) / 100;
+  const what = lines.map((l) => (l.n > 1 ? `${l.n} × ${l.name}` : l.name)).join(", ");
+  const typedAmt = Math.round(Number(String(cAmt).replace(/[$,\s]/g, "")) * 100) / 100;
+  const canAdd = cWhat.trim() && typedAmt > 0;
 
   const tap = (id) => { setMade(null); setMsg(""); setPicked((p) => ({ ...p, [id]: (p[id] || 0) + 1 })); };
-  const drop = (id) => setPicked((p) => { const n = { ...p }; delete n[id]; return n; });
+  const drop = (l) => (l.custom
+    ? setCustom((c) => c.filter((x) => x.id !== l.id))
+    : setPicked((p) => { const n = { ...p }; delete n[l.id]; return n; }));
+  function addCustom(e) {
+    e.preventDefault();
+    if (!canAdd) return;
+    setMade(null); setMsg("");
+    setCustom((c) => [...c, { id: "c" + Date.now(), what: cWhat.trim().slice(0, 120), amount: typedAmt }]);
+    setCWhat(""); setCAmt("");
+  }
 
   async function send() {
     if (!total || busy) return;
+    if (total < 1 || total > 20000) { setMsg("A bill has to be between $1 and $20,000."); return; }
     setBusy(true); setMsg("");
     try {
       const r = await post("/api/admin/agreements", {
@@ -55,7 +77,7 @@ export default function QuickBill({ client, noEmail = false, onMade = null }) {
       setMade({ url: r.url, total, what });
       // The page lists it right away under "Bills and quotes".
       if (onMade) onMade({ id: r.id, url: r.url, total, what: what.slice(0, 60) });
-      setPicked({});
+      setPicked({}); setCustom([]);
     } catch (e) { setMsg(e.message); }
     finally { setBusy(false); }
   }
@@ -65,12 +87,21 @@ export default function QuickBill({ client, noEmail = false, onMade = null }) {
       <div className="cprof-cardhead"><h2>Quick bill</h2></div>
       {noEmail ? (
         <p className="gcard-meta">Add their email in Settings first. The bill shows up in their portal, and they sign in with that email.</p>
-      ) : !menu ? (
-        <p className="gcard-meta">{msg || "Loading your prices…"}</p>
       ) : (
         <>
-          <p className="gcard-meta">Tap what you did. Tap again for one more.</p>
-          {groupBlocks(menu.blocks.filter((b) => priceOf(b) > 0)).map((g) => (
+          <form className="qbill-any" onSubmit={addCustom}>
+            <p className="qp-title">Any amount</p>
+            <div className="qbill-anyrow">
+              <input className="qbill-anywhat" value={cWhat} onChange={(e) => setCWhat(e.target.value)} maxLength={120} placeholder="What it's for, like Drone shots at 12 Elm St" aria-label="What the bill is for" />
+              <span className="qbill-anyamt">
+                <span aria-hidden="true">$</span>
+                <input value={cAmt} onChange={(e) => setCAmt(e.target.value)} inputMode="decimal" placeholder="0" aria-label="Amount in dollars" />
+              </span>
+              <button type="submit" className="achip" disabled={!canAdd}>Add</button>
+            </div>
+          </form>
+          {!menu ? (!msg && <p className="gcard-meta">Loading your prices…</p>) : <p className="gcard-meta">Or tap what you did. Tap again for one more.</p>}
+          {menu && groupBlocks(menu.blocks.filter((b) => priceOf(b) > 0)).map((g) => (
             <div key={g.title} className="qp-group">
               <p className="qp-title">{g.title}</p>
               <div className="qbill-taps">
@@ -84,10 +115,10 @@ export default function QuickBill({ client, noEmail = false, onMade = null }) {
             <div className="qbill-cart">
               <ul>
                 {lines.map((l) => (
-                  <li key={l.b.id}>
-                    <span>{l.n > 1 ? `${l.n} × ` : ""}{shortName(l.b.name)}</span>
+                  <li key={l.id}>
+                    <span>{l.n > 1 ? `${l.n} × ` : ""}{l.name}</span>
                     <strong>{dollars(l.each * l.n)}</strong>
-                    <button type="button" className="qbill-x" onClick={() => drop(l.b.id)} aria-label={`Take off ${shortName(l.b.name)}`}>Remove</button>
+                    <button type="button" className="qbill-x" onClick={() => drop(l)} aria-label={`Take off ${l.name}`}>Remove</button>
                   </li>
                 ))}
               </ul>
