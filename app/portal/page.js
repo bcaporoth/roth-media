@@ -19,6 +19,7 @@ import { loadPortalAgreements } from "../../lib/portal-agreements";
 import { musicLinkFor } from "../../lib/music-server";
 import { cleanWebsiteLink } from "../../lib/website-link";
 import { loadPlans } from "../../lib/plan-status";
+import { groupProjects } from "../../lib/project-items";
 
 export const dynamic = "force-dynamic";
 
@@ -123,12 +124,15 @@ async function getClientData(asId = "") {
         .select("id, amount_cents, paid_on, note")
         .eq("client_id", client.id)
         .order("paid_on", { ascending: false }),
+      // day_id: the project the gallery is filed under
+      // (supabase/projects-everywhere.sql); read without it until that has run.
       r2Configured
-        ? supabase
-            .from("galleries")
-            .select("id, title, event_date, cover_filename, media_count, created_at")
-            .eq("client_id", client.id)
-            .order("created_at", { ascending: false })
+        ? (async () => {
+            const q = (c) => supabase.from("galleries").select(c).eq("client_id", client.id).order("created_at", { ascending: false });
+            const cols = "id, title, event_date, cover_filename, media_count, created_at";
+            const r = await q(cols + ", day_id");
+            return r.error ? q(cols) : r;
+          })()
         : Promise.resolve({ data: [] }),
     ]);
 
@@ -355,6 +359,7 @@ export default async function PortalPage({ searchParams }) {
         brief={brief || false}
         plan={plan}
         days={days || []}
+        projects={groupProjects(days || [], { galleries: hostedGalleries || [], items: agreements })}
         months={months}
         agreements={agreements}
         formTodo={formTodo}
@@ -400,6 +405,7 @@ export default async function PortalPage({ searchParams }) {
       dateFmt={dateFmt}
       brief={brief || false}
       days={personalDays || []}
+      projects={groupProjects(personalDays || [], { galleries: hostedGalleries || [], items: agreements })}
       agreements={agreements}
       formTodo={formTodo}
       tab={typeof sp?.tab === "string" ? sp.tab : "gallery"}

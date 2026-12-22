@@ -494,3 +494,11 @@ alter table public.shoot_days add column if not exists brief jsonb not null defa
 
 -- 19. Plan Your Shoot: the client's answers on a project (supabase/shoot-plan.sql)
 alter table public.shoot_days add column if not exists plan jsonb not null default '{}'::jsonb;
+
+-- 20. Everything is a project (supabase/projects-everywhere.sql): run that
+-- file itself once; it also files each client's existing galleries and bills
+-- under a first project. The columns alone:
+alter table public.shoot_days add column if not exists kind text not null default '';
+alter table public.shoot_days add column if not exists show_client boolean not null default true;
+alter table public.galleries add column if not exists day_id uuid references public.shoot_days (id) on delete set null;
+alter table if exists public.agreements add column if not exists day_id uuid references public.shoot_days (id) on delete set null;
