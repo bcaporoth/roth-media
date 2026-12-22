@@ -1441,3 +1441,42 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .gview-btns .achip.is-go { background: #f4f4f2; border-color: #f4f4f2; color: #141414; font-weight: 600; }
 .gview-note, .gview-file { margin: 0; font-size: 0.75rem; opacity: 0.65; overflow-wrap: anywhere; }
 .gview-note a { color: #f4efe6; text-decoration: underline; }
+
+/* == Gallery viewer on phones + album covers (2026-12-18) ==
+   The viewer fits the part of the screen the keyboard leaves (GalleryPhotos
+   MediaViewer sets --vvh from window.visualViewport), the picture shrinks
+   while typing a name so the box and buttons stay in view, and each album
+   has a "★ Cover" chip that opens the viewer to pick its cover. */
+.gview { overflow-y: auto; overscroll-behavior: contain; }
+.gview-media { touch-action: pan-y; }
+.gview-media video, .gview-media img { max-height: max(140px, calc(var(--vvh, 100dvh) - 250px)); }
+.gview-badge { position: absolute; left: 8px; top: 8px; padding: 0.2rem 0.6rem; border-radius: 999px; background: rgba(20, 17, 13, 0.75); color: #ffd76a; font-size: 0.8rem; font-weight: 600; pointer-events: none; }
+.gview-cover { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.gview-cover .achip { min-height: 44px; padding: 0 1rem; color: #f4efe6; border-color: rgba(255, 255, 255, 0.45); }
+.gview-cover .gview-coverbtn { border-color: #ffd76a; color: #ffd76a; font-weight: 600; }
+.gview-cover.is-picking .gview-coverbtn { background: #ffd76a; color: #141414; }
+.gview-covered { font-size: 0.9rem; font-weight: 600; color: #ffd76a; }
+.gview-covered.is-soft { color: #f4efe6; opacity: 0.75; font-weight: 500; }
+.gview-hint { flex: 1 1 100%; margin: 0; font-size: 0.85rem; opacity: 0.8; }
+.gph-coverchip { display: inline-flex; align-items: center; gap: 0.35rem; padding-left: 0.3rem; }
+.gph-coverchip img { width: 26px; height: 26px; border-radius: 6px; object-fit: cover; display: block; }
+.galb-rename input { font-size: 16px; }
+
+@media (max-width: 640px), (pointer: coarse) {
+  .gview { place-items: start center; padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)); }
+  .gview-box { max-height: none; gap: 0.5rem; }
+  .gview-media video, .gview-media img { max-height: max(140px, calc(var(--vvh, 100dvh) - 300px)); }
+  .gview-arrow { width: 40px; height: 56px; }
+  .gview-name input { flex: 1 1 100%; }
+  .gview-btns { flex: 1 1 100%; }
+  .gview-btns .achip { flex: 1 1 0; justify-content: center; }
+  .gview { background: #080808; }
+  .gview-cover .gview-coverbtn { flex: 1 1 100%; justify-content: center; }
+  .gview-cover .gview-maincover { min-height: 40px; font-size: 0.85rem; }
+  /* Typing a name: small picture, name box + buttons right above the keyboard. */
+  .gview.is-typing .gview-media video, .gview.is-typing .gview-media img { max-height: max(120px, calc(var(--vvh, 100dvh) - 200px)); }
+  .gview.is-typing .gview-note, .gview.is-typing .gview-file, .gview.is-typing .gview-cover { display: none; }
+  .galb-rename { flex: 1 1 100%; }
+  .galb-rename input { flex: 1 1 100%; min-height: 46px; }
+  .galb-rename .achip { flex: 1 1 0; justify-content: center; min-height: 44px; }
+}
