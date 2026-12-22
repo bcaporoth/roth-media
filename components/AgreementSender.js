@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import CopyChip from "./CopyChip";
-import { AGREEMENT_KINDS, OFFER_DAYS, agreementText, money, offerDate, offerDaysLeft, offerExpired, offerExpiry } from "../lib/agreements";
+import { AGREEMENT_KINDS, OFFER_DAYS, RETIRED_KINDS, agreementText, money, offerDate, offerDaysLeft, offerExpired, offerExpiry } from "../lib/agreements";
 import { confirmTap } from "../lib/confirm-tap";
 import { PLANS, planById } from "../lib/plans";
 
@@ -38,7 +38,7 @@ export default function AgreementSender({ recent = [], prefill = null }) {
   const adsFee = plan && adsOn ? Math.round(Number(vars.ads) || 0) : 0;
   const template = agreementText(kind, { client_name: vars.name, business: vars.business, site_url: vars.site, amount_cents: Math.round(Number(vars.amount || 0) * 100), period: vars.period, note: vars.note, plan: tier, price: vars.amount, ads: adsFee });
   // Switching kind or tier resets the fields that depend on it (keyed inputs below).
-  function pickKind(id) { setKind(id); setVars((v) => ({ ...v, period: id === "shoot" || id === "plan" ? "" : month, amount: id === "plan" ? String(planById(tier).price) : "" })); }
+  function pickKind(id) { setKind(id); setVars((v) => ({ ...v, period: id === "plan" ? "" : month, amount: id === "plan" ? String(planById(tier).price) : "" })); }
   function pickTier(id) { setTier(id); setVars((v) => ({ ...v, amount: String(planById(id).price) })); }
   const text = custom ?? template;
   const showText = kind !== "invoice" && !invoiceOnly;
@@ -72,11 +72,12 @@ export default function AgreementSender({ recent = [], prefill = null }) {
     <div className="agsend">
       <form className="agsend-form" onSubmit={onSubmit} onChange={onChange}>
         <div className="agsend-kinds" role="radiogroup" aria-label="What are you sending?">
-          {Object.entries(AGREEMENT_KINDS).filter(([id]) => id !== "general" && id !== "job").map(([id, k]) => (
+          {Object.entries(AGREEMENT_KINDS).filter(([id]) => id !== "job" && !RETIRED_KINDS.includes(id)).map(([id, k]) => (
             <button key={id} type="button" className={"achip" + (kind === id ? " is-on" : "")} aria-pressed={kind === id} onClick={() => pickKind(id)} title={k.short}>☐ {k.label}</button>
           ))}
         </div>
         <p className="inbox-hint">{AGREEMENT_KINDS[kind].short}</p>
+        <p className="inbox-hint">One-time work, like a content day or an event? <a href="/portal/admin/quotes">Send a proposal</a>. They sign the Project Agreement inside it.</p>
         {plan && (
           <>
             <div className="agsend-kinds" role="radiogroup" aria-label="Which tier?">
@@ -109,8 +110,8 @@ export default function AgreementSender({ recent = [], prefill = null }) {
         ) : (
         <div className="pcharge-row">
           <label><span>Amount ($)</span><input key={"amt-" + kind} name="amount" inputMode="decimal" required placeholder="150" /></label>
-          <label><span>{kind === "shoot" ? "Shoot date" : "For (month)"}</span><input key={"period-" + kind} name="period" defaultValue={kind === "shoot" ? "" : month} placeholder={kind === "shoot" ? "Sat Nov 15, 10am" : ""} /></label>
-          <label className="grow"><span>{kind === "shoot" ? "Package + what they get" : kind === "invoice" ? "What it's for" : "Note on this month's work (optional)"}</span><input name="note" placeholder={kind === "shoot" ? "Half Day — 5 vertical reels, 10–20 edited photos; pushing the holiday menu + hiring" : kind === "invoice" ? "Landing page for the spring sale" : "Covers the new hours + the Mother's Day landing page"} /></label>
+          <label><span>For (month)</span><input key={"period-" + kind} name="period" defaultValue={month} /></label>
+          <label className="grow"><span>{kind === "invoice" ? "What it's for" : "Note on this month's work (optional)"}</span><input name="note" placeholder={kind === "invoice" ? "Landing page for the spring sale" : "Covers the new hours + the Mother's Day landing page"} /></label>
         </div>
         )}
         {kind === "upkeep" && (

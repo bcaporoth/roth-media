@@ -3,7 +3,7 @@ import { setPlanStop } from "../../../../lib/plan-status";
 import crypto from "node:crypto";
 import { isAdminRequest } from "../../../../lib/admin-guard";
 import { supabaseAdmin } from "../../../../lib/supabase-admin";
-import { AGREEMENT_KINDS, TEXT_VERSION, agreementText, sendCopy, signOnly } from "../../../../lib/agreements";
+import { AGREEMENT_KINDS, RETIRED_KINDS, TEXT_VERSION, agreementText, sendCopy, signOnly } from "../../../../lib/agreements";
 import { billPaidByHand } from "../../../../lib/booking";
 import { planById } from "../../../../lib/plans";
 import { clip } from "../../../../lib/visitor";
@@ -50,6 +50,7 @@ export async function POST(request) {
     try { await billPaidByHand(db, row.id, { paid: row.amount_cents / 100, method }); } catch {} // from a proposal → its step 4
     return NextResponse.json({ ok: true, detailsSaved, line: paidLine(detailsSaved ? { ...base, paid_method: method, paid_ref: ref } : base) });
   }
+  if (RETIRED_KINDS.includes(b.kind)) return bad("That agreement is retired. Send a proposal instead: they sign the Project Agreement inside it.");
   const kind = AGREEMENT_KINDS[b.kind] && b.kind !== "job" ? b.kind : "upkeep";
   // A monthly plan: the tier, its fee and an optional ads fee (dollars a
   // month). The total is what Stripe charges every month.
@@ -64,20 +65,18 @@ export async function POST(request) {
   const client_name = clip(b.name, 120), client_email = clip(b.email, 160).toLowerCase(), client_phone = clip(b.phone, 40);
   if (!client_name) return bad("Add the client's name");
   if (!EMAIL_RE.test(client_email)) return bad("That email doesn't look right");
-  if (kind !== "general" && !(amount_cents >= 100 && amount_cents <= 2000000)) return bad("Enter an amount between $1 and $20,000");
+  if (!(amount_cents >= 100 && amount_cents <= 2000000)) return bad("Enter an amount between $1 and $20,000");
   const row = {
     token: crypto.randomBytes(9).toString("base64url"), kind, client_name, client_email, client_phone,
-    business: clip(b.business, 160), site_url: clip(b.site, 200), amount_cents: kind === "general" ? 0 : amount_cents,
+    business: clip(b.business, 160), site_url: clip(b.site, 200), amount_cents,
     period: clip(b.period, 60),
     note: tier ? `${tier.name} — ${tier.short}${ads ? ` · ads run for you ($${ads}/mo)` : ""}` : clip(b.note, 600),
-    sign_required: kind === "general" || (kind !== "invoice" && !b.invoiceOnly),
+    sign_required: kind !== "invoice" && !b.invoiceOnly,
     // An edited agreement is frozen at creation; otherwise the template is
     // snapshotted when she signs (api/sign).
     agreement_text: kind !== "invoice" && !b.invoiceOnly ? clip(b.text, 20000) : "",
     text_version: TEXT_VERSION + (tier ? "-plan" : "") + (clip(b.text, 1) ? "-custom" : ""), status: "sent",
   };
-  // The working agreement is frozen when it is sent too, so the Vault shows the exact words.
-  if (kind === "general") row.agreement_text = agreementText("general", { client_name, business: row.business });
   // A plan's text is always frozen now: the tier and the ads fee aren't
   // columns, so it can't be rebuilt from the row later.
   if (tier && !row.agreement_text) row.agreement_text = agreementText("plan", { client_name, business: row.business, plan: tier.id, price, ads, period: row.period });
