@@ -187,17 +187,6 @@ export default function ClientProfile({ initial, emailReady }) {
       say("Deleted");
     } catch (err) { fail(err); }
   }
-  // The one agreement every client signs once (lib/agreements.js "general"). This makes the private
-  // link and shows it with Copy / Text / Email. Brandon sends it himself; nothing is sent from here.
-  const [madeAg, setMadeAg] = useState(null);
-  async function sendWorkingAgreement() {
-    try {
-      const r = await api("/api/admin/agreements", { kind: "general", name: c.name, email: c.email, phone: c.phone || "", business: c.business || "" });
-      setMadeAg(r);
-      setD((x) => ({ ...x, agreements: [{ id: r.id, general: true, title: "Working Agreement", status: "Waiting on their signature", tone: "", detail: "made just now", href: r.url, paid: false, signed: false, owed: 0 }, ...(x.agreements || [])] }));
-      say("Link made. Send it to them.");
-    } catch (err) { fail(err); }
-  }
   // Stop their monthly plan at the end of the month they paid for, or undo that.
   async function planStop(a, stop) {
     const first = (c.name || "").trim().split(/\s+/)[0] || "they";
@@ -447,25 +436,17 @@ export default function ClientProfile({ initial, emailReady }) {
           </div>
           {d.agreementsReady === false && <p className="sm-sqlhint">Run <code>supabase/agreements.sql</code> once and what they sign shows here.</p>}
           {d.agreementsReady !== false && (() => {
-            const mine = signs.filter((a) => a.general);
-            const signed = mine.find((a) => a.signed);
+            const signed = signs.find((a) => a.signed); // newest first
+            const waiting = signs.some((a) => !a.signed && !a.bill && a.status !== "Expired");
             const first = String(c.name || "").trim().split(/\s+/)[0] || "They";
             return (
               <div className="cprof-wa">
                 <p className={"cprof-wa-line" + (signed ? " is-signed" : "")}>
-                  {signed ? <><strong>Working agreement: signed.</strong> {signed.detail.replace(/^.*signed /, "Signed ")}.</>
-                    : mine.length ? <><strong>Working agreement: not signed yet.</strong> The link is made. {first} has not signed it.</>
-                    : <><strong>Working agreement: not signed yet.</strong> {first} has not signed anything with you.</>}
+                  {signed ? <><strong>Signed with you.</strong> The latest is the {signed.title}.</>
+                    : waiting ? <><strong>Not signed yet.</strong> The link is made. {first} has not signed it.</>
+                    : <><strong>Not signed yet.</strong> {first} signs inside the proposal you send.</>}
                 </p>
-                {!signed && !mine.length && !madeAg && <button type="button" className="achip achip-primary" onClick={sendWorkingAgreement}>Make the working agreement link</button>}
-                {madeAg && (
-                  <p className="cprof-wa-send">
-                    <button type="button" className="achip" onClick={() => copy(madeAg.url, "Link")}>Copy link</button>
-                    {c.phone && <a className="achip" href={`sms:${c.phone.replace(/[^\d+]/g, "")}&body=${encodeURIComponent(madeAg.copy.sms)}`}>Text it</a>}
-                    {!isNoEmail(c.email) && <a className="achip" href={`mailto:${c.email}?subject=${encodeURIComponent(madeAg.copy.subject)}&body=${encodeURIComponent(madeAg.copy.body)}`}>Email it</a>}
-                    <a className="achip" href={madeAg.url} target="_blank" rel="noreferrer">See what they see</a>
-                  </p>
-                )}
+                {!signed && !waiting && <a className="achip achip-primary" href={quoteHref}>Make a proposal</a>}
               </div>
             );
           })()}
