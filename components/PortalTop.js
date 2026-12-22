@@ -1,6 +1,6 @@
 // The top of every client portal page (2026-11-08, Brandon: "the header
 // should remain consistent"): the same kicker + their name on every page
-// (Home, Calendar, Shop, Brief, Brand), then the page's own name smaller
+// (Home, Calendar, Brief, Brand), then the page's own name smaller
 // underneath. who = lib/portal-who.js portalWho().
 export default function PortalTop({ who, page = "", lede = null }) {
   return (

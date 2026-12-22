@@ -1,11 +1,9 @@
 import SiteNav from "./SiteNav";
-import CopyButton from "./CopyButton";
 import PurchasePing from "./PurchasePing";
 import SiteFooter from "./SiteFooter";
 import { money } from "../lib/packages";
 import { bookingLabel } from "../lib/booking";
 import { EMAIL, PHONE } from "../lib/site";
-import { REFERRAL_AMOUNT, referralLink, referralPitch } from "../lib/referral-rules";
 
 // What /booked shows once app/booked/page.js has checked the Stripe session.
 // Pure display: every value is worked out by the page and passed in.
@@ -35,7 +33,7 @@ function Shell({ kick, title, children }) {
   );
 }
 
-export default function BookedView({ paid, m = {}, q = null, paidAmt = "", amountTotal = 0, first = "", refCode = null, sessionId = "" }) {
+export default function BookedView({ paid, m = {}, q = null, paidAmt = "", amountTotal = 0, first = "", sessionId = "" }) {
   if (!paid) {
     return (
       <Shell kick="Booking" title="We couldn't find that payment.">
@@ -81,19 +79,6 @@ export default function BookedView({ paid, m = {}, q = null, paidAmt = "", amoun
               <p className="cx-lede">Want to talk it through sooner? <a href="/book?for=call">Book a 30-minute call</a> or text 845-549-4425.</p>
             </div>
 
-            {refCode && (() => { const pitch = referralPitch(m.category); const link = referralLink(refCode, m.category); return (
-              <div className="qt-refer">
-                <p className="cx-kick">{pitch.kick}</p>
-                <h2 className="cx-h2 qt-q">{pitch.title}</h2>
-                <p className="cx-lede">{pitch.body}</p>
-                <p className="cx-cta-row">
-                  <a className="cx-btn cx-btn--light cx-btn--lg" href={`sms:?&body=${encodeURIComponent(pitch.text(refCode))}`}>{pitch.button}</a>
-                  <CopyButton className="cx-btn cx-btn--ghost cx-btn--lg" text={link} label="Copy my link" done="Link copied ✓" />
-                </p>
-                <p className="cx-fine">Your link does it all — when they open it, the {money(REFERRAL_AMOUNT)} is already on. Paste it anywhere: a text, a DM, a Facebook comment. If they'd rather type something, your code is <span className="cx-num">{refCode}</span> <CopyButton className="cx-link-btn" text={refCode} label="copy code" done="copied ✓" />.</p>
-                <p className="cx-fine">Give {money(REFERRAL_AMOUNT)}, get {money(REFERRAL_AMOUNT)}. Works on weddings and business packages; the $100 lands once their booking is paid.</p>
-              </div>
-            ); })()}
           </div>
           {photo && (
             <figure className="cx-frame qt-booked-photo">

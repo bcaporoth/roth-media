@@ -4,8 +4,6 @@ import WebsiteCard from "./WebsiteCard";
 import PlanCard from "./PlanCard";
 import Link from "next/link";
 import SaveCardButton from "./SaveCardButton";
-import PortalMenu from "./PortalMenu";
-import { PACKAGES, ADDONS } from "../lib/packages";
 import SiteNav from "./SiteNav";
 import SiteFooter from "./SiteFooter";
 import Reveal from "./Reveal";
@@ -16,7 +14,6 @@ import GalleryDays from "./GalleryDays";
 import ClientCalendar from "./ClientCalendar";
 import GuestInvite from "./GuestInvite";
 import NotesThread from "./NotesThread";
-import GiftLinkCopy from "./GiftLinkCopy";
 import HeroFilm from "./HeroFilm";
 import { KIND_LABEL, STATUSES, STATUS_LABEL } from "../lib/content-plan";
 import { titleSize, mediaCounts } from "../lib/gallery-title";
@@ -265,9 +262,7 @@ export function PortalBusinessHome({
   months = [],
   clientId = "",
   place = "",
-  gifts = null,
   agreements = [],
-  menu = null,
   tab = "gallery",
   formTodo = null, // { text, href }: a form they still have to fill in
   preview = null, // Brandon looking at this client's home: { id, name }
@@ -283,7 +278,7 @@ export function PortalBusinessHome({
   const hasLinks = galleries.length > 0;
   const albums = hostedGalleries.length + galleries.length;
   const items = hostedGalleries.reduce((n, g) => n + (g.media_count || 0), 0);
-  const hasMoney = Boolean(gifts) || payments.length > 0;
+  const hasMoney = payments.length > 0;
   // Bills and quotes go under "Quotes & payments"; things to read and sign,
   // and the questions about them, under "Forms".
   const waiting = agreements.filter((x) => x.state === "todo" && x.href);
@@ -296,8 +291,7 @@ export function PortalBusinessHome({
   // the forms, the gallery, and their projects" plus quotes and payments, and
   // "easily pay and easily view their galleries". So the home is: a Pay card
   // for anything waiting, then the same four tabs he has on their Command
-  // Center page. Settings stays in the top bar. Services & prices left the
-  // tab row (the Shop link in the menu opens it; ?tab=menu still works).
+  // Center page. Settings stays in the top bar. 
   // Projects only shows once there is one.
   const nProjects = projects.reduce((n, g) => n + g.projects.length, 0);
   const nLive = projects.filter((g) => g.key !== "done").reduce((n, g) => n + g.projects.length, 0);
@@ -309,10 +303,10 @@ export function PortalBusinessHome({
     ["forms", "Forms", "page", papersTodo || null, true],
     ["money", "Quotes & payments", "dollar", billsTodo || null, true],
   ].filter((t) => t[4]);
-  // Old links: ?tab=agreements (to-do strip, emails), ?tab=gifts (walk-in
-  // gift card), ?tab=plans (the old monthly tiers), ?tab=calendar (gone).
-  const asked = tab === "plans" ? "menu" : tab === "gifts" ? "money" : tab === "agreements" ? (billsTodo || !papers.length ? "money" : "forms") : tab;
-  const at = ["shoots", "gallery", "menu", "forms", "money"].includes(asked) && (asked !== "menu" || menu) ? asked : "gallery";
+  // Old links: ?tab=agreements (to-do strip, emails), anything else
+  // that is gone (menu, plans, gifts, calendar) opens Galleries.
+  const asked = tab === "agreements" ? (billsTodo || !papers.length ? "money" : "forms") : tab;
+  const at = ["shoots", "gallery", "forms", "money"].includes(asked) ? asked : "gallery";
 
   return (
     <PortalFrame nav={nav} className="pt-home pt-biz pt-biz--simple">
@@ -381,7 +375,6 @@ export function PortalBusinessHome({
         </>
       )}
 
-      {at === "menu" && <MenuSection menu={menu} />}
 
       {at === "forms" && <FormsSection brief={brief} formTodo={formTodo} items={papers} />}
 
@@ -397,7 +390,6 @@ export function PortalBusinessHome({
                 ? "Nothing to pay right now. These are the ones you already paid."
                 : "Nothing to pay right now. When Brandon sends you a quote or a bill, it shows up here with a Pay button."}
           />
-          {gifts && <GiftCards gifts={gifts} name={name} />}
           {hasMoney && <Ledger galleries={[]} payments={payments} total={total} money={money} dateFmt={dateFmt} hasHosted={hasHosted} />}
         </>
       )}
@@ -413,41 +405,6 @@ export function PortalBusinessHome({
   );
 }
 
-// A walk-in's two gift cards (lib/walkin.js): theirs comes off a quote in
-// Studio; the friend's is their ordinary referral link, in the words the
-// referral program already uses (lib/referral-rules.js).
-function GiftCards({ gifts, name }) {
-  const f = gifts.friend;
-  return (
-    <section id="gifts" className="cx-wrap pt-gifts" aria-labelledby="pt-gifts-h">
-      <div className="pt-biz-sechead">
-        <h2 id="pt-gifts-h" className="cx-kick">Your gift cards</h2>
-      </div>
-      <div className="pt-biz-grid">
-        <article className={"pt-gift" + (gifts.used ? " is-used" : "")}>
-          <p className="pt-gift-for">For {name || "you"}</p>
-          <p className="pt-gift-amt">${gifts.amount}</p>
-          <p className="pt-gift-what">
-            {gifts.used
-              ? `Used on ${gifts.used}.`
-              : `${gifts.from ? `A gift from ${gifts.from}. ` : ""}Use it when you want: tick it on any quote from Brandon.`}
-          </p>
-          {!gifts.used && <a className="cx-btn cx-btn--light cx-btn--lg pt-biz-btn" href="/quote?for=business">Ask for a quote <Arrow /></a>}
-        </article>
-        {f && (
-          <article className="pt-gift pt-gift--friend">
-            <p className="pt-gift-for">{f.kick}</p>
-            <p className="pt-gift-amt">${gifts.amount}</p>
-            <p className="pt-gift-what">{f.body}</p>
-            <GiftLinkCopy link={f.link} />
-            <a className="pt-gift-text" href={`sms:?&body=${encodeURIComponent(f.sms)}`}>{f.button} <Arrow /></a>
-          </article>
-        )}
-      </div>
-    </section>
-  );
-}
-
 // The content plan Brandon published from Studio (lib/content-plan.js):
 // each piece, what gets filmed, and where it is right now.
 // What's next: the one strip at the top of the portal — what's waiting on
@@ -455,123 +412,6 @@ function GiftCards({ gifts, name }) {
 // app/portal/page.js; nothing shows when there's nothing to do.
 // Agreements tab: everything Brandon has sent this client to sign or pay,
 // waiting ones first (lib/portal-agreements.js).
-// The menu (2026-11-30, Brandon: "this page needs to be the grocery list or
-// the menu of things I have to offer… different sections and categories…
-// let's just see all the prices, and then we can hide them later"). It took
-// the place of the three monthly tiers. Prices come from the same list the
-// quote builder uses (lib/quotes-server getQuoteSettings: his hourly rate and
-// his blocks), so the menu and a quote can never disagree: a block's price is
-// its flat fee, plus its minutes × the rate for the by-the-hour ones. A block with no price yet
-// says "Priced in your quote". Blocks he adds in the Command Center that
-// aren't in a section below land under "More".
-// 2026-11-30 (later), Brandon: "simplify this into just three things and then
-// the add-ons." A client picks ONE session (time on site with the pieces that
-// fit in it), then taps add-ons. `pick` makes a section choose-one and draws
-// its rows as three big cards. The filming-only day blocks and the lines with
-// no price yet are for Brandon's own quotes, so they stay off this list.
-const MENU_SECTIONS = [
-  { title: "Pick a project", pick: "session", ids: ["project-small", "project-big"] },
-  { title: "Add-ons", ids: ["coverage", "rush"], foot: "If what you add won't fit in your project's time, an extra hour is $125. That gets set in your quote." },
-  // 2026-12-04: real estate has its own short list of three: the drone, the
-  // inside of the house, or the whole house for a little less.
-  { title: "Real estate", ids: ["drone", "homevideo", "house-all"] },
-  { title: "Ads, posting & website", ids: ["ads", "posting", "website"] },
-];
-// "upkeep" (2026-12-07) is Brandon's own billing button: the website row already says what upkeep costs each month.
-const MENU_HIDE = ["halfday", "fullday", "photos", "headshots", "lighting", "mics", "second", "highlight", "interview", "upkeep"];
-// What a line is called on the client's list (the quote builder keeps its own names).
-const MENU_NAME = { "project-small": "Small project", "project-big": "Big project", reel: "Extra reel", shortfilm: "Extra short film", photoset: "Photo set", coverage: "Extra hour on site", homevideo: "Inside the house", "house-all": "The whole property" };
-const MENU_NOTE = { coverage: "One more hour of filming" };
-const MENU_UNIT = { job: "per project", each: "each" };
-const MENU_NO_UNIT = ["halfday", "fullday", "project-small", "project-big"]; // "Small project $450" needs no "per session" after it
-// Paid every month, not once (Brandon 2026-11-30: ads are "225 per project,
-// and that's what you'll pay per month").
-const MENU_MONTHLY = ["ads", "posting", "upkeep"];
-// Things you either want or don't (no "how many"): one tap on, one tap off.
-const MENU_SINGLE_UNITS = ["job", "site"];
-// Good to know, without anything about tiers.
-const MENU_NOTES = [
-  "Your quote is built from this list. The price is in writing before we shoot.",
-  "One round of changes on each reel.",
-  "Unused reels don't carry over to the next month.",
-  "Replying to comments and messages isn't included.",
-  "Ads are optional.",
-  "If you add ads, you pay Facebook for the ad budget directly, on your own card. That is on top of my fee.",
-];
-// Wedding and portrait clients (2026-11-30, Brandon: "change it for wedding
-// and portrait clients too"): their Shop is this same tappable list, with
-// the wedding and portrait packages and extras (the prices the old Shop
-// showed them, from lib/packages.js).
-// Every section carries a `group` (business, wedding, family). The buttons
-// at the top of the list ("Show me: Business · Weddings · Portraits ·
-// Everything", Brandon: "a couple of buttons… they can change what they end
-// up seeing") filter by it. `lead` is the group a client starts on.
-const PERSONAL_TITLE = { wedding: "Weddings", family: "Portraits" };
-const firstBit = (s) => String(s || "").split(" — ")[0];
-function personalSections(order) {
-  return order.filter((cat) => PERSONAL_TITLE[cat]).map((cat) => ({
-    title: PERSONAL_TITLE[cat],
-    group: cat,
-    foot: "",
-    rows: [
-      ...(PACKAGES[cat] || []).map((p) => ({ key: `${cat}-${p.id}`, name: p.name, note: p.scope || "", price: p.price, free: "", unit: "", single: true, monthly: false, monthlyAdd: 0 })),
-      ...(ADDONS[cat] || []).filter((a) => !a.hidden && !a.alt).map((a) => ({
-        key: `${cat}-add-${a.id}`, name: a.name,
-        note: a.price === 0 ? "" : firstBit(a.get),
-        price: a.price, free: a.price === 0 ? firstBit(a.get) : "", // "Free with your wedding"
-        unit: "", single: true, monthly: false, monthlyAdd: 0,
-      })),
-    ],
-  }));
-}
-// The rows are worked out here on the server; components/PortalMenu.js makes
-// them tappable and keeps the client's list and running total.
-export function MenuSection({ menu, lead = "business", preview = false }) {
-  const rate = Number(menu?.rate) || 0;
-  const blocks = Array.isArray(menu?.blocks) ? menu.blocks : [];
-  const priceOf = (b) => ((Number(b.shoot) || 0) + (Number(b.edit) || 0)) / 60 * rate + (Number(b.flat) || 0);
-  const row = (b) => {
-    // "Set your price" is Brandon's own reminder in the quote builder, never shown to a client.
-    const note = MENU_NOTE[b.id] || (/set your price/i.test(b.note || "") ? "" : b.note || "");
-    const monthly = MENU_MONTHLY.includes(b.id);
-    const add = monthly ? null : /\$(\d+)\s+a month/i.exec(note); // "Then $50 a month" on the website
-    return {
-      key: b.id,
-      name: MENU_NAME[b.id] || b.name,
-      note,
-      price: priceOf(b),
-      unit: monthly ? "a month" : MENU_NO_UNIT.includes(b.id) ? "" : MENU_UNIT[b.unit] || `per ${b.unit}`,
-      single: MENU_SINGLE_UNITS.includes(b.unit),
-      monthly,
-      monthlyAdd: add ? Number(add[1]) : 0,
-    };
-  };
-  const used = new Set();
-  const business = MENU_SECTIONS.map((sec) => {
-    const rows = sec.ids.map((id) => blocks.find((b) => b.id === id)).filter(Boolean).map((b) => { used.add(b.id); return { ...row(b), pick: sec.pick || "", single: sec.pick ? true : row(b).single }; });
-    return { title: sec.title, group: "business", pick: sec.pick || "", rows, foot: sec.foot || "" };
-  });
-  const more = blocks.filter((b) => !used.has(b.id) && !MENU_HIDE.includes(b.id)).map(row);
-  if (more.length) business.push({ title: "More", group: "business", rows: more, foot: "" });
-  // Under "Everything", the client's own kind of work comes first.
-  // 2026-12-04, Brandon was afraid clients "will not understand what tab
-  // they're inside of": a wedding client left on Business wonders where the
-  // wedding prices went. So a client sees only their own kind of list, with
-  // no "Show me" buttons: business clients the business list, wedding and
-  // portrait clients the Weddings and Portraits lists. Brandon (preview)
-  // still gets the buttons so he can look at every list.
-  const all = lead === "family" ? [...personalSections(["family", "wedding"]), ...business]
-    : lead === "wedding" ? [...personalSections(["wedding", "family"]), ...business]
-    : [...business, ...personalSections(["wedding", "family"])];
-  const sections = preview ? all : all.filter((sec) => (lead === "business" ? sec.group === "business" : sec.group !== "business"));
-  return (
-    <section id="menu" className="cx-wrap pt-menu" aria-labelledby="pt-menu-h">
-      <span id="plans" aria-hidden="true" />
-      <PortalMenu sections={sections.filter((sec) => sec.rows.length)} notes={MENU_NOTES} switcher={preview} lead={["business", "wedding", "family"].includes(lead) ? lead : "business"} />
-    </section>
-  );
-}
-
 // "See what she sees": the strip Brandon gets at the top of a client's home
 // while he is looking at it from the Command Center. Clients never get it.
 function PreviewBar({ preview }) {

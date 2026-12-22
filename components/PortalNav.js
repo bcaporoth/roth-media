@@ -29,47 +29,43 @@ const Ico = ({ name, size = 22 }) => (
   </svg>
 );
 
-export default function PortalNav({ email, isAdmin = false, isStaff = false, active = "", extra = null, brand = false, asId = "" }) {
+export default function PortalNav({ email, isAdmin = false, active = "", brand = false, asId = "" }) {
   // asId: Brandon is looking at this client's home ("See what she sees").
   // The links that stay on the home keep it.
   const home = (qs = "") => "/portal" + (asId ? `?as=${asId}${qs ? `&${qs}` : ""}` : qs ? `?${qs}` : "");
   const cls = (key) => (active === key ? "pnav-link is-active" : "pnav-link");
-  const biz = brand && !isAdmin && !isStaff;
-  // A client (not Brandon, not crew). 2026-12-04, Brandon on the client's top
+  const biz = brand && !isAdmin;
+  // A client (not Brandon). 2026-12-04, Brandon on the client's top
   // menu: "I don't like it up here. I prefer they see what I see, or akin to
   // it, but geared toward them." So a client's pages come out of the top bar
   // and sit in a row under it, a small drawn symbol beside each name and an
   // orange line under the open one, like his Command Center row. The top bar
   // keeps the logo, Settings and Sign out. Phones keep the bar at the bottom.
-  const client = !isAdmin && !isStaff;
+  const client = !isAdmin;
   // One list of tabs, shown twice: in the top bar (desktop) and, on a phone,
   // as an app-style bar along the bottom with icons (app/theme/portal.css).
   const tabs = [
     // Brandon's own top bar has no Galleries word (2026-12-04: "No need for
     // the galleries button here because there's already a galleries button
     // below it"). His Galleries is the first tab of the Command Center row.
-    isStaff
-      ? { key: "crew", href: "/portal/crew", full: "My projects", short: "Projects", icon: "crew" }
-      : !isAdmin && { key: "galleries", href: home(), full: "Home", short: "Home", icon: "home" },
+    !isAdmin && { key: "galleries", href: home(), full: "Home", short: "Home", icon: "home" },
     // "Your brand" left the client menu 2026-11-24 (Brandon: the brand palette
     // isn't needed right now). /portal/brand still works by link.
     biz && { key: "days", href: home("tab=shoots"), full: "Projects", short: "Projects", icon: "days", title: "Your projects and the scripts we film from" },
-    !isAdmin && !isStaff && !biz && { key: "brief", href: "/portal/brief", full: "Your brief", short: "Brief", icon: "brief", title: "Your shoot brief — the questions I plan the day from" },
+    !isAdmin && !biz && { key: "brief", href: "/portal/brief", full: "Your brief", short: "Brief", icon: "brief", title: "Your shoot brief — the questions I plan the day from" },
     // Logo & brand files (2026-12-16, Brandon: "a space for my clients to
     // update logos and whatnot"): every client, no palette needed first.
-    !isAdmin && !isStaff && { key: "logo", href: "/portal/logo", full: "Logo & files", short: "Logo", icon: "brand", title: "Upload or update your logo and brand files" },
-    // Shop left the client menu 2026-12-14 (Brandon: "take it off the
-    // shop" for every client). /portal/shop and ?tab=menu still work by link.
+    !isAdmin && { key: "logo", href: "/portal/logo", full: "Logo & files", short: "Logo", icon: "brand", title: "Upload or update your logo and brand files" },
     // "Your calendar" left the client menu 2026-11-30 (Brandon doesn't want a
     // calendar for clients); booking a call took its place.
-    !isAdmin && !isStaff && { key: "call", href: "/portal/call", full: "Book", short: "Book", icon: "calendar", title: "Book a project or event, or a call with Brandon" },
-    !isAdmin && !isStaff && { key: "chat", href: "/portal/chat", full: "Chat", short: "Chat", icon: "chat", title: "Chat with Brandon: questions, dates, ideas" },
-    isAdmin && { key: "admin", href: "/portal/admin/inbox", full: "Studio", short: "Studio", icon: "studio" },
+    !isAdmin && { key: "call", href: "/portal/call", full: "Book", short: "Book", icon: "calendar", title: "Book a project or event, or a call with Brandon" },
+    !isAdmin && { key: "chat", href: "/portal/chat", full: "Chat", short: "Chat", icon: "chat", title: "Chat with Brandon: questions, dates, ideas" },
+    isAdmin && { key: "admin", href: "/portal/admin/today", full: "Studio", short: "Studio", icon: "studio" },
   ].filter(Boolean);
   return (
     <>
     <nav className="rm-nav portal-nav portal-appbar" aria-label="Portal navigation">
-      <Link href={isAdmin ? "/portal/admin" : isStaff ? "/portal/crew" : "/portal"} className="brand" aria-label="Roth Media">
+      <Link href={isAdmin ? "/portal/admin" : "/portal"} className="brand" aria-label="Roth Media">
         {/* just the R in the menu (one logo per spot, 2026-11-30) */}
         <span className="brand-chip"><BrandMark /></span>
       </Link>
@@ -91,7 +87,6 @@ export default function PortalNav({ email, isAdmin = false, isStaff = false, act
             </Link>
           </li>
         )}
-        {extra}
         <li className="pnav-me">
           <Link
             className={"pnav-user" + (active === "account" ? " is-active" : "")}

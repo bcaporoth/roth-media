@@ -7,7 +7,6 @@ import { clientAddresses } from "../../../../../lib/client-addresses";
 import { requireAdminPage } from "../../../../../lib/admin-guard";
 import { supabaseAdmin } from "../../../../../lib/supabase-admin";
 import { r2Configured, signedUrl, photoKey } from "../../../../../lib/r2";
-import { ensureReferralCode, listReferrals } from "../../../../../lib/referrals";
 import { newLeadCount } from "../../../../../lib/studio-data";
 import { clientStage, clientType } from "../../../../../lib/intake";
 import { resendConfigured } from "../../../../../lib/resend";
@@ -18,8 +17,9 @@ import { loadBrandFiles } from "../../../../../lib/brand-files";
 import { listDays } from "../../../../../lib/scripts-server";
 import { findAuthUser, accountView } from "../../../../../lib/auth-users";
 import { isNoEmail } from "../../../../../lib/no-email";
-import { AGREEMENT_KINDS, money as agMoney, offerExpired } from "../../../../../lib/agreements";
+import { AGREEMENT_KINDS, money as agMoney, offerExpired, signOnly } from "../../../../../lib/agreements";
 import { loadPlans } from "../../../../../lib/plan-status";
+import { paidLine, selectPaid } from "../../../../../lib/paid-by-hand";
 
 export const dynamic = "force-dynamic";
 
@@ -32,8 +32,8 @@ export default async function ClientPage({ params }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const db = supabaseAdmin();
-  let { data: client, error } = await db.from("clients").select("id, email, name, phone, notes, created_at, referral_code, inspo").eq("id", id).maybeSingle();
-  if (error) ({ data: client, error } = await db.from("clients").select("id, email, name, phone, notes, created_at, referral_code").eq("id", id).maybeSingle());
+  let { data: client, error } = await db.from("clients").select("id, email, name, phone, notes, created_at, inspo").eq("id", id).maybeSingle();
+  if (error) ({ data: client, error } = await db.from("clients").select("id, email, name, phone, notes, created_at").eq("id", id).maybeSingle());
   if (error) ({ data: client, error } = await db.from("clients").select("id, email, name, phone, notes, created_at").eq("id", id).maybeSingle());
   if (error) ({ data: client } = await db.from("clients").select("id, email, name, created_at").eq("id", id).maybeSingle());
   if (!client) notFound();
@@ -42,7 +42,7 @@ export default async function ClientPage({ params }) {
   const [{ data: subs }, { data: shoots }, { data: owned }, { data: payments }] = await Promise.all([
     db.from("submissions").select("id, created_at, updated_at, kind, name, email, phone, subject, summary, fields, notes, status, utm").eq("email", email).order("created_at", { ascending: false }),
     db.from("shoots").select("id, title, kind, status, date, start_time, address, place_label, notes").eq("client_email", email).order("date", { ascending: false, nullsFirst: false }).then((r) => r, () => ({ data: [] })),
-    db.from("galleries").select("id, title, share_token, cover_filename, media_count, event_date, created_at, ready_sent_at, review_requested_at, referral_sent_at, rebook_nudged_at").eq("client_id", client.id).order("created_at", { ascending: false })
+    db.from("galleries").select("id, title, share_token, cover_filename, media_count, event_date, created_at, ready_sent_at, review_requested_at, rebook_nudged_at").eq("client_id", client.id).order("created_at", { ascending: false })
       .then((r) => (r.error ? db.from("galleries").select("id, title, share_token, cover_filename, media_count, event_date, created_at").eq("client_id", client.id).order("created_at", { ascending: false }) : r)),
     db.from("payments").select("id, amount_cents, paid_on, note").eq("client_id", client.id).order("paid_on", { ascending: false }).then((r) => r, () => ({ data: [] })),
   ]);
@@ -61,7 +61,7 @@ export default async function ClientPage({ params }) {
   let agreements = [];
   let agreementsReady = true;
   try {
-    const { data: ag, error: agErr } = await db.from("agreements").select("id, created_at, token, kind, amount_cents, paid_cents, period, sign_required, status, signed_at").ilike("client_email", email).neq("status", "void").order("created_at", { ascending: false }).limit(50);
+    const { data: ag, error: agErr } = await selectPaid((cols) => db.from("agreements").select(cols).ilike("client_email", email).neq("status", "void").order("created_at", { ascending: false }).limit(50), "id, created_at, token, kind, amount_cents, paid_cents, paid_at, period, sign_required, status, signed_at");
     if (agErr) agreementsReady = false;
     else {
       const on = (t) => new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" });
@@ -69,12 +69,12 @@ export default async function ClientPage({ params }) {
         const k = AGREEMENT_KINDS[a.kind] || AGREEMENT_KINDS.upkeep;
         const needsSign = a.kind !== "invoice" && a.sign_required;
         const [status, tone] = a.status === "paid" ? [a.sign_required && a.signed_at ? "Signed and paid" : "Paid", "done"]
-          : a.status === "signed" && a.kind === "general" ? ["Signed", "done"]
+          : a.status === "signed" && signOnly(a.kind) ? ["Signed", "done"]
           : a.status === "signed" ? ["Signed, not paid yet", "part"]
           : offerExpired(a) ? ["Expired", ""]
           : [needsSign ? "Waiting on their signature" : "Waiting on payment", ""];
         const amt = a.amount_cents ? agMoney(a.status === "paid" ? a.paid_cents || a.amount_cents : a.amount_cents) : "";
-        return { id: a.id, title: `${k.title}${a.period ? ` · ${a.period}` : ""}`, status, tone, detail: [amt, a.signed_at ? `signed ${on(a.signed_at)}` : `sent ${on(a.created_at)}`].filter(Boolean).join(" · "), href: `/sign/${a.token}`, paid: a.status === "paid", signed: Boolean(a.signed_at), bill: a.kind === "invoice", plan: a.kind === "plan", general: a.kind === "general", what: a.period || "", amount: amt, owed: a.status === "paid" || a.kind === "general" || offerExpired(a) ? 0 : a.amount_cents || 0 };
+        return { id: a.id, title: `${k.title}${a.period ? ` · ${a.period}` : ""}`, status, tone, detail: [amt, a.signed_at ? `signed ${on(a.signed_at)}` : `sent ${on(a.created_at)}`, a.status === "paid" ? paidLine(a) : ""].filter(Boolean).join(" · "), href: `/sign/${a.token}`, paid: a.status === "paid", signed: Boolean(a.signed_at), bill: a.kind === "invoice", plan: a.kind === "plan", general: a.kind === "general", signOnly: signOnly(a.kind), what: a.period || "", amount: amt, owed: a.status === "paid" || signOnly(a.kind) || offerExpired(a) ? 0 : a.amount_cents || 0 };
       });
     }
   } catch { agreementsReady = false; }
@@ -116,15 +116,14 @@ export default async function ClientPage({ params }) {
   const addresses = clientAddresses({ subs: all, days: dayPlaces || [], shoots: shoots || [] });
   const data = {
     addresses,
-    client: { ...client, phone: client.phone || "", notes: client.notes || "", referral_code: client.referral_code || "" },
+    client: { ...client, phone: client.phone || "", notes: client.notes || "" },
     intakes: all.filter((s) => s.kind === "intake"),
     intakeSent: all.find((s) => s.kind === "intake_sent") || null,
     calls: all.filter((s) => s.kind === "call"),
     discovery: all.find((s) => s.kind === "discovery") || null,
     messages: all.filter((s) => !["intake", "intake_sent", "discovery", "call", "cart", "addresses", "brand_note", "quote_offer", "quote_settings"].includes(s.kind)),
-    cart: all.find((s) => s.kind === "cart") || null, // their Shop cart (lib/shop.js)
     // Quotes sent to them (Studio → Money → Quotes), newest first.
-    quotes: all.filter((s) => s.kind === "quote_offer" && s.utm?.status !== "deleted").map((s) => ({ id: s.id, created_at: s.created_at, summary: s.summary || "", status: s.utm?.status || "sent", token: s.utm?.token || "", paid: s.utm?.paid || 0, viewedAt: s.utm?.viewedAt || null })),
+    quotes: all.filter((s) => s.kind === "quote_offer" && s.utm?.status !== "deleted").map((s) => ({ id: s.id, created_at: s.created_at, summary: s.summary || "", status: s.utm?.status || "sent", token: s.utm?.token || "", paid: s.utm?.paid || 0, viewedAt: s.utm?.viewedAt || null, sentAt: s.utm?.sentAt || s.created_at, payBy: s.utm?.payBy || "", billId: s.utm?.billId || "" })),
     shoots: shoots || [],
     galleries,
     payments: payments || [],
@@ -139,11 +138,6 @@ export default async function ClientPage({ params }) {
     account: isNoEmail(email) ? null : accountView(await findAuthUser(db, email).catch(() => null)),
     stage: clientStage({ subs: all, shoots: shoots || [], galleries }),
     type: clientType({ subs: all, shoots: shoots || [], saved: client.inspo?.kind }),
-    referral: await (async () => {
-      const code = await ensureReferralCode(db, client).catch(() => null);
-      const { ready, rows } = await listReferrals(db, { email });
-      return { ready, code, sent: rows.filter((r) => r.referrer_email === email), got: rows.find((r) => r.referred_email === email) || null };
-    })(),
   };
   const newCount = await newLeadCount();
   return (

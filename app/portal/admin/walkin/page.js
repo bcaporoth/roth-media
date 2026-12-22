@@ -6,7 +6,7 @@ import CopyButton from "../../../../components/CopyButton";
 import { requireAdminPage } from "../../../../lib/admin-guard";
 import { supabaseAdmin } from "../../../../lib/supabase-admin";
 import { newLeadCount } from "../../../../lib/studio-data";
-import { walkinUrl, WALKIN_GIFT } from "../../../../lib/walkin";
+import { walkinUrl } from "../../../../lib/walkin";
 import "../../../theme/walkin.css";
 
 export const dynamic = "force-dynamic";
@@ -38,9 +38,8 @@ export default async function WalkinAdminPage() {
           <div className="wk-studio-side">
             <p className="inbox-hint">
               Show this to the owner. They scan it, type their name, business and email, and tap
-              &ldquo;Claim my free gallery&rdquo;. They land signed in on their portal with an empty gallery,
-              a ${WALKIN_GIFT} gift card for them and a ${WALKIN_GIFT} card to pass to a friend.
-              They show up in Clients and the Inbox as a walk-in, ready for your upload.
+              &ldquo;Claim my free gallery&rdquo;. They land signed in on their portal with an empty gallery.
+              They show up in Clients and under Leads on Today, ready for your upload.
             </p>
             <p className="inbox-hint"><strong>{n}</strong> walk-in{n === 1 ? "" : "s"} so far.</p>
             <div className="gcard-actions">

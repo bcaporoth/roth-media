@@ -11,7 +11,7 @@ import "../../../theme/nurture.css";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Follow-ups — Studio", robots: { index: false } };
 
-// Command Center → Inbox → Follow-ups (lib/nurture.js): who is on which set
+// Studio → Clients → Follow-ups (lib/nurture.js): who is on which set
 // of emails, what is due or past due, and the words. Nothing sends by itself.
 export default async function FollowUpsPage() {
   const user = await requireAdminPage();

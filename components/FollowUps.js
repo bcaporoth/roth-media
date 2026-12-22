@@ -1,6 +1,6 @@
 "use client";
 
-// Command Center → Inbox → Follow-ups (lib/nurture.js). Three sets of three
+// Studio → Clients → Follow-ups (lib/nurture.js). Three sets of three
 // emails. Brandon adds each person, writes the words, can move any date, and
 // taps Send himself: nothing here goes out without that tap.
 

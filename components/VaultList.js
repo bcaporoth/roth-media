@@ -59,7 +59,7 @@ export default function VaultList({ initial, agreements = [] }) {
   const agBlock = (
     <>
       <h2 className="vault-h">Client agreements · {agreements.length}</h2>
-      {agreements.length === 0 && <p className="portal-empty">No client has signed an agreement yet. Open a client, go to Forms, and make their working agreement link.</p>}
+      {agreements.length === 0 && <p className="portal-empty">No client has signed an agreement yet. Send a proposal and they sign inside it.</p>}
       <ul className="shoot-list">
         {ags.map((a) => (
           <li key={a.id} className="shoot">

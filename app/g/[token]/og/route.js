@@ -20,10 +20,8 @@ export async function GET(request, { params }) {
     const token = resolveShareToken((await params).token);
     if (!adminConfigured || !r2Configured || !/^[0-9a-f-]{36}$/.test(token)) return fallback();
     const db = supabaseAdmin();
-    const { data: g } = await db.from("galleries").select("id, cover_filename, premiere_enabled, reveal_at, design").eq("share_token", token).maybeSingle();
+    const { data: g } = await db.from("galleries").select("id, cover_filename, design").eq("share_token", token).maybeSingle();
     if (!g) return fallback();
-    // Before a premiere's reveal, nothing leaves the server.
-    if (g.premiere_enabled && g.reveal_at && new Date(g.reveal_at) > new Date()) return fallback();
 
     const want = readAlbumParam(new URL(request.url).searchParams.get("album"));
     let key = null;

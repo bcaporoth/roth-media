@@ -1,11 +1,12 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import LegalPage from "../../../components/LegalPage";
 import AgreementSign from "../../../components/AgreementSign";
 import AgreementText from "../../../components/AgreementText";
 import { adminConfigured, supabaseAdmin } from "../../../lib/supabase-admin";
 import { stripe, stripeConfigured } from "../../../lib/stripe";
+import { getQuoteByBill } from "../../../lib/quotes-server";
 import { recordBooking } from "../../../lib/booking";
-import { AGREEMENT_KINDS, OFFER_DAYS, agreementText, money, offerDate, offerExpired, offerExpiry } from "../../../lib/agreements";
+import { AGREEMENT_KINDS, OFFER_DAYS, agreementText, money, offerDate, offerExpired, offerExpiry, signOnly } from "../../../lib/agreements";
 
 export const metadata = { title: "Sign & pay", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -19,6 +20,12 @@ export default async function SignPage({ params, searchParams }) {
   const db = supabaseAdmin();
   let { data: row } = await db.from("agreements").select("*").eq("token", token).maybeSingle();
   if (!row || row.status === "void") notFound();
+
+  // A bill made by a proposal lives on that proposal's page (step 3 of 4).
+  if (row.kind === "invoice") {
+    const q = await getQuoteByBill(db, row.id).catch(() => null);
+    if (q && !["void", "deleted"].includes(q.status)) redirect(`/q/${q.token}`);
+  }
 
   // Back from Stripe: confirm with Stripe itself, never the URL.
   const s = String(sp?.s || "");
@@ -47,12 +54,12 @@ export default async function SignPage({ params, searchParams }) {
     );
   }
 
-  if (row.kind === "general" && row.status === "signed") {
+  if (signOnly(row.kind) && row.status === "signed") {
     return (
       <LegalPage kick={k.title} title={`${first}, you're all set.`} updated="" plain>
         <div className="mx-done" role="status">
           <p className="mx-done-title">Signed by {row.signed_name} on {new Date(row.signed_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" })}. Thank you!</p>
-          <p>There is nothing to pay here. This is what you signed:</p>
+          <p>{row.kind === "job" ? "Your bill is separate. " : "There is nothing to pay here. "}This is what you signed:</p>
         </div>
         <AgreementText text={text} />
       </LegalPage>
