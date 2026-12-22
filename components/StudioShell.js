@@ -32,6 +32,8 @@ export const STUDIO_TABS = [
       { key: "clients", label: "Clients", href: "/portal/admin/clients" },
       // 2026-12-13 Brandon: one spot to see every email that went out to clients, and from which address.
       { key: "emails", label: "Emails sent", href: "/portal/admin/emails" },
+      // Moved here from the old Inbox tab (2026-12-16): the follow-up emails you send clients.
+      { key: "followups", label: "Follow-ups", href: "/portal/admin/followups" },
     ],
   },
   {
@@ -51,15 +53,9 @@ export const STUDIO_TABS = [
   // Its own tab since 2026-11-16: Brandon kept losing it under Shoots, and it
   // is where he marks the free days every client's calendar shows.
   { key: "calendar", label: "Calendar", href: "/portal/admin/calendar" },
-  {
-    key: "inbox",
-    label: "Inbox",
-    href: "/portal/admin/inbox",
-    subs: [
-      { key: "inbox", label: "Inquiries", href: "/portal/admin/inbox" },
-      { key: "followups", label: "Follow-ups", href: "/portal/admin/followups" },
-    ],
-  },
+  // 2026-12-16 Brandon: the Inbox tab is gone ("I don't ever use it"). New
+  // leads live on Today, with Text / Call / Email / Book it right there, and
+  // the badge moved with them. /portal/admin/inbox now sends you to Today.
   { key: "today", label: "Today", href: "/portal/admin/today" },
   {
     key: "money",
@@ -99,7 +95,7 @@ export function tabFor(active) {
 }
 
 // The small symbol beside each top tab's name (2026-12-04).
-const STAB_ICON = { galleries: "image", clients: "person", shoots: "camera", calendar: "calendar", inbox: "inbox", today: "sun", money: "dollar", more: "dots" };
+const STAB_ICON = { galleries: "image", clients: "person", shoots: "camera", calendar: "calendar", today: "sun", money: "dollar", more: "dots" };
 
 export function StudioTabs({ active, newCount = 0, lookOpen = false, onLook = null }) {
   const ref = useRef(null);
@@ -128,7 +124,7 @@ export function StudioTabs({ active, newCount = 0, lookOpen = false, onLook = nu
             <LineIcon name={STAB_ICON[t.key]} size={16} className="stab-icon" />
             <span className="stab-label">
               {t.label}
-              {t.key === "inbox" && newCount > 0 && (
+              {t.key === "today" && newCount > 0 && (
                 <span className="stab-badge" aria-label={`${newCount} new`}>
                   {newCount}
                 </span>

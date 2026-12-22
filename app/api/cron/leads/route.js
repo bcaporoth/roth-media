@@ -116,7 +116,7 @@ export async function GET(request) {
   const line = (l) => `${l.overdue ? "OVERDUE · " : ""}${l.name}${l.summary ? ` (${l.summary})` : ""}\n→ ${l.next.text}`;
   const after = (await afterDeliveryList(db).catch(() => [])).slice(0, 12);
   const fus = open.filter((l) => l.followDue);
-  const fuLine = (l) => `${l.name}${l.summary ? ` (${l.summary})` : ""} — you set ${l.followUp === todayKey ? "today" : `for ${l.followUp}`}\nOpen: https://rothmediaco.com/portal/admin/inbox`;
+  const fuLine = (l) => `${l.name}${l.summary ? ` (${l.summary})` : ""} — you set ${l.followUp === todayKey ? "today" : `for ${l.followUp}`}\nOpen: https://rothmediaco.com/portal/admin/today`;
   const body = [
     ...(taxNews.length ? ["TAXES. Move this in your bank, then tap Save my 33%:", ...taxNews, "Tap it here: https://rothmediaco.com/portal/admin/money"] : []),
     ...(planNews.length ? [`MONTHLY PLANS (${planNews.length}):`, ...planNews] : []),
@@ -148,7 +148,7 @@ export async function GET(request) {
         to: LEAD_ALERT_TO,
         subject,
         text: body,
-        html: wrapHtml({ body, cta: { label: "Open the Inbox", href: "https://rothmediaco.com/portal/admin/inbox" } }),
+        html: wrapHtml({ body, cta: { label: "Open Today", href: "https://rothmediaco.com/portal/admin/today" } }),
       });
       sent = true;
     } catch {}
