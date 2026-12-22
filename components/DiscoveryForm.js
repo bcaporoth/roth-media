@@ -111,7 +111,7 @@ export default function DiscoveryForm({ email, name: name0 = "", phone: phone0 =
         <p>A planning meeting at their business, or a quick phone call. Pick the day and time with them. It goes on <strong>both calendars</strong>.</p>
       </div>
       <div className="mx-done-acts">
-        <CalendlyBook name={name} email={email} phone={phone} address={answers["Where are you?"] || ""} sid={id} label="Book the meeting" className="cx-btn cx-btn--light" />
+        <CalendlyBook name={name} email={email} phone={phone} sid={id} label="Book the call" className="cx-btn cx-btn--light" />
         {quoteBase && <button type="button" className="cx-btn" onClick={() => go((sid) => (sid ? `${quoteBase}${sid}` : backHref))}>Build their quote</button>}
         {backHref && <button type="submit" className="cx-btn">Done: back to their profile</button>}
       </div>

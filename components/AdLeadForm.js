@@ -52,7 +52,7 @@ export default function AdLeadForm({ category, label, cta, extra, plans = [], em
   if (status === "sent") {
     return (
       <div className="golead-done" role="status">
-        <p>{who.email && who.quoted ? "Done — your quote, what you get, and your pay link are in your inbox. I’ll text you today." : "Got it! I’ll text you today."} Want to skip the back-and-forth? Grab a 15-minute call:</p>
+        <p>{who.email && who.quoted ? "Done — your quote, what you get, and your pay link are in your inbox. I’ll text you today." : "Got it! I’ll text you today."} Want to skip the back-and-forth? Grab a 30-minute call:</p>
         <BookCall name={who.name} email={who.email} from={`go-${category}`} sid={who.sid} />
       </div>
     );

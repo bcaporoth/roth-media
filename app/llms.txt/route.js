@@ -45,7 +45,7 @@ export function GET() {
     "## Contact",
     `- Phone / text: ${PHONE}`,
     `- Email: ${EMAIL}`,
-    `- Book a 15-minute call: ${CALENDLY}`,
+    `- Book a 30-minute call: ${CALENDLY}`,
     `- Google Business Profile (reviews): ${GOOGLE_PAGE_URL}`,
     ...SOCIAL.map((s) => `- ${s.label}: ${s.url}`),
     "",

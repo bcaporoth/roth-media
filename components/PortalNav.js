@@ -62,7 +62,7 @@ export default function PortalNav({ email, isAdmin = false, isStaff = false, act
     // shop" for every client). /portal/shop and ?tab=menu still work by link.
     // "Your calendar" left the client menu 2026-11-30 (Brandon doesn't want a
     // calendar for clients); booking a call took its place.
-    !isAdmin && !isStaff && { key: "call", href: "/portal/call", full: "Book a call", short: "Call", icon: "call", title: "Pick a time for a call with Brandon" },
+    !isAdmin && !isStaff && { key: "call", href: "/portal/call", full: "Book", short: "Book", icon: "calendar", title: "Book a project or event, or a call with Brandon" },
     !isAdmin && !isStaff && { key: "chat", href: "/portal/chat", full: "Chat", short: "Chat", icon: "chat", title: "Chat with Brandon: questions, dates, ideas" },
     isAdmin && { key: "admin", href: "/portal/admin/inbox", full: "Studio", short: "Studio", icon: "studio" },
   ].filter(Boolean);

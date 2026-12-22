@@ -1,6 +1,6 @@
 import Link from "next/link";
 import BrandLogo from "./BrandLogo";
-import { EMAIL, SOCIAL, CALENDLY, PHONE, OWNER_NAME, REVIEW_URL } from "../lib/site";
+import { EMAIL, SOCIAL, PHONE, OWNER_NAME, REVIEW_URL } from "../lib/site";
 import { REVIEWS } from "../lib/reviews";
 import { CITIES } from "../lib/cities";
 
@@ -36,7 +36,7 @@ export default function SiteFooter({ slim = false, kicker = "Next: yours", headl
           {BIZ_REVIEW && <p className="cx-credits-say">“{BIZ_REVIEW.quote}” — {BIZ_REVIEW.name}, Google review</p>}
           <ul className="cx-enddoors">
             <li><Link href="/quote?for=business"><span>Monthly content <small>filmed &amp; posted for you</small></span><b>Get started <Arrow /></b></Link></li>
-            <li><a href={CALENDLY} target="_blank" rel="noopener noreferrer"><span>Not sure yet? <small>15 minutes</small></span><b>Book a call <Arrow /></b></a></li>
+            <li><Link href="/book"><span>Ready to book? <small>a project, an event or a call</small></span><b>Book <Arrow /></b></Link></li>
             <li><Link href="/#personal"><span>Personal <small>weddings &amp; portraits</small></span><b>See personal <Arrow /></b></Link></li>
           </ul>
           <dl className="cx-roll">

@@ -359,14 +359,14 @@ export default function ClientProfile({ initial, emailReady }) {
       {tab === "meet" && (
         <div className="cprof-tabbody">
           <section className="cprof-card" id="meeting">
-            <div className="cprof-cardhead"><h2>Book a meeting</h2>
+            <div className="cprof-cardhead"><h2>Book a 30-minute call</h2>
               {!bookedCall && earlyCall && <CopyButton className="achip" text={callLink(inquiry.id)} label="Copy their call link" />}
             </div>
             {bookedCall
               ? <p className="gcard-meta"><strong>{callLabel(bookedCall)}</strong> · <a href="https://calendly.com/app/scheduled_events/user/me" target="_blank" rel="noreferrer">Open Calendly</a></p>
               : earlyCall ? <p className="gcard-meta">No call booked yet.</p> : null}
             {canBook
-              ? <CalendlyBook name={c.name} email={c.email} phone={c.phone} address={(d.addresses || [])[0]?.address || ((d.discovery?.fields || []).find(([k]) => k === "Where are you?") || [])[1] || ""} sid={(d.discovery || inquiry || {}).id || ""} inline onBooked={() => setTimeout(() => window.location.reload(), 2500)} />
+              ? <CalendlyBook name={c.name} email={c.email} phone={c.phone} sid={(d.discovery || inquiry || {}).id || ""} inline onBooked={() => setTimeout(() => window.location.reload(), 2500)} />
               : <p className="gcard-meta">Add their email in Settings first. Calendly sends the invite there.</p>}
           </section>
         </div>

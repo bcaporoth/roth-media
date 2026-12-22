@@ -7,9 +7,10 @@ import { track } from "../lib/track";
 // The step right after any form: pick a call time without leaving the page.
 // Calendly's inline embed, pre-filled with what they just typed. Calendly
 // posts a message when the booking lands — that's the "call booked" stat.
+// plain: opened on its own (components/BookChoice.js), not after a form.
 // `sid` is the inquiry this call belongs to (the id /api/forms hands back):
 // with it, Studio shows "Call booked" on that person (lib/call.js).
-export default function BookCall({ name = "", email = "", from = "site", dark = false, sid = "" }) {
+export default function BookCall({ name = "", email = "", from = "site", dark = false, sid = "", plain = false }) {
   const [booked, setBooked] = useState(false);
   // The picker needs the page's host name, which only the browser knows, so
   // it is drawn after the page loads (matters on /call, which renders on the server).
@@ -44,7 +45,7 @@ export default function BookCall({ name = "", email = "", from = "site", dark = 
 
   return (
     <div className={"bookcall" + (dark ? " is-dark" : "")}>
-      <p className="bookcall-title">{booked ? "Call booked. Talk soon." : "Last step: pick a time for a 15-minute call."}</p>
+      <p className="bookcall-title">{booked ? "Call booked. Talk soon." : plain ? "Pick a time for a 30-minute call." : "Last step: pick a time for a 30-minute call."}</p>
       <p className="bookcall-sub">
         {booked
           ? "The invite is in your inbox. I\u2019ll call you at the number you give \u2014 have your date and any must-haves handy."
