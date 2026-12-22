@@ -7,7 +7,7 @@ import { EMAIL } from "../lib/site";
 
 const PHONE = "845-549-4425";
 
-// The Cinema document page — legal pages, the welcome packet, the partner pages, unsubscribe.
+// The Cinema document page — legal pages, the welcome packet, unsubscribe.
 //   <LegalPage kick title updated>…</LegalPage>      long-form copy in a calm reading column
 //   toc    — builds an "On this page" list from the <h2>s (privacy, terms)
 //   photo  — { src, alt }: a real photo behind the title

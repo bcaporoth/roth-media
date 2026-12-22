@@ -15,13 +15,14 @@ import ClientLogin from "./ClientLogin";
 import SendPortal from "./SendPortal";
 import { openContact } from "./ContactLinks";
 import { dueFor, STEPS, rebookText } from "../lib/after-delivery";
-import { referralText } from "../lib/referral-rules";
 import { usd } from "../lib/money-view";
 import { CALL, TYPES, TYPE_LABEL, intakeUrl, typeOf, latestBrief, INTAKE } from "../lib/intake";
 import { confirmTap } from "../lib/confirm-tap";
 import { callOf, callLabel, callLink } from "../lib/call";
 import CopyButton from "./CopyButton";
 import QuickBill from "./QuickBill";
+import PaidForm from "./PaidForm";
+import { quoteStage } from "../lib/quotes";
 import LineIcon from "./LineIcon";
 import AddressInput from "./AddressInput";
 import CalendlyBook from "./CalendlyBook";
@@ -186,17 +187,6 @@ export default function ClientProfile({ initial, emailReady }) {
       say("Deleted");
     } catch (err) { fail(err); }
   }
-  // The one agreement every client signs once (lib/agreements.js "general"). This makes the private
-  // link and shows it with Copy / Text / Email. Brandon sends it himself; nothing is sent from here.
-  const [madeAg, setMadeAg] = useState(null);
-  async function sendWorkingAgreement() {
-    try {
-      const r = await api("/api/admin/agreements", { kind: "general", name: c.name, email: c.email, phone: c.phone || "", business: c.business || "" });
-      setMadeAg(r);
-      setD((x) => ({ ...x, agreements: [{ id: r.id, general: true, title: "Working Agreement", status: "Waiting on their signature", tone: "", detail: "made just now", href: r.url, paid: false, signed: false, owed: 0 }, ...(x.agreements || [])] }));
-      say("Link made. Send it to them.");
-    } catch (err) { fail(err); }
-  }
   // Stop their monthly plan at the end of the month they paid for, or undo that.
   async function planStop(a, stop) {
     const first = (c.name || "").trim().split(/\s+/)[0] || "they";
@@ -207,13 +197,15 @@ export default function ClientProfile({ initial, emailReady }) {
       say(stop ? "Plan will stop at the end of the paid month" : "Plan is back on");
     } catch (err) { fail(err); }
   }
-  // Paid outside Studio. It counts as money collected today.
-  async function markPaid(a) {
-    if (!confirmTap(`Mark "${a.what || a.title}" as paid? Use this when they paid you outside the site.`)) return;
+  // Paid outside Studio (a check, cash, Venmo). Mark paid opens a small form:
+  // how they paid, the check number, the day it came in. It counts as money collected that day.
+  const [paying, setPaying] = useState(null); // the bill whose Mark paid form is open
+  async function markPaid(a, f) {
     try {
-      await api("/api/admin/agreements", { markPaid: true, id: a.id });
-      setD((x) => ({ ...x, agreements: (x.agreements || []).map((y) => (y.id === a.id ? { ...y, paid: true, status: "Paid", tone: "done", owed: 0 } : y)) }));
-      say("Marked paid");
+      const r = await api("/api/admin/agreements", { markPaid: true, id: a.id, method: f.method, ref: f.ref, date: f.date });
+      setD((x) => ({ ...x, agreements: (x.agreements || []).map((y) => (y.id === a.id ? { ...y, paid: true, status: "Paid", tone: "done", owed: 0, detail: [y.amount, r.line].filter(Boolean).join(" · ") } : y)), quotes: (x.quotes || []).map((q) => (q.billId === a.id ? { ...q, status: "paid", paid: (a.owed || 0) / 100 } : q)) }));
+      setPaying(null);
+      say(r.detailsSaved === false ? "Marked paid. To keep the check number too, run supabase/paid-by-hand.sql once" : "Marked paid");
     } catch (err) { fail(err); }
   }
   async function deleteCall(call) {
@@ -233,7 +225,9 @@ export default function ClientProfile({ initial, emailReady }) {
   const paidQuote = quotes.find((q) => q.status === "paid") || null;
   const needsDay = paidQuote && !(d.shoots || []).length && !(d.days || []).length;
   const planFrom = inquiry || d.messages.find((m) => m.kind === "booking") || null;
-  const quoteState = (q) => (q.status === "paid" ? "Paid $" + Number(q.paid || 0).toLocaleString("en-US") : q.status === "signed" ? "Signed, not paid yet" : q.status === "void" ? "Voided" : q.viewedAt ? "Opened" : "Sent");
+  const quoteState = (q) => quoteStage(q).label;
+  // Bills from a proposal whose client said "I'll pay by check".
+  const checkBills = new Set(quotes.filter((q) => q.payBy === "check" && q.status === "signed").map((q) => q.billId));
   async function planDay() {
     if (!planFrom || planning) return;
     setPlanning(true);
@@ -442,25 +436,17 @@ export default function ClientProfile({ initial, emailReady }) {
           </div>
           {d.agreementsReady === false && <p className="sm-sqlhint">Run <code>supabase/agreements.sql</code> once and what they sign shows here.</p>}
           {d.agreementsReady !== false && (() => {
-            const mine = signs.filter((a) => a.general);
-            const signed = mine.find((a) => a.signed);
+            const signed = signs.find((a) => a.signed); // newest first
+            const waiting = signs.some((a) => !a.signed && !a.bill && a.status !== "Expired");
             const first = String(c.name || "").trim().split(/\s+/)[0] || "They";
             return (
               <div className="cprof-wa">
                 <p className={"cprof-wa-line" + (signed ? " is-signed" : "")}>
-                  {signed ? <><strong>Working agreement: signed.</strong> {signed.detail.replace(/^.*signed /, "Signed ")}.</>
-                    : mine.length ? <><strong>Working agreement: not signed yet.</strong> The link is made. {first} has not signed it.</>
-                    : <><strong>Working agreement: not signed yet.</strong> {first} has not signed anything with you.</>}
+                  {signed ? <><strong>Signed with you.</strong> The latest is the {signed.title}.</>
+                    : waiting ? <><strong>Not signed yet.</strong> The link is made. {first} has not signed it.</>
+                    : <><strong>Not signed yet.</strong> {first} signs inside the proposal you send.</>}
                 </p>
-                {!signed && !mine.length && !madeAg && <button type="button" className="achip achip-primary" onClick={sendWorkingAgreement}>Make the working agreement link</button>}
-                {madeAg && (
-                  <p className="cprof-wa-send">
-                    <button type="button" className="achip" onClick={() => copy(madeAg.url, "Link")}>Copy link</button>
-                    {c.phone && <a className="achip" href={`sms:${c.phone.replace(/[^\d+]/g, "")}&body=${encodeURIComponent(madeAg.copy.sms)}`}>Text it</a>}
-                    {!isNoEmail(c.email) && <a className="achip" href={`mailto:${c.email}?subject=${encodeURIComponent(madeAg.copy.subject)}&body=${encodeURIComponent(madeAg.copy.body)}`}>Email it</a>}
-                    <a className="achip" href={madeAg.url} target="_blank" rel="noreferrer">See what they see</a>
-                  </p>
-                )}
+                {!signed && !waiting && <a className="achip achip-primary" href={quoteHref}>Make a proposal</a>}
               </div>
             );
           })()}
@@ -474,8 +460,9 @@ export default function ClientProfile({ initial, emailReady }) {
                 {a.planLine && <span className="gcard-meta cprof-planline"> · {a.planLine}</span>}
                 {(a.planState === "active" || a.planState === "failed") && <button type="button" className="cprof-signdel" onClick={() => planStop(a, true)}>Stop this plan</button>}
                 {a.planState === "stopping" && <button type="button" className="cprof-signdel" onClick={() => planStop(a, false)}>Keep it going</button>}
-                {!a.paid && !a.plan && !a.general && <button type="button" className="cprof-signdel" onClick={() => markPaid(a)}>Mark paid</button>}
-                {!a.paid && !(a.general && a.signed) && <button type="button" className="cprof-signdel" onClick={() => deleteAgreement(a)} aria-label={`Delete ${a.title}`}>Delete</button>}
+                {!a.paid && !a.plan && !a.signOnly && <button type="button" className="cprof-signdel" onClick={() => setPaying(paying === a.id ? null : a.id)}>Mark paid</button>}
+                {!a.paid && !(a.signOnly && a.signed) && <button type="button" className="cprof-signdel" onClick={() => deleteAgreement(a)} aria-label={`Delete ${a.title}`}>Delete</button>}
+                {paying === a.id && <PaidForm what={a.what || a.title} amount={a.amount} onSave={(f) => markPaid(a, f)} onCancel={() => setPaying(null)} />}
               </li>
             ))}</ul>
           )}
@@ -544,36 +531,28 @@ export default function ClientProfile({ initial, emailReady }) {
             )}
           </section>
 
-          {d.cart && (
-            <section className="cprof-card cprof-deliv cprof-mtab" id="cart">
-              <div className="cprof-cardhead"><h2>In their cart</h2><span className="gcard-meta">Updated {fmt(d.cart.updated_at || d.cart.created_at)} · from their Shop page</span></div>
-              {(d.cart.fields || []).length === 0 ? <p className="gcard-meta">Empty right now.</p> : (
-                <ul className="cprof-list">{d.cart.fields.map(([k, v]) => <li key={k}><strong>{k}</strong> <span className="gcard-meta">· {v}</span></li>)}</ul>
-              )}
-            </section>
-          )}
-
           {/* What they have right now: every bill and quote, first on the tab. */}
           <section className="cprof-card cprof-mtab" id="quotes">
             <div className="cprof-cardhead"><h2>Bills and quotes{bills.length + quotes.length > 0 && <em className="cprof-count">{bills.length + quotes.length}</em>}</h2>
-              <a className="achip" href={quoteHref}>+ Build a quote</a>
+              <a className="achip" href={quoteHref}>+ New proposal</a>
             </div>
-            {bills.length + quotes.length === 0 && <p className="gcard-meta">Nothing sent yet. Tap a price under Quick bill, or build a quote.</p>}
+            {bills.length + quotes.length === 0 && <p className="gcard-meta">Nothing sent yet. Tap a price under Quick bill, or make a proposal.</p>}
             {bills.length + quotes.length > 0 && (
               <ul className="cprof-list cprof-signs cprof-sent">
                 {bills.map((a) => (
                   <li key={a.id}>
-                    <span className={"itag " + (a.tone === "done" ? "itag-booked" : a.tone === "part" ? "itag-contacted" : "")}>{a.status}</span>{" "}
+                    <span className={"itag " + (a.tone === "done" ? "itag-booked" : a.tone === "part" || checkBills.has(a.id) ? "itag-contacted" : "")}>{!a.paid && checkBills.has(a.id) ? "Waiting on their check" : a.status}</span>{" "}
                     <strong>{a.what || "Bill"}</strong> <span className="gcard-meta">· {a.detail}</span>{" "}
                     <a href={a.href} target="_blank" rel="noreferrer">Open</a>
-                    {!a.paid && <button type="button" className="cprof-signdel" onClick={() => markPaid(a)}>Mark paid</button>}
+                    {!a.paid && <button type="button" className="cprof-signdel" onClick={() => setPaying(paying === a.id ? null : a.id)}>Mark paid</button>}
                     {!a.paid && <button type="button" className="cprof-signdel" onClick={() => deleteAgreement(a)} aria-label={`Delete the bill for ${a.what || a.title}`}>Delete</button>}
+                    {paying === a.id && <PaidForm what={a.what || a.title} amount={a.amount} onSave={(f) => markPaid(a, f)} onCancel={() => setPaying(null)} />}
                   </li>
                 ))}
                 {quotes.map((q) => (
                   <li key={q.id}>
                     <span className={"itag " + (q.status === "paid" ? "itag-booked" : q.status === "signed" ? "itag-contacted" : "")}>{quoteState(q)}</span>{" "}
-                    <strong>Quote</strong> <span className="gcard-meta">· {q.summary} · sent {fmt(q.created_at)}</span>{" "}
+                    <strong>Proposal</strong> <span className="gcard-meta">· {q.summary} · sent {fmt(q.created_at)}</span>{" "}
                     {q.token && <a href={"/q/" + q.token} target="_blank" rel="noreferrer">Open</a>}
                   </li>
                 ))}
@@ -602,8 +581,6 @@ export default function ClientProfile({ initial, emailReady }) {
               </>
             )}
           </section>
-          {/* The Friend code card sat here. 2026-12-04, Brandon: "get rid of
-              friend code for now." The referral program itself still runs. */}
         </div>
       </div>
 
@@ -786,14 +763,13 @@ function CallSheet({ call, client, brief, open, onToggle, onDelete, onError }) {
   );
 }
 
-// After delivery, per gallery: Sent → Review asked → Friend code sent →
-// Rebook nudge. The next step is the one lit up; the words are Brandon's
+// After delivery, per gallery: Sent → Review asked → Rebook nudge. The next step is the one lit up; the words are Brandon's
 // approved pitch copy, opened in his own Messages/Mail; a tap stamps it.
 // The symbol beside each tab name (components/LineIcon.js).
 const TAB_ICON = { shoots: "camera", paper: "page", notes: "pencil", gals: "image", money: "dollar", settings: "sliders", meet: "calendar" };
 
 function AfterDelivery({ gallery: g, client: c, type, say, fail }) {
-  const [stamps, setStamps] = useState({ referral_sent_at: g.referral_sent_at || null, rebook_nudged_at: g.rebook_nudged_at || null });
+  const [stamps, setStamps] = useState({ rebook_nudged_at: g.rebook_nudged_at || null });
   const gg = { ...g, ...stamps };
   const due = dueFor(gg);
   const has = (k) => Boolean(gg[STEPS.find((st) => st.key === k).at]);
@@ -802,7 +778,7 @@ function AfterDelivery({ gallery: g, client: c, type, say, fail }) {
   async function mark(field, undo = false) {
     try {
       const r = await api("/api/admin/gallery", { action: "mark", galleryId: g.id, field, undo });
-      setStamps((x) => ({ ...x, [field === "referral" ? "referral_sent_at" : "rebook_nudged_at"]: r.at }));
+      setStamps((x) => ({ ...x, rebook_nudged_at: r.at }));
       say(undo ? "Unmarked" : "Marked sent ✓");
     } catch (err) { fail(err); }
   }
@@ -819,12 +795,6 @@ function AfterDelivery({ gallery: g, client: c, type, say, fail }) {
         {STEPS.map((st) => <li key={st.key} className={has(st.key) ? "is-done" : due?.step === st.key ? "is-due" : ""}>{has(st.key) ? "✓ " : ""}{st.label}{has(st.key) ? ` ${fmt(gg[st.at])}` : ""}</li>)}
       </ol>
       {due?.step === "review" && <span className="cprof-chainact"><ReviewButton galleryId={g.id} clientEmail={noEmail ? "" : c.email} requestedAt={g.review_requested_at} /></span>}
-      {due?.step === "referral" && (
-        <span className="cprof-chainact">
-          {c.referral_code ? sendLinks(referralText(c.referral_code, type === "realestate" ? "business" : type), "$100 for a friend") : <span className="gcard-meta">No friend code yet — reload the page once they've booked.</span>}
-          <button type="button" className="achip" onClick={() => mark("referral")}>Mark sent</button>
-        </span>
-      )}
       {due?.step === "rebook" && (
         <span className="cprof-chainact">
           {sendLinks(rebookText(c.name, type, g.event_date), "Next year?")}

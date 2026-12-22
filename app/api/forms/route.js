@@ -7,8 +7,7 @@ import { leadCategory } from "../../../lib/lead-intel";
 import { parseEventDates } from "../../../lib/event-dates";
 import { clip, visitorId } from "../../../lib/visitor";
 import { priceQuote } from "../../../lib/booking";
-import { findCoupon } from "../../../lib/coupons-server";
-import { dealOff, codeDeal, isFreebieCode } from "../../../lib/deals";
+import { dealOff } from "../../../lib/deals";
 import { cartUrl } from "../../../lib/cart";
 import { TYPE_LABEL } from "../../../lib/intake";
 import { CALENDLY } from "../../../lib/site";
@@ -17,9 +16,9 @@ import { money } from "../../../lib/packages";
 
 export const dynamic = "force-dynamic";
 
-const KINDS = new Set(["quote", "promo", "card", "contact", "intake", "home"]);
+const KINDS = new Set(["quote", "card", "contact", "intake", "home"]);
 // Inquiry forms whose sender gets the automatic thank-you email. Not the
-// giveaway (promo) and not the questionnaire (intake).
+// questionnaire (intake).
 const THANKS_KINDS = new Set(["quote", "card", "home"]);
 
 // Every site form posts here: the submission is saved to the Studio inbox
@@ -38,20 +37,16 @@ export async function POST(request) {
     : [];
 
   // A quote's cart (package + add-ons) is saved as pay links Brandon can send.
-  const cartCode = String(body.cart?.code || "");
-  const cartCoupon = cartCode && adminConfigured && !/^(FRIEND|THANKS)-/i.test(cartCode) && !isFreebieCode(cartCode) && !codeDeal(cartCode) ? await findCoupon(supabaseAdmin(), cartCode, { email: String(body.email || "") }) : null;
-  const cq = body.cart && priceQuote({ category: body.cart.category, packageId: body.cart.packageId, addons: body.cart.addons, code: body.cart.code, coupon: cartCoupon });
+  const cq = body.cart && priceQuote({ category: body.cart.category, packageId: body.cart.packageId, addons: body.cart.addons, code: body.cart.code });
   let clientPayLink = "";
   if (cq) {
-    // A friend code rides on the pay link too — /pay/cart looks it up and takes the $100 off.
-    const code = cq.deal?.code || (/^(FRIEND|THANKS)-/i.test(String(body.cart.code || "")) ? String(body.cart.code).toUpperCase() : "");
+    const code = cq.deal?.code || "";
     const base = { category: cq.cat.id, packageId: cq.pkg.id, addons: cq.chosen.map((a) => a.id), name: clip(body.name, 120), email: clip(body.email, 160).toLowerCase(), phone: clip(body.phone, 40), code };
     clientPayLink = cartUrl(base);
     fields.push([cq.mode === "retainer" ? "pay link — retainer (their exact cart)" : "pay link (their exact cart)", clientPayLink]);
     if (cq.mode === "retainer") fields.push(["pay link — balance (send 14 days before)", cartUrl({ ...base, pay: "balance", code: "" })]);
     if (cq.deal) fields.push(["deal", `${cq.deal.label} — ${dealOff(cq.deal)}${cq.deal.endsLabel ? `, ends ${cq.deal.endsLabel}` : ""}${cq.deal.auto ? "" : ` (code ${cq.deal.code})`}`]);
     if (cq.free) fields.push(["included", `${cq.chosen.find((a) => a.id === cq.free.addon)?.name || "add-on"} — ${cq.free.label}${cq.free.code ? ` (code ${cq.free.code})` : ""}`]);
-    if (/^(FRIEND|THANKS)-/i.test(String(body.cart.code || ""))) fields.push(["friend code", `${String(body.cart.code).toUpperCase()} — $100 off if it checks out`]);
   }
 
   const sub = {
@@ -132,10 +127,7 @@ export async function POST(request) {
         const fn = firstName(sub.name, sub.email);
         const get = [...(cq.pkg.get || []), ...cq.chosen.map((a) => a.get)].filter(Boolean);
         const dueLine = cq.mode === "retainer" ? `${money(cq.dueToday)} holds the date; the balance is due 14 days before.` : `${money(cq.total)}${cq.pkg.per || ""} — one payment, paid in full through your link when we lock the date. Nothing else later.`;
-        const friendOff = /^FRIEND-/i.test(String(body.cart.code || "")) && cq.pkg.price >= 450 ? `\n\nYour friend's $100 is built into your pay link — ${money(Math.max(0, cq.total - 100))} at checkout.` : "";
-        const giveLine = cq.cat.id === "business" ? `\n\nOnce you're booked you'll get your own link to hand to another owner: $100 off their first shoot, $100 back to you.` : "";
         const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-        const friendAmt = friendOff ? money(Math.max(0, cq.total - 100)) : "";
         const btn = (href, label, dark) => `<a href="${esc(href)}" style="display:inline-block;padding:14px 22px;border-radius:3px;font-weight:700;font-size:15px;text-decoration:none;${dark ? "background:#221f1a;color:#fff;" : "background:#fff;color:#221f1a;border:1px solid #221f1a;"}">${label}</a>`;
         const html = `<!doctype html><html><body style="margin:0;padding:24px 12px;background:#f3efe8;font-family:-apple-system,Helvetica,Arial,sans-serif;color:#221f1a;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
@@ -146,8 +138,8 @@ export async function POST(request) {
   <p style="margin:0;font-size:14px;color:#6b665e;">${esc(cq.pkg.scope || "")}</p>
 </td></tr>
 <tr><td style="padding:8px 28px 0;">
-  <p style="margin:0;font-size:34px;font-weight:700;line-height:1;">${friendAmt ? `${esc(friendAmt)} <span style="font-size:16px;color:#8a8378;text-decoration:line-through;font-weight:400;">${esc(money(cq.total))}</span>` : `${esc(money(cq.total))}${esc(cq.pkg.per || "")}`}</p>
-  <p style="margin:6px 0 0;font-size:13px;color:#6b665e;">${friendAmt ? "Your friend&rsquo;s $100 is built in. " : ""}${cq.mode === "retainer" ? `${esc(money(cq.dueToday))} holds the date; balance due 14 days before.` : "One payment, in full, when we lock the date. Nothing else later."}</p>
+  <p style="margin:0;font-size:34px;font-weight:700;line-height:1;">${esc(money(cq.total))}${esc(cq.pkg.per || "")}</p>
+  <p style="margin:6px 0 0;font-size:13px;color:#6b665e;">${cq.mode === "retainer" ? `${esc(money(cq.dueToday))} holds the date; balance due 14 days before.` : "One payment, in full, when we lock the date. Nothing else later."}</p>
 </td></tr>
 <tr><td style="padding:20px 28px 0;">
   <p style="margin:0 0 8px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#b06a4f;font-weight:700;">You get</p>
@@ -159,7 +151,6 @@ export async function POST(request) {
   <p style="margin:0;">${btn(clientPayLink, "Your pay link", false)}</p>
   <p style="margin:8px 0 0;font-size:12px;color:#8a8378;">Keep this email &mdash; the pay link is yours for good. We use it once the date&rsquo;s locked.</p>
 </td></tr>
-${cq.cat.id === "business" ? `<tr><td style="padding:20px 28px 0;"><p style="margin:0;padding:12px 14px;border-left:3px solid #b06a4f;background:#f8f5ef;font-size:13px;line-height:1.5;"><strong>Give $100, get $100.</strong> Once you&rsquo;re booked you get a link for the business next door &mdash; $100 off their first shoot, $100 back to you.</p></td></tr>` : ""}
 <tr><td style="padding:24px 28px 28px;font-size:14px;line-height:1.5;color:#6b665e;">
   Or just text me back &mdash; this came straight to my phone too.<br><br>
   <strong style="color:#221f1a;">Brandon</strong><br>Roth Media &middot; <a href="https://rothmediaco.com" style="color:#b06a4f;">rothmediaco.com</a> &middot; 845-549-4425
@@ -167,9 +158,9 @@ ${cq.cat.id === "business" ? `<tr><td style="padding:20px 28px 0;"><p style="mar
 </table></td></tr></table></body></html>`;
         await sendEmail({
           to: sub.email,
-          subject: `Your quote: ${cq.pkg.name} — ${money(friendAmt ? cq.total - 100 : cq.total)}${cq.pkg.per || ""}`,
+          subject: `Your quote: ${cq.pkg.name} — ${money(cq.total)}${cq.pkg.per || ""}`,
           html,
-          text: `Hi ${fn},\n\n${cq.pkg.name} — ${friendAmt || money(cq.total)}${cq.pkg.per || ""}\n\nYou get:\n${get.map((g) => `• ${g}`).join("\n")}\n\n${dueLine}${friendOff}\n\nNext: a 15-minute call. Book it: ${CALENDLY}\n\nYour pay link (keep this email): ${clientPayLink}${giveLine}\n\nOr just text me back.\n\nBrandon · Roth Media · rothmediaco.com`,
+          text: `Hi ${fn},\n\n${cq.pkg.name} — ${money(cq.total)}${cq.pkg.per || ""}\n\nYou get:\n${get.map((g) => `• ${g}`).join("\n")}\n\n${dueLine}\n\nNext: a 15-minute call. Book it: ${CALENDLY}\n\nYour pay link (keep this email): ${clientPayLink}\n\nOr just text me back.\n\nBrandon · Roth Media · rothmediaco.com`,
         });
       } catch {}
     } else if (THANKS_KINDS.has(sub.kind) && sub.email) {

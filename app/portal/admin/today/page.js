@@ -5,7 +5,7 @@ import TodayBoard from "../../../../components/TodayBoard";
 import { requireAdminPage } from "../../../../lib/admin-guard";
 import { supabaseAdmin } from "../../../../lib/supabase-admin";
 import { newLeadCount } from "../../../../lib/studio-data";
-import { actionsFor } from "../../../../lib/lead-intel";
+import { actionsFor, LEAD_KINDS as LEAD_KIND_SET } from "../../../../lib/lead-intel";
 import { balancesToSend } from "../../../../lib/balances";
 import { nextShoot, leadsNeedingYou, owedToday, recentNumbers } from "../../../../lib/today";
 
@@ -16,7 +16,7 @@ import { musicBoard } from "../../../../lib/music-server";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Today — Studio", robots: { index: false } };
 
-const LEAD_KINDS = ["quote", "card", "contact", "promo"];
+const LEAD_KINDS = [...LEAD_KIND_SET];
 
 // Each block loads on its own and fails on its own: a table that isn't set
 // up yet (or a column from supabase/studio-2.sql that isn't there yet) turns
@@ -62,7 +62,7 @@ export default async function TodayPage() {
   }
   const next = nextShoot(shootRows, now);
 
-  // Leads → who's waiting. What they did on the site sharpens "your next move" (same as the Inbox).
+  // Leads → who's waiting. What they did on the site sharpens "your next move" .
   const leadsOk = !leadsRes.error;
   const leadRows = leadsOk ? leadsRes.data || [] : [];
   const did = {};

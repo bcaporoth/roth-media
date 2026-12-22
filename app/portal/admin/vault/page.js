@@ -5,7 +5,7 @@ import VaultList from "../../../../components/VaultList";
 import { requireAdminPage } from "../../../../lib/admin-guard";
 import { supabaseAdmin } from "../../../../lib/supabase-admin";
 import { newLeadCount } from "../../../../lib/studio-data";
-import { listReleases } from "../../../../lib/projects-server";
+import { listReleases } from "../../../../lib/releases-server";
 import { AGREEMENT_KINDS } from "../../../../lib/agreements";
 
 export const dynamic = "force-dynamic";
