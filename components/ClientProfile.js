@@ -10,6 +10,7 @@ import { directionsUrl } from "../lib/client-addresses";
 import BalanceList from "./BalanceList";
 import NotesThread from "./NotesThread";
 import ReviewButton from "./ReviewButton";
+import BrandFilesBox from "./BrandFilesBox";
 import ClientLogin from "./ClientLogin";
 import SendPortal from "./SendPortal";
 import { openContact } from "./ContactLinks";
@@ -315,6 +316,9 @@ export default function ClientProfile({ initial, emailReady }) {
         </form>
         <p className="gcard-meta" role="status">{c.inspo?.website ? <>{`${c.name.split(" ")[0] || "They"} can see the "View your website" button. `}<a className="cprof-sitelink" href={c.inspo.website} target="_blank" rel="noopener noreferrer">Open {websiteLabel(c.inspo.website)} ↗</a></> : "Copy the site's address from The Local Spot, then tap Paste link. Clear the box and Save to take it off."}</p>
       </div>
+
+      {/* Logo & brand files the client uploaded (lib/brand-files.js, 2026-12-16). */}
+      <BrandFilesBox files={d.brandFiles} firstName={c.name.split(" ")[0] || ""} />
 
       {/* The progress bar was removed 2026-11-30 (Brandon: "this is also
           redundant and takes up space"). The stage tag by their name says it. */}
