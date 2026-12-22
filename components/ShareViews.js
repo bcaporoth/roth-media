@@ -207,7 +207,7 @@ export function SharedAlbum({
             )}
 
             <section id="grid" className="sh-grid">
-              <GalleryDays items={items} title={gallery.title} videoPoster={videoPoster} dayCovers={gallery.design?.covers} layout={layout} lock={lock} musicLink={musicLink} />
+              <GalleryDays items={items} title={gallery.title} videoPoster={videoPoster} dayCovers={gallery.design?.covers} layout={layout} lock={lock} musicLink={musicLink} shareToken={token} />
               {children}
             </section>
 

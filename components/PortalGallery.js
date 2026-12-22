@@ -12,7 +12,8 @@ import { useState, useEffect, useCallback, useRef } from "react";
 // the middle and end of the day. Items are now dealt round-robin into
 // explicit columns (item i → column i % N), which keeps the masonry look
 // while reading left-to-right in true album order.
-import { albumSlug } from "../lib/albums";
+import ShareButton from "./ShareButton";
+import { albumSlug, albumLink, photoLink } from "../lib/albums";
 
 // layout (2026-11-29, Look tab): "masonry" (natural shapes, the default),
 // "grid" (neat squares, read left to right) or "story" (one big photo at a
@@ -27,7 +28,8 @@ function LockIcon() {
   );
 }
 
-export default function PortalGallery({ items, title, videoPoster = null, groupWord = "album", startFolder = null, onTab = null, layout = "masonry", lock = null, musicLink = "" }) {
+export default function PortalGallery({ items, title, videoPoster = null, groupWord = "album", startFolder = null, onTab = null, layout = "masonry", lock = null, musicLink = "", shareToken = null, dayKey = "", startPhoto = null, onViewerClose = null }) {
+  // shareToken: the gallery's share link, for the Share buttons on a folder and on an open photo.
   // lock (lib/gallery-lock.js): a bill is open, so everything can be seen and nothing saved.
   // The server sends no download links then; this only swaps the buttons for one plain line.
   const [lightbox, setLightbox] = useState(null);
@@ -39,6 +41,11 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
     const hit = startFolder ? items.find((it) => it.section && albumSlug(it.section) === startFolder) : null;
     setTab(hit ? hit.section : null);
   }, [items, startFolder]);
+  // A one-photo link opens with that photo already full screen.
+  useEffect(() => {
+    const i = startPhoto ? items.findIndex((it) => it.filename === startPhoto) : -1;
+    if (i !== -1) setLightbox(i);
+  }, [items, startPhoto]);
   const pickTab = (key) => { setTab(key); onTab?.(key); };
   const visibleRef = useRef(null); // indices the viewer's ‹ › walk through
   const [cols, setCols] = useState(3);
@@ -355,7 +362,12 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
     return () => mq.removeEventListener("change", apply);
   }, []);
 
-  const close = useCallback(() => setLightbox(null), []);
+  const onViewerCloseRef = useRef(null);
+  onViewerCloseRef.current = onViewerClose;
+  const close = useCallback(() => {
+    setLightbox(null);
+    onViewerCloseRef.current?.();
+  }, []);
   // ‹ › stay inside the folder tab you're on.
   const step = useCallback(
     (dir) =>
@@ -640,6 +652,11 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
                 <span className="pgal-section-count">
                   {group.entries.length}
                 </span>
+                {shareToken && groupWord === "folder" && !selectMode && (
+                  <ShareButton className="pgal-sharebtn" url={albumLink(shareToken, dayKey, group.title)} title={`${group.title} · ${title}`} label={`Share the folder ${group.title}`}>
+                    🔗 Share folder
+                  </ShareButton>
+                )}
                 {selectMode && albumPhotos(group).length > 0 && (
                   <button
                     type="button"
@@ -683,6 +700,17 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
           <span className="pgal-lightbox-count" aria-hidden="true">
             {lightbox + 1} / {items.length}
           </span>
+          {shareToken && (
+            <ShareButton
+              key={current.filename}
+              className="pgal-sharebtn pgal-sharebtn--viewer"
+              url={photoLink(shareToken, current.filename)}
+              title={current.name || title}
+              label={`Share this ${current.kind === "video" ? "film" : "photo"}`}
+            >
+              🔗 Share {current.kind === "video" ? "film" : "photo"}
+            </ShareButton>
+          )}
           <button className="close" onClick={close} aria-label="Close">
             ×
           </button>

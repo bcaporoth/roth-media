@@ -35,10 +35,24 @@ export async function generateMetadata({ params, searchParams }) {
     const db = supabaseAdmin();
     const { data: gallery } = await db
       .from("galleries")
-      .select("id, title, cover_filename")
+      .select("id, title, cover_filename, design")
       .eq("share_token", token)
       .maybeSingle();
     if (!gallery) return base;
+    // A link to one photo or film (?photo=…) previews that one (2026-12-22).
+    const photoQ = String((await searchParams)?.photo || "");
+    if (photoQ) {
+      const { data: one } = await db.from("media").select("filename, kind").eq("gallery_id", gallery.id).eq("filename", photoQ).limit(1).maybeSingle();
+      if (one) {
+        const called = resolveDesign(gallery.design).names[one.filename] || (one.kind === "video" ? "A film" : "A photo");
+        const name = `${called} — ${gallery.title}`;
+        return {
+          ...base,
+          title: name,
+          openGraph: { ...base.openGraph, title: `${name} — Roth Media`, images: [{ url: `https://rothmediaco.com/g/${token}/og?photo=${encodeURIComponent(one.filename)}` }] },
+        };
+      }
+    }
     // A link to one album (?album=…) names that album and shows its photo
     // in the preview; otherwise the gallery's cover (2026-11-09).
     const albumQ = String((await searchParams)?.album || "");

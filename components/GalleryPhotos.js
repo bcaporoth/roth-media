@@ -15,7 +15,8 @@
 
 import { useEffect, useState } from "react";
 import TypedConfirm from "./TypedConfirm";
-import { splitAlbum, joinAlbum, cleanPart, albumLink, albumParam, albumNameIdeas, folderNameIdeas, ALBUM_ICON, FOLDER_ICON } from "../lib/albums";
+import ShareButton from "./ShareButton";
+import { splitAlbum, joinAlbum, cleanPart, albumLink, photoLink, albumParam, albumNameIdeas, folderNameIdeas, ALBUM_ICON, FOLDER_ICON } from "../lib/albums";
 
 // Tap a name idea to fill the box (the box can still be edited).
 function NameIdeas({ ideas, onPick, disabled }) {
@@ -107,7 +108,7 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo, onEmail }) 
   async function load() {
     try {
       const j = await api({ action: "list-media", galleryId: gallery.id });
-      setItems(j.items || []);
+      setItems((j.items || []).map((it) => ({ ...it, shareUrl: gallery.share_token ? photoLink(gallery.share_token, it.filename) : null })));
       setDayCovers(j.dayCovers || {});
       setSavedFolders(j.folders || {});
       setNames(j.names || {});
@@ -452,6 +453,9 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo, onEmail }) 
             >
               {it.kind === "video" ? "▶ Play" : "⤢"}
             </button>
+            {it.shareUrl && (
+              <ShareButton className="gfiles-share" url={it.shareUrl} title={names[it.filename] || gallery.title} label={`Share just this ${it.kind === "video" ? "film" : "photo"}`}>🔗</ShareButton>
+            )}
             </div>
             <button
               type="button"
@@ -910,6 +914,11 @@ function MediaViewer({ item, index, total, name, savedName, saving, onName, onPr
           </span>
         </form>
         <p className="gview-file">File: {item.filename}</p>
+        {item.shareUrl && (
+          <ShareButton className="achip gview-share" url={item.shareUrl} title={savedName} label={`Share just this ${film ? "film" : "photo"}`}>
+            🔗 Share this {film ? "film" : "photo"}
+          </ShareButton>
+        )}
       </div>
     </div>
   );

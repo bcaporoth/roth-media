@@ -944,11 +944,18 @@ export function PortalPremiere({
           brand={hasBrand}
           active="galleries"
           extra={
-            zipUrl ? (
-              <li className="pt-nav-extra">
-                <a className="pnav-link" href={zipUrl}>Download all ↓</a>
-              </li>
-            ) : null
+            <>
+              {isAdmin && gallery.client_id && (
+                <li className="pt-nav-extra">
+                  <a className="pnav-link" href={`/portal/admin/clients/${gallery.client_id}`}>Client profile</a>
+                </li>
+              )}
+              {zipUrl && (
+                <li className="pt-nav-extra">
+                  <a className="pnav-link" href={zipUrl}>Download all ↓</a>
+                </li>
+              )}
+            </>
           }
         />
       </div>
@@ -1014,6 +1021,13 @@ export function PortalPremiere({
                     Edit gallery
                   </a>
                 )}
+                {/* Brandon only (2026-12-22): from a client's gallery straight
+                    to that client's page in Studio. */}
+                {isAdmin && gallery.client_id && (
+                  <a href={`/portal/admin/clients/${gallery.client_id}`} className="cx-btn cx-btn--ghost cx-btn--lg">
+                    Client profile
+                  </a>
+                )}
               </div>
             </div>
           </header>
@@ -1060,7 +1074,7 @@ export function PortalPremiere({
           )}
 
           <section id="grid" className="pt-prem-grid">
-            <GalleryDays items={items} title={gallery.title} videoPoster={videoPoster} dayCovers={gallery.design?.covers} layout={layout} lock={lock} musicLink={musicLink} />
+            <GalleryDays items={items} title={gallery.title} videoPoster={videoPoster} dayCovers={gallery.design?.covers} layout={layout} lock={lock} musicLink={musicLink} shareToken={gallery.share_token} />
             {children}
           </section>
         </main>

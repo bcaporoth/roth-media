@@ -1,7 +1,7 @@
 // The picture in a text-message / social link preview of a share link
 // (2026-11-09). /g/<token>/og?album=<day>[--<folder>] returns that album's
 // first photo (a film's poster frame if it has no photos); no album = the
-// gallery's cover. Streamed from R2 so the URL never expires. Falls back to
+// gallery's cover; ?photo=<file name> = that one photo. Streamed from R2 so the URL never expires. Falls back to
 // the Roth Media card.
 
 import { resolveShareToken } from "../../../../lib/share-aliases";
@@ -27,7 +27,13 @@ export async function GET(request, { params }) {
 
     const want = readAlbumParam(new URL(request.url).searchParams.get("album"));
     let key = null;
-    if (want) {
+    // A link to one photo or film (?photo=<file name>) previews that one.
+    const photoQ = new URL(request.url).searchParams.get("photo");
+    if (photoQ) {
+      const { data: one } = await db.from("media").select("filename, kind").eq("gallery_id", g.id).eq("filename", photoQ).limit(1).maybeSingle();
+      if (one) key = photoKey(g.id, one.kind === "video" ? "thumb" : "web", jpgName(one.filename));
+    }
+    if (!key && want) {
       const { data: media } = await db.from("media").select("filename, kind, section").eq("gallery_id", g.id).order("position", { ascending: true });
       const inAlbum = (media || []).filter((m) => sectionMatches(m.section, want));
       // A whole-day link uses the cover picked in Studio, if any.
