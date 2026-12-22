@@ -1426,3 +1426,11 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .sl-site { margin: 0; }
 .sl-x { min-width: 44px; min-height: 44px; border: 0; background: none; color: var(--ink-soft); font: inherit; font-size: 1.3rem; cursor: pointer; }
 .sl-x:hover { color: var(--ink); }
+/* 2026-12-22, Brandon: "scale em". The safe list buttons at the Studio's
+   normal button size (like .abtn), still easy to tap. Overrides the above. */
+.sl-go { min-height: 2.5rem; padding: 0 1rem; border-radius: 999px; font-size: 0.85rem; font-weight: 700; gap: 0.35rem; }
+.sl-check { width: 2.5rem; height: 2.5rem; font-size: 1.05rem; border-width: 1.5px; }
+.sl-x { min-width: 2.5rem; min-height: 2.5rem; font-size: 1.1rem; }
+.sl-row { padding: 0.5rem 0.7rem; gap: 0.5rem 0.7rem; }
+.sl-step b { width: 1.4rem; height: 1.4rem; font-size: 0.78rem; }
+.sl-step { font-size: 0.9rem; }
