@@ -1,8 +1,8 @@
 "use client";
 
-// Studio → Money → Invoices: every invoice and agreement in one list. Tap one
-// to see it exactly as the client does, what has happened to it, and the
-// buttons to email it, text it, print it or mark it paid. "New invoice" picks
+// Studio → Money → Invoices: every invoice, agreement and proposal in one list.
+// Tap one and everything for it is together: send it, mark it paid, look or
+// print, then what has happened to it, beside the invoice as the client sees it. "New invoice" picks
 // a client and uses the same Quick bill as their page.
 
 import { useEffect, useRef, useState } from "react";
@@ -15,8 +15,9 @@ import QuickBill from "./QuickBill";
 const usd = (cents) => "$" + (cents / 100).toLocaleString("en-US", { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 });
 const TABS = [
   ["wait", "Waiting to be paid", (x) => x.invoice && !x.paid],
+  ["sign", "Waiting to be signed", (x) => !x.invoice && !x.signed && !x.expired],
   ["paid", "Paid", (x) => x.invoice && x.paid],
-  ["agree", "Agreements", (x) => !x.invoice],
+  ["agree", "Signed agreements", (x) => !x.invoice && x.signed],
   ["all", "All", () => true],
 ];
 
@@ -32,7 +33,7 @@ function Details({ x, onChange, onPaid }) {
   const [err, setErr] = useState("");
   const url = `https://rothmediaco.com${x.href}`;
   const first = x.name.split(/\s+/)[0] || "them";
-  const kind = x.invoice ? "invoice" : "agreement";
+  const kind = x.invoice ? "invoice" : x.proposal ? "proposal" : "agreement";
   const sms = `Hey ${first}, it's Brandon. Here's your ${x.paid && x.invoice ? "paid " : ""}${kind}${x.invoice ? ` for ${x.what}` : ""}: ${url}`;
   async function act(payload, then = onChange) {
     setErr("");
@@ -43,27 +44,43 @@ function Details({ x, onChange, onPaid }) {
       {x.sheet}
       <div className="ivb-side">
         {!x.expired && (
-          <div className="gcard-actions ivb-send">
-            {x.email && <EmailPaper {...(x.quote ? { quote: x.quote } : { id: x.id })} className="abtn" label={x.quote ? "Email invoice and agreement" : `Email the ${kind}`} onSent={onChange} />}
-            {x.phone && <a className="achip" href={`sms:${x.phone.replace(/[^\d+]/g, "")}?&body=${encodeURIComponent(sms)}`}>Text it</a>}
-            <CopyButton className="achip" text={url} label="Copy link" />
+          <section className="ivb-group">
+            <h3>Send it</h3>
+            <div className="gcard-actions ivb-send">
+              {x.email && <EmailPaper {...(x.quote ? { quote: x.quote } : { id: x.id })} className="abtn" label={x.both ? "Email invoice and agreement" : `Email the ${kind}`} onSent={onChange} />}
+              {x.phone && <a className="achip" href={`sms:${x.phone.replace(/[^\d+]/g, "")}?&body=${encodeURIComponent(sms)}`}>Text it</a>}
+              <CopyButton className="achip" text={url} label="Copy link" />
+            </div>
+            {!x.email && <p className="gcard-meta">There is no email on file for {first}, so copy the link or print it.</p>}
+          </section>
+        )}
+        {x.invoice && !x.paid && (
+          <section className="ivb-group">
+            <h3>Paid by check or cash?</h3>
+            {paying
+              ? <PaidForm what={x.what} amount={x.amount} onSave={(f) => act({ markPaid: true, id: x.id, method: f.method, ref: f.ref, date: f.date }, onPaid)} onCancel={() => setPaying(false)} />
+              : <div className="gcard-actions"><button type="button" className="achip" onClick={() => setPaying(true)}>Mark paid</button></div>}
+          </section>
+        )}
+        <section className="ivb-group">
+          <h3>Look or print</h3>
+          <div className="gcard-actions">
             <a className="achip" href={x.href} target="_blank" rel="noreferrer">See what {first} sees</a>
-            <a className="achip" href={`/sign/${x.token}/pdf`} target="_blank" rel="noreferrer">Print</a>
-            <a className="achip" href={`/sign/${x.token}/pdf?download=1`}>Download</a>
+            {x.token && !x.expired && <a className="achip" href={`/sign/${x.token}/pdf`} target="_blank" rel="noreferrer">Print</a>}
+            {x.token && !x.expired && <a className="achip" href={`/sign/${x.token}/pdf?download=1`}>Download</a>}
+            {x.agreement && <a className="achip" href={`/sign/${x.agreement}`} target="_blank" rel="noreferrer">Signed agreement</a>}
+            {x.clientId && <a className="achip" href={`/portal/admin/clients/${x.clientId}#money`}>{first}&apos;s page</a>}
+          </div>
+        </section>
+        {x.steps}
+        {x.invoice && !x.paid && !x.agreement && (
+          <div className="gcard-actions">
+            {sure
+              ? <><button type="button" className="achip achip-danger" onClick={() => act({ void: true, id: x.id })}>Yes, take it back</button><button type="button" className="achip" onClick={() => setSure(false)}>Keep it</button></>
+              : <button type="button" className="achip achip-danger" onClick={() => setSure(true)}>Take it back</button>}
           </div>
         )}
-        {!x.email && <p className="gcard-meta">There is no email on file for {first}, so copy the link or print it.</p>}
-        {x.steps}
-        <div className="gcard-actions">
-          {x.agreement && <a className="achip" href={`/sign/${x.agreement}`} target="_blank" rel="noreferrer">See the signed agreement</a>}
-          {x.clientId && <a className="achip" href={`/portal/admin/clients/${x.clientId}#money`}>{first}&apos;s page</a>}
-          {x.invoice && !x.paid && <button type="button" className="achip" aria-expanded={paying} onClick={() => setPaying(!paying)}>Mark paid</button>}
-          {x.invoice && !x.paid && !x.agreement && (sure
-            ? <><button type="button" className="achip achip-danger" onClick={() => act({ void: true, id: x.id })}>Yes, take it back</button><button type="button" className="achip" onClick={() => setSure(false)}>Keep it</button></>
-            : <button type="button" className="achip achip-danger" onClick={() => setSure(true)}>Take it back</button>)}
-        </div>
         {sure && <p className="gcard-meta">{first}&apos;s link stops working and it leaves this list.</p>}
-        {paying && <PaidForm what={x.what} amount={x.amount} onSave={(f) => act({ markPaid: true, id: x.id, method: f.method, ref: f.ref, date: f.date }, onPaid)} onCancel={() => setPaying(false)} />}
         {err && <p className="cform-error" role="alert">{err}</p>}
       </div>
     </div>
@@ -97,7 +114,7 @@ export default function InvoiceBoard({ items, clients, openId = "", clientId = "
   useEffect(() => { if (start) openRow.current?.scrollIntoView({ block: "start" }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const refresh = () => router.refresh();
 
-  const waiting = items.filter(TABS[0][2]), paid = items.filter(TABS[1][2]);
+  const waiting = items.filter((x) => x.invoice && !x.paid), paid = items.filter((x) => x.invoice && x.paid);
   const sum = (list) => usd(list.reduce((a, x) => a + x.cents, 0));
   const words = find.trim().toLowerCase();
   const list = items.filter((x) => (words ? [x.who, x.name, x.email, x.what, x.number, x.amount].join(" ").toLowerCase().includes(words) : TABS.find(([k]) => k === tab)[2](x)));
@@ -106,7 +123,10 @@ export default function InvoiceBoard({ items, clients, openId = "", clientId = "
     <div className="ivs ivb">
       <div className="ivb-top">
         <p className="ivb-sum"><strong>{sum(waiting)}</strong> waiting on {waiting.length} invoice{waiting.length === 1 ? "" : "s"}<span>{sum(paid)} paid on {paid.length}</span></p>
-        <button type="button" className="abtn" aria-expanded={adding} onClick={() => setAdding(!adding)}>{adding ? "Close" : "+ New invoice"}</button>
+        <div className="gcard-actions">
+          <button type="button" className="abtn" aria-expanded={adding} onClick={() => setAdding(!adding)}>{adding ? "Close" : "+ New invoice"}</button>
+          <a className="achip" href="/portal/admin/quotes">+ New proposal</a>
+        </div>
       </div>
       {adding && <NewInvoice clients={clients} startId={clients.some((c) => c.id === clientId) ? clientId : ""} onMade={refresh} />}
       <div className="ivb-filter">
@@ -115,7 +135,7 @@ export default function InvoiceBoard({ items, clients, openId = "", clientId = "
         </div>
         <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find a name, number or amount" aria-label="Find an invoice" />
       </div>
-      {list.length === 0 && <p className="inbox-hint">{words ? "Nothing matches that." : tab === "wait" ? "Nobody owes you on an invoice right now." : "Nothing here yet."}</p>}
+      {list.length === 0 && <p className="inbox-hint">{words ? "Nothing matches that." : tab === "wait" ? "Nobody owes you on an invoice right now." : tab === "sign" ? "Nothing is waiting on a signature." : "Nothing here yet."}</p>}
       <ul className="ivb-list">
         {list.map((x) => (
           <li key={x.id} className={open === x.id ? "is-open" : ""} ref={start?.id === x.id ? openRow : null}>

@@ -31,8 +31,12 @@
 .is-dark .ivb-state.is-wait { color: #f0b45c; }
 .is-dark .ivb-state.is-done { color: #6fcf8d; }
 .ivb-body { display: grid; gap: 1.4rem; padding: 0.3rem 1.1rem 1.2rem; }
+.ivb-group { display: grid; gap: 0.5rem; }
+.ivb-group h3 { margin: 0; font-size: 0.95rem; font-weight: 700; }
 .ivb-side { display: grid; gap: 1.2rem; align-content: start; }
 .ivb-side .psteps { margin: 0; }
 .ivb-side .epaper { flex: 1 1 100%; }
 @media (min-width: 1000px) { .ivb-body:has(.inv) { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: flex-start; } }
+/* On a phone: the buttons, then the invoice, then what has happened to it. */
+@media (max-width: 999px) { .ivb-side { display: contents; } .ivb-group { order: -1; } }
 @media (max-width: 560px) { .ivb-filter input { flex: 1 1 100%; } .ivb-row { padding: 0.9rem; } .ivb-body { padding: 0.2rem 0.7rem 1rem; } }

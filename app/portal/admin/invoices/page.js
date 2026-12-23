@@ -8,9 +8,10 @@ import { requireAdminPage } from "../../../../lib/admin-guard";
 import { AGREEMENT_KINDS, money, offerExpired, signOnly } from "../../../../lib/agreements";
 import { isNoEmail } from "../../../../lib/no-email";
 import { paidLine } from "../../../../lib/paid-by-hand";
-import { invoiceState, paperSteps } from "../../../../lib/paper-history";
+import { invoiceState, paperSteps, proposalSteps } from "../../../../lib/paper-history";
 import { billLines, invoiceNumber, isInvoice } from "../../../../lib/paper-pdf";
 import { billIdOf } from "../../../../lib/proposal";
+import { packageName, quoteExpired, quoteTotals } from "../../../../lib/quotes";
 import { listQuotes } from "../../../../lib/quotes-server";
 import { newLeadCount } from "../../../../lib/studio-data";
 import { supabaseAdmin } from "../../../../lib/supabase-admin";
@@ -54,13 +55,14 @@ export default async function InvoicesPage({ searchParams }) {
     const paid = r.status === "paid", state = invoice ? invoiceState(r, q) : agreementState(r);
     const what = invoice ? billLines(r).title : AGREEMENT_KINDS[r.kind]?.title || "Agreement";
     return {
-      id: r.id, invoice, paid, state, what, token: r.token,
+      id: r.id, at: r.created_at, invoice, paid, signed: Boolean(r.signed_at) || ["signed", "paid"].includes(r.status), state, what, token: r.token,
       who: r.business || r.client_name, name: r.client_name, email: isNoEmail(r.client_email) ? "" : r.client_email, phone: r.client_phone || byEmail.get(r.client_email.toLowerCase())?.phone || "",
       number: invoice ? invoiceNumber(r) : "", made: day(r.created_at), paidLine: paid ? paidLine(r) : "",
       cents: paid ? r.paid_cents || r.amount_cents : r.amount_cents,
       amount: signOnly(r.kind) && !invoice ? "" : money(paid ? r.paid_cents || r.amount_cents : r.amount_cents) + (r.kind === "plan" ? " a month" : ""),
       href: fromProposal ? `/q/${q.token}` : `/sign/${r.token}`,
       quote: fromProposal && ["signed", "paid"].includes(q.status) ? q.id : "", // emails the invoice and the signed agreement together
+      both: Boolean(fromProposal && q.agreementId),
       agreement: fromProposal && q.agreementId ? tokenOf.get(q.agreementId) || q.agreementToken || "" : "",
       expired: !invoice && offerExpired(r),
       clientId: byEmail.get(r.client_email.toLowerCase())?.id || "",
@@ -68,6 +70,22 @@ export default async function InvoicesPage({ searchParams }) {
       steps: <PaperSteps steps={paperSteps(r, q)} title="What has happened so far" />,
     };
   });
+  // Proposals not signed yet. Once signed, their agreement and invoice are in the list instead.
+  for (const q of quotes) {
+    if (q.status !== "sent" || quoteExpired(q)) continue;
+    const c = byEmail.get(String(q.email || "").toLowerCase());
+    const totals = (q.options || []).map((o) => quoteTotals(o, q).total);
+    items.push({
+      id: q.id, at: q.sentAt || q.createdAt, proposal: true, invoice: false, paid: false, signed: false,
+      state: q.viewedAt ? { tone: "wait", label: "Opened, not signed yet" } : { tone: "", label: "Not opened yet" },
+      what: `Proposal: ${(q.options || []).map(packageName).join(" or ")}`, token: "", number: "", paidLine: "", cents: 0,
+      who: q.business || q.name, name: q.name, email: isNoEmail(q.email) ? "" : q.email, phone: q.phone || c?.phone || "",
+      made: day(q.sentAt || q.createdAt), amount: [...new Set(totals)].map((t) => money(t * 100)).join(" or "),
+      href: `/q/${q.token}`, quote: q.id, both: false, agreement: "", expired: false, clientId: c?.id || "", sheet: null,
+      steps: <PaperSteps steps={proposalSteps(q)} title="What has happened so far" />,
+    });
+  }
+  items.sort((a, b) => String(b.at).localeCompare(String(a.at)));
   const clients = roster.map((c) => ({ ...c, noEmail: isNoEmail(c.email), business: businessOf[String(c.email || "").toLowerCase()] || "" }));
   const tracks = !rows.length || Array.isArray(rows[0].history);
 
