@@ -5,6 +5,8 @@ import { isAdminRequest } from "../../../lib/admin-guard";
 import QuoteOffer from "../../../components/QuoteOffer";
 import QuotePay from "../../../components/QuotePay";
 import PaperButtons from "../../../components/PaperButtons";
+import PaperSteps from "../../../components/PaperSteps";
+import SeenPing from "../../../components/SeenPing";
 import StepBar from "../../../components/StepBar";
 import { adminConfigured, supabaseAdmin } from "../../../lib/supabase-admin";
 import { stripe, stripeConfigured } from "../../../lib/stripe";
@@ -12,6 +14,7 @@ import { resendConfigured } from "../../../lib/resend";
 import { recordBooking } from "../../../lib/booking";
 import { getQuoteByToken, patchQuote } from "../../../lib/quotes-server";
 import { aboutTime, lineFull, lineInfo, money, quoteTotals, quoteExpired, quoteExpiry, QUOTE_DAYS } from "../../../lib/quotes";
+import { paperSteps } from "../../../lib/paper-history";
 import { billIdOf } from "../../../lib/proposal";
 import { COMPANY } from "../../../lib/agreements";
 import { EMAIL } from "../../../lib/site";
@@ -76,6 +79,7 @@ export default async function QuotePage({ params, searchParams }) {
           {bill?.status === "paid" && <InvoiceSheet row={bill} />}
           {bill && <PaperButtons token={bill.token} what="paid invoice" email={mailTo} />}
           {agreementPaper}
+          {bill && <><PaperSteps steps={paperSteps(bill, q, { client: true })} /><SeenPing token={bill.token} /></>}
           {signedLink && <p className="cx-help">{signedLink}</p>}
         </div>
       </LegalPage>
@@ -101,6 +105,7 @@ export default async function QuotePage({ params, searchParams }) {
             <div className="mx-done" role="status"><p className="mx-done-title">{bill?.status === "paid" ? "This bill is paid. Thank you!" : "This bill was taken back."}</p><p>{bill?.status === "paid" ? "If this page doesn't move to Step 4, text" : "Text"} Brandon at 845-549-4425 and he&apos;ll sort it out.</p></div>
           )}
           {agreementPaper}
+          {open && <><PaperSteps steps={paperSteps(bill, q, { client: true })} /><SeenPing token={bill.token} /></>}
           <p className="cx-help">Signed by {q.signedName}{q.signedAt ? ` on ${longDay(new Date(q.signedAt))}` : ""}. {signedLink}</p>
         </div>
       </LegalPage>

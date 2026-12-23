@@ -1,0 +1,37 @@
+/* The invoice on the bill page (components/InvoiceSheet.js): white paper, like the PDF. */
+:is(.mx-page, .ivs) .inv { max-width: 46rem; padding: 1.3rem 1.1rem 1.4rem; border-top: 6px solid #e8752a; border-radius: 3px; background: #fff; color: #191612; display: grid; gap: 1.3rem; }
+:is(.mx-page, .ivs) .inv :is(p, dl, dd, ul) { margin: 0; }
+:is(.mx-page, .ivs) .inv :is(span, em, dt) { font-style: normal; color: #665e54; font-size: 0.86rem; line-height: 1.5; }
+:is(.mx-page, .ivs) .inv strong { color: #191612; font-weight: 700; }
+:is(.mx-page, .ivs) .inv-top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+:is(.mx-page, .ivs) .inv-top img { width: min(9.5rem, 44%); height: auto; }
+:is(.mx-page, .ivs) .inv-top p { display: grid; justify-items: end; }
+:is(.mx-page, .ivs) .inv-top strong { font-size: 1.4rem; line-height: 1.2; }
+:is(.mx-page, .ivs) .inv-band { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.9rem 2rem; padding: 1rem 1.1rem; border-left: 4px solid #e8752a; background: #f9f4ec; }
+:is(.mx-page, .ivs) .inv.is-paid .inv-band { border-left-color: #21734a; background: #e3f2e8; }
+:is(.mx-page, .ivs) .inv.is-paid .inv-sum span { color: #1d6641; }
+:is(.mx-page, .ivs) .inv-sum { display: grid; }
+:is(.mx-page, .ivs) .inv-sum span { font-weight: 700; }
+:is(.mx-page, .ivs) .inv-sum strong { font-size: 2.5rem; line-height: 1.1; letter-spacing: -0.02em; }
+:is(.mx-page, .ivs) .inv-band dl { display: flex; flex-wrap: wrap; gap: 0.6rem 1.8rem; align-items: flex-end; }
+:is(.mx-page, .ivs) .inv-band dd { font-weight: 700; font-size: 0.95rem; }
+:is(.mx-page, .ivs) .inv-who { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1rem 1.5rem; }
+:is(.mx-page, .ivs) .inv-who p { display: grid; align-content: start; overflow-wrap: anywhere; }
+:is(.mx-page, .ivs) .inv-for { padding-top: 1rem; border-top: 2px solid #191612; display: grid; gap: 0.5rem; }
+:is(.mx-page, .ivs) .inv-line { display: flex; justify-content: space-between; gap: 1rem; font-size: 1.05rem; overflow-wrap: anywhere; }
+:is(.mx-page, .ivs) .inv-line b { font-weight: 700; }
+:is(.mx-page, .ivs) .inv-for ul { list-style: none; padding: 0; display: grid; gap: 0.25rem; color: #665e54; font-size: 0.93rem; }
+:is(.mx-page, .ivs) .inv-for li { position: relative; padding-left: 1rem; }
+:is(.mx-page, .ivs) .inv-for li::before { content: ""; position: absolute; left: 0; top: 0.6em; width: 5px; height: 5px; background: #e8752a; }
+.mx-page .mx-pa.mx-pa--bill { grid-template-columns: minmax(0, 1fr); max-width: 46rem; gap: 1.4rem; }
+.mx-page .mx-pa.mx-pa--bill + .paper { max-width: 46rem; }
+.mx-page :not(.pf) > .mx-done + .inv { margin-top: 1.4rem; }
+.mx-page .pf > .inv { max-width: none; }
+
+/* "So far" (components/PaperSteps.js): the dated list under an invoice. */
+.psteps { max-width: 46rem; margin: 1.6rem 0 0; }
+.pf > .psteps { max-width: none; margin: 0; }
+.psteps-t { margin: 0 0 0.5rem; font-weight: 700; }
+.psteps ol { list-style: none; margin: 0; padding: 0; }
+.psteps li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.5rem 0; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); font-size: 0.95rem; line-height: 1.4; }
+.psteps time { flex: 0 0 auto; opacity: 0.72; }

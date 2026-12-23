@@ -1,0 +1,132 @@
+"use client";
+
+// Studio → Money → Invoices: every invoice and agreement in one list. Tap one
+// to see it exactly as the client does, what has happened to it, and the
+// buttons to email it, text it, print it or mark it paid. "New invoice" picks
+// a client and uses the same Quick bill as their page.
+
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import CopyButton from "./CopyButton";
+import EmailPaper from "./EmailPaper";
+import PaidForm from "./PaidForm";
+import QuickBill from "./QuickBill";
+
+const usd = (cents) => "$" + (cents / 100).toLocaleString("en-US", { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 });
+const TABS = [
+  ["wait", "Waiting to be paid", (x) => x.invoice && !x.paid],
+  ["paid", "Paid", (x) => x.invoice && x.paid],
+  ["agree", "Agreements", (x) => !x.invoice],
+  ["all", "All", () => true],
+];
+
+async function save(payload) {
+  const res = await fetch("/api/admin/agreements", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(j.error || "Couldn't save that");
+}
+
+function Details({ x, onChange, onPaid }) {
+  const [paying, setPaying] = useState(false);
+  const [sure, setSure] = useState(false);
+  const [err, setErr] = useState("");
+  const url = `https://rothmediaco.com${x.href}`;
+  const first = x.name.split(/\s+/)[0] || "them";
+  const kind = x.invoice ? "invoice" : "agreement";
+  const sms = `Hey ${first}, it's Brandon. Here's your ${x.paid && x.invoice ? "paid " : ""}${kind}${x.invoice ? ` for ${x.what}` : ""}: ${url}`;
+  async function act(payload, then = onChange) {
+    setErr("");
+    try { await save(payload); then(); } catch (e) { setErr(e.message); }
+  }
+  return (
+    <div className="ivb-body">
+      {x.sheet}
+      <div className="ivb-side">
+        {!x.expired && (
+          <div className="gcard-actions ivb-send">
+            {x.email && <EmailPaper {...(x.quote ? { quote: x.quote } : { id: x.id })} className="abtn" label={x.quote ? "Email invoice and agreement" : `Email the ${kind}`} onSent={onChange} />}
+            {x.phone && <a className="achip" href={`sms:${x.phone.replace(/[^\d+]/g, "")}?&body=${encodeURIComponent(sms)}`}>Text it</a>}
+            <CopyButton className="achip" text={url} label="Copy link" />
+            <a className="achip" href={x.href} target="_blank" rel="noreferrer">See what {first} sees</a>
+            <a className="achip" href={`/sign/${x.token}/pdf`} target="_blank" rel="noreferrer">Print</a>
+            <a className="achip" href={`/sign/${x.token}/pdf?download=1`}>Download</a>
+          </div>
+        )}
+        {!x.email && <p className="gcard-meta">There is no email on file for {first}, so copy the link or print it.</p>}
+        {x.steps}
+        <div className="gcard-actions">
+          {x.agreement && <a className="achip" href={`/sign/${x.agreement}`} target="_blank" rel="noreferrer">See the signed agreement</a>}
+          {x.clientId && <a className="achip" href={`/portal/admin/clients/${x.clientId}#money`}>{first}&apos;s page</a>}
+          {x.invoice && !x.paid && <button type="button" className="achip" aria-expanded={paying} onClick={() => setPaying(!paying)}>Mark paid</button>}
+          {x.invoice && !x.paid && !x.agreement && (sure
+            ? <><button type="button" className="achip achip-danger" onClick={() => act({ void: true, id: x.id })}>Yes, take it back</button><button type="button" className="achip" onClick={() => setSure(false)}>Keep it</button></>
+            : <button type="button" className="achip achip-danger" onClick={() => setSure(true)}>Take it back</button>)}
+        </div>
+        {sure && <p className="gcard-meta">{first}&apos;s link stops working and it leaves this list.</p>}
+        {paying && <PaidForm what={x.what} amount={x.amount} onSave={(f) => act({ markPaid: true, id: x.id, method: f.method, ref: f.ref, date: f.date }, onPaid)} onCancel={() => setPaying(false)} />}
+        {err && <p className="cform-error" role="alert">{err}</p>}
+      </div>
+    </div>
+  );
+}
+
+function NewInvoice({ clients, startId, onMade }) {
+  const [id, setId] = useState(startId);
+  const c = clients.find((x) => x.id === id);
+  return (
+    <section className="ivb-new" aria-label="New invoice">
+      <label className="cpn-f"><span>Who is it for?</span>
+        <select value={id} onChange={(e) => setId(e.target.value)}>
+          <option value="">Pick a client</option>
+          {clients.map((x) => <option key={x.id} value={x.id}>{x.name || x.email}{x.business ? ` (${x.business})` : ""}</option>)}
+        </select>
+      </label>
+      {c ? <QuickBill key={c.id} client={c} business={c.business} noEmail={c.noEmail} onMade={onMade} /> : <p className="gcard-meta">Not on the list? <a href="/portal/admin/clients">Add them under Clients</a> first. Need a signature too? <a href="/portal/admin/quotes">Make a proposal</a>, and the invoice makes itself when they sign.</p>}
+    </section>
+  );
+}
+
+export default function InvoiceBoard({ items, clients, openId = "", clientId = "" }) {
+  const router = useRouter();
+  const start = items.find((x) => x.id === openId);
+  const [tab, setTab] = useState(start ? TABS.find(([, , f]) => f(start))[0] : "wait");
+  const [open, setOpen] = useState(start ? start.id : "");
+  const [find, setFind] = useState("");
+  const [adding, setAdding] = useState(clients.some((c) => c.id === clientId));
+  const openRow = useRef(null);
+  useEffect(() => { if (start) openRow.current?.scrollIntoView({ block: "start" }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const refresh = () => router.refresh();
+
+  const waiting = items.filter(TABS[0][2]), paid = items.filter(TABS[1][2]);
+  const sum = (list) => usd(list.reduce((a, x) => a + x.cents, 0));
+  const words = find.trim().toLowerCase();
+  const list = items.filter((x) => (words ? [x.who, x.name, x.email, x.what, x.number, x.amount].join(" ").toLowerCase().includes(words) : TABS.find(([k]) => k === tab)[2](x)));
+
+  return (
+    <div className="ivs ivb">
+      <div className="ivb-top">
+        <p className="ivb-sum"><strong>{sum(waiting)}</strong> waiting on {waiting.length} invoice{waiting.length === 1 ? "" : "s"}<span>{sum(paid)} paid on {paid.length}</span></p>
+        <button type="button" className="abtn" aria-expanded={adding} onClick={() => setAdding(!adding)}>{adding ? "Close" : "+ New invoice"}</button>
+      </div>
+      {adding && <NewInvoice clients={clients} startId={clients.some((c) => c.id === clientId) ? clientId : ""} onMade={refresh} />}
+      <div className="ivb-filter">
+        <div className="gcard-actions" role="group" aria-label="Show">
+          {TABS.map(([k, label, f]) => <button key={k} type="button" className={"achip" + (!words && tab === k ? " achip-primary" : "")} aria-pressed={!words && tab === k} onClick={() => { setTab(k); setFind(""); }}>{label} {items.filter(f).length}</button>)}
+        </div>
+        <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find a name, number or amount" aria-label="Find an invoice" />
+      </div>
+      {list.length === 0 && <p className="inbox-hint">{words ? "Nothing matches that." : tab === "wait" ? "Nobody owes you on an invoice right now." : "Nothing here yet."}</p>}
+      <ul className="ivb-list">
+        {list.map((x) => (
+          <li key={x.id} className={open === x.id ? "is-open" : ""} ref={start?.id === x.id ? openRow : null}>
+            <button type="button" className="ivb-row" aria-expanded={open === x.id} onClick={() => setOpen(open === x.id ? "" : x.id)}>
+              <span className="ivb-who"><strong>{x.who}</strong><em>{x.what}</em><small>{[x.number, x.paid && x.paidLine ? x.paidLine : `Made ${x.made}`].filter(Boolean).join(" · ")}</small></span>
+              <span className="ivb-end"><b>{x.amount}</b><i className={"ivb-state is-" + (x.state.tone || "new")}>{x.state.label}</i></span>
+            </button>
+            {open === x.id && <Details x={x} onChange={refresh} onPaid={() => { if (tab === "wait") setTab("paid"); refresh(); }} />}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

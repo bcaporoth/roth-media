@@ -547,6 +547,7 @@ export default function ClientProfile({ initial, emailReady }) {
                   <li key={a.id}>
                     <span className={"itag " + (a.tone === "done" ? "itag-booked" : a.tone === "part" || checkBills.has(a.id) ? "itag-contacted" : "")}>{!a.paid && checkBills.has(a.id) ? "Waiting on their check" : a.status}</span>{" "}
                     <strong>{a.what || "Bill"}</strong> <span className="gcard-meta">· {a.detail}</span>{" "}
+                    <a href={`/portal/admin/invoices?open=${a.id}`}>Details</a>
                     <a href={a.href} target="_blank" rel="noreferrer">Open</a>
                     <a href={`${a.href}/pdf`} target="_blank" rel="noreferrer">Print</a>
                     <EmailPaper id={a.id} className="cprof-signdel" />

@@ -3,6 +3,8 @@ import InvoiceSheet from "../../../components/InvoiceSheet";
 import LegalPage from "../../../components/LegalPage";
 import AgreementSign from "../../../components/AgreementSign";
 import PaperButtons from "../../../components/PaperButtons";
+import PaperSteps from "../../../components/PaperSteps";
+import SeenPing from "../../../components/SeenPing";
 import AgreementText from "../../../components/AgreementText";
 import { adminConfigured, supabaseAdmin } from "../../../lib/supabase-admin";
 import { stripe, stripeConfigured } from "../../../lib/stripe";
@@ -10,6 +12,7 @@ import { getQuoteByBill } from "../../../lib/quotes-server";
 import { recordBooking } from "../../../lib/booking";
 import { isInvoice } from "../../../lib/paper-pdf";
 import { resendConfigured } from "../../../lib/resend";
+import { paperSteps } from "../../../lib/paper-history";
 import { paidHow } from "../../../lib/paid-by-hand";
 import { AGREEMENT_KINDS, COMPANY, OFFER_DAYS, agreementText, money, offerDate, offerExpired, offerExpiry, signOnly } from "../../../lib/agreements";
 
@@ -48,7 +51,7 @@ export default async function SignPage({ params, searchParams }) {
   const first = String(row.client_name || "").split(/\s+/)[0] || "Hi";
   const text = row.agreement_text || agreementText(row.kind, row);
 
-  const paper = <PaperButtons token={token} what={isInvoice(row) ? (row.status === "paid" ? "paid invoice" : "invoice") : "agreement"} email={resendConfigured ? row.client_email : ""} />;
+  const paper = <><PaperButtons token={token} what={isInvoice(row) ? (row.status === "paid" ? "paid invoice" : "invoice") : "agreement"} email={resendConfigured ? row.client_email : ""} />{row.kind === "invoice" && <PaperSteps steps={paperSteps(row, null, { client: true })} />}<SeenPing token={token} /></>;
 
   if (row.status === "paid") {
     return (

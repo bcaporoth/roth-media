@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isAdminRequest } from "../../../../lib/admin-guard";
 import { isNoEmail } from "../../../../lib/no-email";
+import { logPaper } from "../../../../lib/paper-history";
 import { quoteEmail, quoteProblemToSend, rowEmail, rowProblem, sendPaper, siteOf } from "../../../../lib/paper-email";
 import { paperName } from "../../../../lib/paper-pdf";
 import { getQuote } from "../../../../lib/quotes-server";
@@ -39,6 +40,7 @@ export async function POST(request) {
     const subject = clip(b.subject, 200), body = clip(b.body, 4000);
     if (!subject || !body) return bad("The email needs a subject and some words");
     await sendPaper({ ...mail, subject, body }, site);
+    for (const r of mail.papers) await logPaper(db, r.id, "emailed", "brandon");
     return NextResponse.json({ ok: true, sent: mail.to });
   } catch (e) {
     return bad(e?.message || "Couldn't send it", 502);

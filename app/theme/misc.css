@@ -396,33 +396,3 @@
 .mx-page .paper-t { color: var(--fg); font-weight: 700; }
 .mx-page .paper-t::first-letter { text-transform: uppercase; }
 .mx-page .paper-row { display: flex; flex-wrap: wrap; gap: 0.6rem; }
-
-/* The invoice on the bill page (components/InvoiceSheet.js): white paper, like the PDF. */
-.mx-page .inv { max-width: 46rem; padding: 1.3rem 1.1rem 1.4rem; border-top: 6px solid #e8752a; border-radius: 3px; background: #fff; color: #191612; display: grid; gap: 1.3rem; }
-.mx-page .inv :is(p, dl, dd, ul) { margin: 0; }
-.mx-page .inv :is(span, em, dt) { font-style: normal; color: #665e54; font-size: 0.86rem; line-height: 1.5; }
-.mx-page .inv strong { color: #191612; font-weight: 700; }
-.mx-page .inv-top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-.mx-page .inv-top img { width: min(9.5rem, 44%); height: auto; }
-.mx-page .inv-top p { display: grid; justify-items: end; }
-.mx-page .inv-top strong { font-size: 1.4rem; line-height: 1.2; }
-.mx-page .inv-band { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.9rem 2rem; padding: 1rem 1.1rem; border-left: 4px solid #e8752a; background: #f9f4ec; }
-.mx-page .inv.is-paid .inv-band { border-left-color: #21734a; background: #e3f2e8; }
-.mx-page .inv.is-paid .inv-sum span { color: #1d6641; }
-.mx-page .inv-sum { display: grid; }
-.mx-page .inv-sum span { font-weight: 700; }
-.mx-page .inv-sum strong { font-size: 2.5rem; line-height: 1.1; letter-spacing: -0.02em; }
-.mx-page .inv-band dl { display: flex; flex-wrap: wrap; gap: 0.6rem 1.8rem; align-items: flex-end; }
-.mx-page .inv-band dd { font-weight: 700; font-size: 0.95rem; }
-.mx-page .inv-who { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1rem 1.5rem; }
-.mx-page .inv-who p { display: grid; align-content: start; overflow-wrap: anywhere; }
-.mx-page .inv-for { padding-top: 1rem; border-top: 2px solid #191612; display: grid; gap: 0.5rem; }
-.mx-page .inv-line { display: flex; justify-content: space-between; gap: 1rem; font-size: 1.05rem; overflow-wrap: anywhere; }
-.mx-page .inv-line b { font-weight: 700; }
-.mx-page .inv-for ul { list-style: none; padding: 0; display: grid; gap: 0.25rem; color: #665e54; font-size: 0.93rem; }
-.mx-page .inv-for li { position: relative; padding-left: 1rem; }
-.mx-page .inv-for li::before { content: ""; position: absolute; left: 0; top: 0.6em; width: 5px; height: 5px; background: #e8752a; }
-.mx-page .mx-pa--bill { grid-template-columns: minmax(0, 1fr); max-width: 46rem; gap: 1.4rem; }
-.mx-page .mx-pa--bill + .paper { max-width: 46rem; }
-.mx-page .mx-done + .inv { margin-top: 1.4rem; }
-.mx-page .pf > .inv { max-width: none; }

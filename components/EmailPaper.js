@@ -14,7 +14,7 @@ async function api(payload) {
 }
 
 // id: an agreements row (a bill or an agreement) · quote: a proposal
-export default function EmailPaper({ id = "", quote = "", className = "achip", label = "Email it" }) {
+export default function EmailPaper({ id = "", quote = "", className = "achip", label = "Email it", onSent = null }) {
   const which = quote ? { quote } : { id };
   const [open, setOpen] = useState(false);
   const [mail, setMail] = useState(null);
@@ -31,7 +31,7 @@ export default function EmailPaper({ id = "", quote = "", className = "achip", l
   async function send() {
     if (busy) return;
     setBusy("send"); setErr("");
-    try { setSent((await api({ action: "send", ...which, subject: mail.subject, body: mail.body })).sent); } catch (e) { setErr(e.message); } finally { setBusy(""); }
+    try { setSent((await api({ action: "send", ...which, subject: mail.subject, body: mail.body })).sent); if (onSent) onSent(); } catch (e) { setErr(e.message); } finally { setBusy(""); }
   }
 
   return (
