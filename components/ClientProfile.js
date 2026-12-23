@@ -20,6 +20,7 @@ import { CALL, TYPES, TYPE_LABEL, intakeUrl, typeOf, latestBrief, INTAKE } from 
 import { confirmTap } from "../lib/confirm-tap";
 import { callOf, callLabel, callLink } from "../lib/call";
 import CopyButton from "./CopyButton";
+import EmailPaper from "./EmailPaper";
 import QuickBill from "./QuickBill";
 import PaidForm from "./PaidForm";
 import { quoteStage } from "../lib/quotes";
@@ -226,6 +227,8 @@ export default function ClientProfile({ initial, emailReady }) {
   const needsDay = paidQuote && !(d.shoots || []).length && !(d.days || []).length;
   const planFrom = inquiry || d.messages.find((m) => m.kind === "booking") || null;
   const quoteState = (q) => quoteStage(q).label;
+  // Their business name as they typed it on a form, for the top of an invoice.
+  const businessName = d.messages.map((m) => m.utm?.business || (Array.isArray(m.fields) ? m.fields.find(([k]) => /^business( name)?$/i.test(k))?.[1] : "")).find(Boolean) || "";
   // Bills from a proposal whose client said "I'll pay by check".
   const checkBills = new Set(quotes.filter((q) => q.payBy === "check" && q.status === "signed").map((q) => q.billId));
   async function planDay() {
@@ -457,6 +460,7 @@ export default function ClientProfile({ initial, emailReady }) {
                 <span className={"itag " + (a.tone === "done" ? "itag-booked" : a.tone === "part" ? "itag-contacted" : "")}>{a.status}</span>{" "}
                 <strong>{a.title}</strong> <span className="gcard-meta">· {a.detail}</span>{" "}
                 <a href={a.href} target="_blank" rel="noreferrer">Open</a>
+                {a.status !== "Expired" && <EmailPaper id={a.id} className="cprof-signdel" />}
                 {a.planLine && <span className="gcard-meta cprof-planline"> · {a.planLine}</span>}
                 {(a.planState === "active" || a.planState === "failed") && <button type="button" className="cprof-signdel" onClick={() => planStop(a, true)}>Stop this plan</button>}
                 {a.planState === "stopping" && <button type="button" className="cprof-signdel" onClick={() => planStop(a, false)}>Keep it going</button>}
@@ -544,6 +548,8 @@ export default function ClientProfile({ initial, emailReady }) {
                     <span className={"itag " + (a.tone === "done" ? "itag-booked" : a.tone === "part" || checkBills.has(a.id) ? "itag-contacted" : "")}>{!a.paid && checkBills.has(a.id) ? "Waiting on their check" : a.status}</span>{" "}
                     <strong>{a.what || "Bill"}</strong> <span className="gcard-meta">· {a.detail}</span>{" "}
                     <a href={a.href} target="_blank" rel="noreferrer">Open</a>
+                    <a href={`${a.href}/pdf`} target="_blank" rel="noreferrer">Print</a>
+                    <EmailPaper id={a.id} className="cprof-signdel" />
                     {!a.paid && <button type="button" className="cprof-signdel" onClick={() => setPaying(paying === a.id ? null : a.id)}>Mark paid</button>}
                     {!a.paid && <button type="button" className="cprof-signdel" onClick={() => deleteAgreement(a)} aria-label={`Delete the bill for ${a.what || a.title}`}>Delete</button>}
                     {paying === a.id && <PaidForm what={a.what || a.title} amount={a.amount} onSave={(f) => markPaid(a, f)} onCancel={() => setPaying(null)} />}
@@ -554,6 +560,7 @@ export default function ClientProfile({ initial, emailReady }) {
                     <span className={"itag " + (q.status === "paid" ? "itag-booked" : q.status === "signed" ? "itag-contacted" : "")}>{quoteState(q)}</span>{" "}
                     <strong>Proposal</strong> <span className="gcard-meta">· {q.summary} · sent {fmt(q.created_at)}</span>{" "}
                     {q.token && <a href={"/q/" + q.token} target="_blank" rel="noreferrer">Open</a>}
+                    {!["void", "expired"].includes(quoteStage(q).key) && <EmailPaper quote={q.id} className="cprof-signdel" />}
                   </li>
                 ))}
               </ul>
@@ -561,6 +568,7 @@ export default function ClientProfile({ initial, emailReady }) {
           </section>
           <QuickBill
             client={c}
+            business={businessName}
             noEmail={isNoEmail(c.email)}
             onMade={(b) => setD((x) => ({
               ...x,

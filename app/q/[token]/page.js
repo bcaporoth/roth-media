@@ -3,9 +3,11 @@ import LegalPage from "../../../components/LegalPage";
 import { isAdminRequest } from "../../../lib/admin-guard";
 import QuoteOffer from "../../../components/QuoteOffer";
 import QuotePay from "../../../components/QuotePay";
+import PaperButtons from "../../../components/PaperButtons";
 import StepBar from "../../../components/StepBar";
 import { adminConfigured, supabaseAdmin } from "../../../lib/supabase-admin";
 import { stripe, stripeConfigured } from "../../../lib/stripe";
+import { resendConfigured } from "../../../lib/resend";
 import { recordBooking } from "../../../lib/booking";
 import { getQuoteByToken, patchQuote } from "../../../lib/quotes-server";
 import { aboutTime, lineFull, lineInfo, money, quoteTotals, quoteExpired, quoteExpiry, QUOTE_DAYS } from "../../../lib/quotes";
@@ -55,7 +57,12 @@ export default async function QuotePage({ params, searchParams }) {
   const opt = (q.options || [])[q.picked] || null;
   const signedLink = q.agreementToken ? <a href={`/sign/${q.agreementToken}`}>Read what you signed</a> : null;
 
+  const mailTo = resendConfigured ? q.email : "";
+  const agreementPaper = q.agreementToken ? <PaperButtons token={q.agreementToken} what="signed agreement" email={mailTo} /> : null;
+  const loadBill = async () => (billIdOf(q) ? (await db.from("agreements").select("id, token, status, amount_cents").eq("id", billIdOf(q)).maybeSingle()).data : null);
+
   if (q.status === "paid") {
+    const bill = await loadBill();
     return (
       <LegalPage kick={kick} title={`${first}, you're booked.`} updated="" plain>
         <div className="pf">
@@ -65,6 +72,8 @@ export default async function QuotePage({ params, searchParams }) {
             <p>{q.paidBy ? "" : `A receipt is on its way to ${q.email}. `}{q.when ? `Your date is locked in: ${q.when}. ` : ""}Next, Brandon gets in touch to plan the shoot.</p>
             {opt && <ul className="qo-done-list">{opt.lines.map((l, i) => <li key={i}>{lineInfo(l).title}</li>)}</ul>}
           </div>
+          {bill && <PaperButtons token={bill.token} what="paid invoice" email={mailTo} />}
+          {agreementPaper}
           {signedLink && <p className="cx-help">{signedLink}</p>}
         </div>
       </LegalPage>
@@ -72,7 +81,7 @@ export default async function QuotePage({ params, searchParams }) {
   }
 
   if (q.status === "signed") {
-    const { data: bill } = billIdOf(q) ? await db.from("agreements").select("id, status, amount_cents").eq("id", billIdOf(q)).maybeSingle() : { data: null };
+    const bill = await loadBill();
     const open = bill && (bill.status === "sent" || bill.status === "signed");
     const byCheck = q.payBy === "check";
     return (
@@ -88,10 +97,12 @@ export default async function QuotePage({ params, searchParams }) {
                 <p className="pf-due"><span>Due now, to lock in your date</span><strong>{money(bill.amount_cents / 100)}</strong></p>
               </section>
               <QuotePay token={q.token} amount={money(bill.amount_cents / 100)} card={stripeConfigured} byCheck={byCheck} payTo={COMPANY} />
+              <PaperButtons token={bill.token} what="invoice" email={mailTo} />
             </>
           ) : (
             <div className="mx-done" role="status"><p className="mx-done-title">{bill?.status === "paid" ? "This bill is paid. Thank you!" : "This bill was taken back."}</p><p>{bill?.status === "paid" ? "If this page doesn't move to Step 4, text" : "Text"} Brandon at 845-549-4425 and he&apos;ll sort it out.</p></div>
           )}
+          {agreementPaper}
           <p className="cx-help">Signed by {q.signedName}{q.signedAt ? ` on ${longDay(new Date(q.signedAt))}` : ""}. {signedLink}</p>
         </div>
       </LegalPage>
