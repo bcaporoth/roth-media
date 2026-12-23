@@ -15,6 +15,7 @@ import EmailPaper from "./EmailPaper";
 import PaidForm from "./PaidForm";
 import ProposalText from "./ProposalText";
 import { STEPS, htmlToProposal, liftPricing, PROPOSAL_MAX } from "../lib/proposal";
+import { BUNDLE_DAYS, EXTRA_IDEAS, READY, addDays, eventProblem, todayNY } from "../lib/proposal-ready";
 import { aboutTime, groupBlocks, lineInfo, money, optionTotals, packageName, quoteTotals, quoteStage, QUOTE_DAYS } from "../lib/quotes";
 import { confirmTap } from "../lib/confirm-tap";
 
@@ -29,6 +30,8 @@ const LABELS = ["Simple", "Recommended", "Everything"];
 const blankQuote = (prefill = {}) => ({
   name: prefill.name || "", email: prefill.email || "", phone: prefill.phone || "",
   business: prefill.business || "", when: prefill.when || "", note: "", proposal: "", recommended: 0,
+  // Ready-made (lib/proposal-ready.js) unless he writes his own.
+  ready: READY.map((r) => r.id), heard: "", jobNotes: "", dayDate: "", eventDate: "", extras: [],
   options: LABELS.map((label) => ({ label, lines: [] })),
   from: prefill.from || "",
 });
@@ -64,6 +67,67 @@ function WordsBox({ value, onChange }) {
       {value && <button type="button" className="achip" aria-expanded={look} onClick={() => setLook((v) => !v)}>{look ? "Hide the preview" : "See how it reads"}</button>}
       {look && value && <div className="qb-look"><ProposalText text={value} /></div>}
     </div>
+  );
+}
+
+// The ready-made way (2026-12-23): tap which ones they can choose from. The
+// words, the prices and the agreement come along by themselves.
+function ReadyBox({ q, setQ, blocks, rate }) {
+  const [look, setLook] = useState("");
+  const set = (k) => (e) => setQ((x) => ({ ...x, [k]: e.target.value }));
+  const flip = (id) => setQ((x) => ({ ...x, ready: x.ready.includes(id) ? x.ready.filter((y) => y !== id) : [...x.ready, id] }));
+  const setX = (i, patch) => setQ((x) => ({ ...x, extras: x.extras.map((y, k) => (k === i ? { ...y, ...patch } : y)) }));
+  const addX = (name) => setQ((x) => ({ ...x, extras: [...x.extras, { name, price: "" }] }));
+  const more = q.extras.reduce((a, x) => a + (x.name.trim() ? Math.max(0, Math.round(Number(x.price) || 0)) : 0), 0);
+  const on = READY.filter((r) => q.ready.includes(r.id));
+  const soon = q.eventDate && q.ready.includes("day-event") ? eventProblem("day-event", q.eventDate) : "";
+  return (
+    <>
+      <h3 className="qb-step">2. What can they choose from?</h3>
+      <div className="qb-ready" role="group" aria-label="Ready-made proposals">
+        {READY.map((r) => {
+          const b = blocks.find((x) => x.id === r.id);
+          return (
+            <label key={r.id} className={q.ready.includes(r.id) ? "is-on" : ""}>
+              <input type="checkbox" checked={q.ready.includes(r.id)} onChange={() => flip(r.id)} />
+              <span>{r.label}</span><b>{b ? money(optionTotals({ lines: [{ ...b, qty: 1 }] }, rate).total + more) : ""}</b>
+            </label>
+          );
+        })}
+      </div>
+      <p className="gcard-meta">They tap the one they want, and the words, the price and the agreement follow. Both together only works when they pay for both up front and the event is {BUNDLE_DAYS} days out or more.</p>
+      {on.length > 0 && (
+        <div className="gcard-actions">
+          {on.map((r) => <button key={r.id} type="button" className="achip" aria-expanded={look === r.id} onClick={() => setLook((v) => (v === r.id ? "" : r.id))}>{look === r.id ? "Hide" : "Read"}: {r.label}</button>)}
+        </div>
+      )}
+      {on.some((r) => r.id === look) && <div className="qb-look"><ProposalText text={READY.find((r) => r.id === look).words} /></div>}
+
+      <h3 className="qb-step">3. Extras <small>optional</small></h3>
+      {q.extras.map((x, i) => (
+        <div key={i} className="qb-extra">
+          <label className="cpn-f"><span>What it is</span><input value={x.name} maxLength={120} onChange={(e) => setX(i, { name: e.target.value })} /></label>
+          <label className="cpn-f"><span>Price</span><input type="number" min="0" step="1" inputMode="numeric" value={x.price} placeholder="Included" onChange={(e) => setX(i, { price: e.target.value })} /></label>
+          <button type="button" className="qb-link" aria-label={`Remove ${x.name || "this extra"}`} onClick={() => setQ((y) => ({ ...y, extras: y.extras.filter((_, k) => k !== i) }))}>Remove</button>
+        </div>
+      ))}
+      {q.extras.length < 10 && (
+        <div className="gcard-actions">
+          {EXTRA_IDEAS.filter((n) => !q.extras.some((x) => x.name === n)).map((n) => <button key={n} type="button" className="achip" onClick={() => addX(n)}>+ {n}</button>)}
+          <button type="button" className="achip" onClick={() => addX("")}>+ Something else</button>
+        </div>
+      )}
+      <p className="gcard-meta">Extras go on every choice above. They show in the proposal, the agreement and the bill. Leave the price empty and it says it&apos;s included.</p>
+
+      <h3 className="qb-step">4. Just for them <small>all optional</small></h3>
+      <label className="cpn-f"><span>What I heard from you <small>goes at the very top, one thing per line</small></span>
+        <textarea rows={3} maxLength={1500} value={q.heard} onChange={set("heard")} placeholder={"You want people to see the faces behind the shop\nNobody has time to film"} /></label>
+      <div className="cpn-row">
+        <label className="cpn-f"><span>Content day <small>leave it empty and you set it together</small></span><input type="date" min={todayNY()} value={q.dayDate} onChange={set("dayDate")} /></label>
+        <label className="cpn-f"><span>Event date <small>leave it empty and they fill it in</small></span><input type="date" min={todayNY()} value={q.eventDate} onChange={set("eventDate")} /></label>
+      </div>
+      {soon && <p className="cform-error">That event is less than {BUNDLE_DAYS} days away, so they can&apos;t pick both together. The first date that works is {addDays(todayNY(), BUNDLE_DAYS)}.</p>}
+    </>
   );
 }
 
@@ -155,11 +219,12 @@ function OptionCard({ o, i, rate, blocks, recommended, many, onChange, onRecomme
 // since 2026-12-04. Brandon: "seems like it has two of the same things here…
 // I didn't necessarily want an entire section… No adjusting of price at all."
 // The prices live in lib/quotes.js DEFAULT_BLOCKS (and the saved settings row).
-export default function QuoteBuilder({ initial = [], settings: initialSettings, prefill = null, asked = [] }) {
+export default function QuoteBuilder({ initial = [], settings: initialSettings, prefill = null, asked = [], clients = [] }) {
   const [list, setList] = useState(initial);
   const [settings] = useState(initialSettings);
   const [q, setQ] = useState(() => blankQuote(prefill || {}));
   const [open, setOpen] = useState(Boolean(prefill) || initial.length === 0);
+  const [own, setOwn] = useState(false); // false = ready-made, true = he writes his own
   const [shown, setShown] = useState(1); // choices on screen: one to start, up to three
   const [more, setMore] = useState(false); // phone, business
   const [dayIso, setDayIso] = useState(""); // the date picker's value; q.when holds the words
@@ -187,7 +252,7 @@ export default function QuoteBuilder({ initial = [], settings: initialSettings, 
     try {
       // One choice only: the client should not read "Simple" above it.
       const opts = keep.map(({ o }) => (keep.length === 1 && LABELS.includes(o.label) ? { ...o, label: "Your package" } : o));
-      const j = await api({ action: "create", id: editing || undefined, quote: { ...q, rate, options: opts, recommended: rec } });
+      const j = await api({ action: "create", id: editing || undefined, quote: own ? { ...q, ready: [], rate, options: opts, recommended: rec } : { ...q, rate, options: [] } });
       setList(j.quotes);
       setMade({ id: j.quote.id, url: j.url, copy: j.copy, phone: q.phone, email: q.email, name: q.name, edited: Boolean(editing) });
       reset();
@@ -197,15 +262,17 @@ export default function QuoteBuilder({ initial = [], settings: initialSettings, 
     finally { setBusy(false); }
   }
 
-  function reset() { setQ(blankQuote()); setErr(""); setShown(1); setMore(false); setDayIso(""); setEditing(null); }
+  function reset() { setQ(blankQuote()); setErr(""); setShown(1); setMore(false); setDayIso(""); setEditing(null); setOwn(false); }
 
   // Fill the form from one he already made. "edit" changes that one (same
   // link); "copy" starts a new one for someone else with the same words.
   function loadInto(x, mode) {
     const options = LABELS.map((label, i) => x.options?.[i] || { label, lines: [] });
-    const base = { ...blankQuote(), note: x.note || "", proposal: x.proposal || "", recommended: x.recommended || 0, options };
-    setQ(mode === "edit" ? { ...base, name: x.name || "", email: x.email || "", phone: x.phone || "", business: x.business || "", when: x.when || "", from: x.from || "" } : base);
-    setShown(Math.max(1, (x.options || []).length));
+    const isReady = Boolean(x.ready);
+    setOwn(!isReady);
+    const base = { ...blankQuote(), ...(isReady ? { ready: x.options.map((o) => o.ready) } : {}), note: x.note || "", proposal: x.proposal || "", recommended: x.recommended || 0, options: isReady ? blankQuote().options : options };
+    setQ(mode === "edit" ? { ...base, name: x.name || "", email: x.email || "", phone: x.phone || "", business: x.business || "", when: x.when || "", from: x.from || "", heard: x.heard || "", jobNotes: x.jobNotes || "", dayDate: x.dayDate || "", eventDate: x.eventDate || "", extras: x.extras || [] } : base);
+    setShown(isReady ? 1 : Math.max(1, (x.options || []).length));
     setEditing(mode === "edit" ? x.id : null);
     setDayIso(""); setErr(""); setMade(null); setOpen(true);
     window.scrollTo({ top: 0 });
@@ -262,7 +329,22 @@ export default function QuoteBuilder({ initial = [], settings: initialSettings, 
               <dl>{asked.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
             </div>
           )}
+          <div className="gcard-actions" role="group" aria-label="Kind of proposal">
+            <button type="button" className={"achip" + (own ? "" : " is-on")} aria-pressed={!own} onClick={() => setOwn(false)}>Ready-made</button>
+            <button type="button" className={"achip" + (own ? " is-on" : "")} aria-pressed={own} onClick={() => setOwn(true)}>Write my own</button>
+          </div>
           <h3 className="qb-step">1. Who is it for?</h3>
+          {clients.length > 0 && (
+            <label className="cpn-f"><span>Your clients <small>pick one and the rest fills in, or type someone new below</small></span>
+              <select value={clients.find((c) => c.email.toLowerCase() === q.email.trim().toLowerCase())?.id || ""} onChange={(e) => {
+                const c = clients.find((x) => x.id === e.target.value);
+                setQ((x) => ({ ...x, from: "", name: c?.name || "", email: c?.email || "", phone: c?.phone || "", business: c?.business || "" }));
+              }}>
+                <option value="">Someone new</option>
+                {clients.map((c) => <option key={c.id} value={c.id}>{c.name || c.email}{c.business && c.business !== c.name ? ` · ${c.business}` : ""}{c.name ? ` (${c.email})` : ""}</option>)}
+              </select>
+            </label>
+          )}
           <div className="cpn-row">
             <label className="cpn-f"><span>Name *</span><input value={q.name} onChange={set("name")} required /></label>
             <label className="cpn-f"><span>Email * <small>the receipt goes here</small></span><input type="email" value={q.email} onChange={(e) => setQ((x) => ({ ...x, email: e.target.value }))} required /></label>
@@ -276,6 +358,7 @@ export default function QuoteBuilder({ initial = [], settings: initialSettings, 
             <button type="button" className="qb-link qb-more" onClick={() => setMore(true)}>+ Phone and business</button>
           )}
 
+          {!own ? <ReadyBox q={q} setQ={setQ} blocks={settings.blocks} rate={rate} /> : (<>
           <h3 className="qb-step">2. Your words</h3>
           <WordsBox value={q.proposal} onChange={(proposal) => setQ((x) => ({ ...x, proposal }))} />
 
@@ -305,10 +388,15 @@ export default function QuoteBuilder({ initial = [], settings: initialSettings, 
             </button>
           )}
 
+          </>)}
+
+          <label className="cpn-f"><span>Notes for this job <small>optional, one per line. These print in the agreement they sign; the rest of it stays the same for everyone.</small></span>
+            <textarea rows={2} maxLength={1500} value={q.jobNotes} onChange={set("jobNotes")} /></label>
+
           <h3 className="qb-step">5. Make the link</h3>
           {err && <p className="cform-error">{err}</p>}
           <div className="gcard-actions">
-            <button type="submit" className="abtn" disabled={busy || !filled.length}>{busy ? "Making it…" : `${editing ? "Save the changes" : "Make the proposal"}${filled.length ? ` (${filled.map((o, k) => money(totals[q.options.indexOf(o)].total)).join(" / ")})` : ""}`}</button>
+            <button type="submit" className="abtn" disabled={busy || (own ? !filled.length : !q.ready.length)}>{busy ? "Making it…" : `${editing ? "Save the changes" : "Make the proposal"}${own && filled.length ? ` (${filled.map((o, k) => money(totals[q.options.indexOf(o)].total)).join(" / ")})` : ""}`}</button>
             <button type="button" className="achip" onClick={() => { setOpen(false); reset(); }}>Cancel</button>
           </div>
           <p className="gcard-meta">{editing ? `Same link as before, and the ${QUOTE_DAYS} days start again.` : `It shows at the top of their portal, and you get the link to send. Good for ${QUOTE_DAYS} days. Nothing gets emailed.`}</p>
@@ -331,7 +419,7 @@ export default function QuoteBuilder({ initial = [], settings: initialSettings, 
                 <ul className="qb-card-opts">
                   {(x.options || []).map((o, k) => (
                     <li key={k} className={x.picked === k ? "is-picked" : ""}>
-                      <span>{packageName(o)}{x.recommended === k ? " ★" : ""}{x.picked === k ? " · picked" : ""}</span>
+                      <span>{packageName(o)}{!x.ready && x.recommended === k ? " ★" : ""}{x.picked === k ? " · picked" : ""}</span>
                       <b>{money(quoteTotals(o, x).total)}</b>
                     </li>
                   ))}

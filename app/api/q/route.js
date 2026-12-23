@@ -5,6 +5,7 @@ import { adminConfigured, supabaseAdmin } from "../../../lib/supabase-admin";
 import { TEXT_VERSION, agreementText } from "../../../lib/agreements";
 import { claimQuote, getQuoteByToken, patchQuote } from "../../../lib/quotes-server";
 import { lineFull, lineInfo, lineLabel, money, packageName, quoteTotals, quoteExpired, QUOTE_DAYS } from "../../../lib/quotes";
+import { eventProblem, isDay, readyWhen, withJobNotes } from "../../../lib/proposal-ready";
 import { billIdOf } from "../../../lib/proposal";
 import { clip } from "../../../lib/visitor";
 import { resendConfigured, sendEmail } from "../../../lib/resend";
@@ -47,29 +48,40 @@ async function sign(request, db, q, b) {
   // Brandon changed the proposal while they had it open: they must sign the
   // price they can see.
   if (Number(b.total) !== total) return bad("This proposal was just updated. Refresh the page to see the new one.", 409);
+  // A ready-made proposal: the event date is Brandon's if he set one, else
+  // theirs, and the two-together price needs it far enough out.
+  const theirs = option.ready && !q.eventDate && isDay(b.eventDate) ? b.eventDate : "";
+  const eventDate = q.eventDate || theirs;
+  if (option.ready) {
+    const problem = eventProblem(option.ready, eventDate);
+    if (problem) return bad(problem);
+  }
+  const when = option.ready ? readyWhen(option.ready, { day: q.dayDate, event: eventDate }) : q.when || "";
   const now = new Date().toISOString();
 
   // Only one signature can win, even on a double tap.
   const agreementToken = newToken();
-  if (!(await claimQuote(db, q, { status: "signed", picked: idx, total, credit: null, agreementToken, signedName: signature, signedAt: now }))) return bad("This proposal just changed. Refresh the page.", 409);
-  const undo = async () => { try { await patchQuote(db, q.id, { status: "sent", picked: null, agreementToken: "", signedName: "", signedAt: "" }); } catch {} };
+  if (!(await claimQuote(db, q, { status: "signed", picked: idx, total, credit: null, agreementToken, signedName: signature, signedAt: now, when, ...(theirs ? { theirDate: theirs } : {}) }))) return bad("This proposal just changed. Refresh the page.", 409);
+  const undo = async () => { try { await patchQuote(db, q.id, { status: "sent", picked: null, agreementToken: "", signedName: "", signedAt: "", when: q.when || "", theirDate: "" }); } catch {} };
 
   const who = { client_name: q.name, client_email: q.email, client_phone: q.phone || "", business: q.business || "", site_url: "" };
   const { data: ag, error } = await db.from("agreements").insert({
-    ...who, token: agreementToken, kind: "job", amount_cents: 0, period: clip(q.when, 60),
+    ...who, token: agreementToken, kind: "job", amount_cents: 0, period: clip(when, 120),
     note: clip(option.lines.map(lineLabel).join(" · "), 600),
     sign_required: true, status: "signed", signed_name: signature, signed_at: now,
     signed_ip: (request.headers.get("x-forwarded-for") || "").split(",")[0].trim(),
     signed_ua: clip(request.headers.get("user-agent"), 200),
-    agreement_text: agreementText("shoot", { ...who, proposal: true, period: q.when || "", amount_cents: total * 100, lines: option.lines.map(lineFull) }),
+    agreement_text: withJobNotes(agreementText("shoot", { ...who, proposal: true, period: when, amount_cents: total * 100, lines: option.lines.map(lineFull) }), q.jobNotes),
     text_version: `${TEXT_VERSION}-proposal`,
   }).select("id").single();
   if (error) { await undo(); return bad("Couldn't save your signature. Try again or text Brandon.", 500); }
 
   const { data: bill, error: billError } = await db.from("agreements").insert({
     ...who, token: newToken(), kind: "invoice", amount_cents: total * 100,
-    period: clip(option.lines.map((l) => lineInfo(l).title).join(" + "), 60), // a bill's "what it's for"
-    note: clip(option.lines.map(lineLabel).join(" · "), 600),
+    // A bill's "what it's for". A ready-made one with extras would run past the
+    // 60 letters, so the extras are listed under it, with their prices.
+    period: option.ready ? `${option.label}${option.lines.length > 1 ? " + extras" : ""}` : clip(option.lines.map((l) => lineInfo(l).title).join(" + "), 60),
+    note: clip(option.lines.map((l) => lineLabel(l) + (l.block === "extra" ? (l.flat ? ` (${money(l.flat)})` : " (included)") : "")).join(" · "), 600),
     sign_required: false, status: "sent", agreement_text: "", text_version: TEXT_VERSION,
   }).select("id").single();
   if (billError) {

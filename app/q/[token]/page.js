@@ -73,7 +73,7 @@ export default async function QuotePage({ params, searchParams }) {
           <StepBar now={4} done />
           <div className="mx-done" role="status">
             <p className="mx-done-title">{money(q.paid || q.total)} paid{q.paidBy === "check" ? " by check" : ""}. Thank you!</p>
-            <p>{q.paidBy ? "" : `A receipt is on its way to ${q.email}. `}{q.when ? `Your date is locked in: ${q.when}. ` : ""}Next, Brandon gets in touch to plan the shoot.</p>
+            <p>{q.paidBy ? "" : `A receipt is on its way to ${q.email}. `}{q.when ? `${q.theirDate ? "Your date" : "Your date is locked in"}: ${q.when}. ` : ""}Next, Brandon gets in touch to {q.theirDate ? "confirm the date and plan the shoot" : "plan the shoot"}.</p>
             {opt && <ul className="qo-done-list">{opt.lines.map((l, i) => <li key={i}>{lineInfo(l).title}</li>)}</ul>}
           </div>
           {bill?.status === "paid" && <InvoiceSheet row={bill} />}
@@ -126,12 +126,12 @@ export default async function QuotePage({ params, searchParams }) {
   // Everything the page needs, already priced on the server.
   const options = (q.options || []).map((o, i) => {
     const t = quoteTotals(o, { rate: q.rate });
-    return { i, label: o.label, total: t.total, onSite: t.shootMin ? aboutTime(t.shootMin) : "", lines: o.lines.map(lineFull), items: o.lines.map(lineInfo) };
+    return { i, label: o.label, ready: o.ready || "", words: o.words || "", total: t.total, onSite: t.shootMin ? aboutTime(t.shootMin) : "", lines: o.lines.map(lineFull), items: o.lines.map(lineInfo) };
   });
   return (
     <LegalPage kick={kick} title={`${first}, here's your proposal.`} updated="" plain>
       <QuoteOffer token={q.token} options={options} recommended={q.recommended ?? 0}
-        proposal={q.proposal || ""} note={q.note || ""} when={q.when || ""} business={q.business || ""} name={q.name} goodThrough={longDay(quoteExpiry(q))} />
+        proposal={q.proposal || ""} note={q.note || ""} when={q.when || ""} business={q.business || ""} name={q.name} heard={q.heard || ""} jobNotes={q.jobNotes || ""} dayDate={q.dayDate || ""} eventDate={q.eventDate || ""} goodThrough={longDay(quoteExpiry(q))} />
     </LegalPage>
   );
 }
