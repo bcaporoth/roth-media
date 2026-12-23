@@ -11,6 +11,7 @@
 
 import { useMemo, useState } from "react";
 import PriceTile from "./PriceTile";
+import EmailPaper from "./EmailPaper";
 import PaidForm from "./PaidForm";
 import ProposalText from "./ProposalText";
 import { STEPS, htmlToProposal, liftPricing, PROPOSAL_MAX } from "../lib/proposal";
@@ -188,7 +189,7 @@ export default function QuoteBuilder({ initial = [], settings: initialSettings, 
       const opts = keep.map(({ o }) => (keep.length === 1 && LABELS.includes(o.label) ? { ...o, label: "Your package" } : o));
       const j = await api({ action: "create", id: editing || undefined, quote: { ...q, rate, options: opts, recommended: rec } });
       setList(j.quotes);
-      setMade({ url: j.url, copy: j.copy, phone: q.phone, email: q.email, name: q.name, edited: Boolean(editing) });
+      setMade({ id: j.quote.id, url: j.url, copy: j.copy, phone: q.phone, email: q.email, name: q.name, edited: Boolean(editing) });
       reset();
       setOpen(false);
       window.scrollTo({ top: 0 });
@@ -237,12 +238,12 @@ export default function QuoteBuilder({ initial = [], settings: initialSettings, 
 
       {made && (
         <div className="cprof-card qb-made" role="status">
-          <p className="qb-made-title"><strong>{made.edited ? `Changed. ${made.name} has the same link.` : `Done. It is in ${made.name}'s portal now.`}</strong> Nothing has been sent. Look it over, then send the link yourself.</p>
+          <p className="qb-made-title"><strong>{made.edited ? `Changed. ${made.name} has the same link.` : `Done. It is in ${made.name}'s portal now.`}</strong> Nothing has been sent. Look it over, then email it from here or send the link yourself.</p>
           <p className="qb-made-link"><a href={made.url} target="_blank" rel="noopener noreferrer">{made.url}</a></p>
           <div className="gcard-actions">
             <a className="achip" href={made.url} target="_blank" rel="noopener noreferrer">See what they see</a>
             {made.phone && <a className="abtn" href={`sms:${made.phone.replace(/[^\d+]/g, "")}?&body=${enc(made.copy.sms)}`}>Text it</a>}
-            {made.email && <a className={"abtn" + (made.phone ? " abtn-ghost" : "")} href={`mailto:${made.email}?subject=${enc(made.copy.subject)}&body=${enc(made.copy.body)}`}>Email it</a>}
+            <EmailPaper key={made.id} quote={made.id} className={"abtn" + (made.phone ? " abtn-ghost" : "")} />
             <button type="button" className="achip" onClick={() => copy(made.url, "Link")}>Copy link</button>
             <button type="button" className="achip" onClick={() => setMade(null)}>Close</button>
           </div>
@@ -341,6 +342,7 @@ export default function QuoteBuilder({ initial = [], settings: initialSettings, 
                   <button type="button" className="achip" onClick={() => loadInto(x, "copy")}>Use again</button>
                   <button type="button" className="achip" onClick={() => copy(url, "Link")}>Copy link</button>
                   <a className="achip" href={`/q/${x.token}`} target="_blank" rel="noopener noreferrer">Open</a>
+                  {!["void", "expired"].includes(st.key) && <EmailPaper quote={x.id} />}
                   {x.phone && <a className="achip" href={`sms:${x.phone.replace(/[^\d+]/g, "")}`}>Text</a>}
                   {st.key !== "paid" && st.key !== "void" && <button type="button" className="achip" onClick={() => act("void", x)}>Void</button>}
                   {st.key !== "paid" && <button type="button" className="achip" onClick={() => act("delete", x)}>Delete</button>}

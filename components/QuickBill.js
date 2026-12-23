@@ -6,7 +6,8 @@
 // can pay very easily." Tap a price to add it (tap again for one more), then
 // one button makes a plain invoice (agreements table, kind "invoice": no
 // signing, just Pay) that shows at the top of their portal home. Nothing is
-// emailed or texted: the portal shows it, and the link is here to copy.
+// emailed on its own: the portal shows it, and once it is made you can email
+// it with the invoice attached (EmailPaper), print it, or copy the link.
 //
 // 2026-12-16: "Any amount" row on top. Brandon: "do allow me to just make
 // one-off invoices for any amount that I would like." Type what it's for and
@@ -14,6 +15,7 @@
 
 import { useEffect, useState } from "react";
 import { groupBlocks, optionTotals } from "../lib/quotes";
+import EmailPaper from "./EmailPaper";
 import CopyButton from "./CopyButton";
 import PriceTile, { shortName } from "./PriceTile";
 
@@ -25,7 +27,7 @@ async function post(path, payload) {
 }
 const dollars = (n) => { const v = Number(n || 0); return "$" + v.toLocaleString("en-US", { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
 
-export default function QuickBill({ client, noEmail = false, onMade = null }) {
+export default function QuickBill({ client, business = "", noEmail = false, onMade = null }) {
   const [menu, setMenu] = useState(null); // { rate, blocks } from the quote builder's price list
   const [picked, setPicked] = useState({}); // block id → how many
   const [busy, setBusy] = useState(false);
@@ -34,6 +36,7 @@ export default function QuickBill({ client, noEmail = false, onMade = null }) {
   const [custom, setCustom] = useState([]); // [{ id, what, amount }] typed by hand
   const [cWhat, setCWhat] = useState("");
   const [cAmt, setCAmt] = useState("");
+  const [billTo, setBillTo] = useState(business); // the business on the invoice; empty = just their name
 
   useEffect(() => {
     post("/api/admin/quotes", { action: "list" })
@@ -71,10 +74,10 @@ export default function QuickBill({ client, noEmail = false, onMade = null }) {
     try {
       const r = await post("/api/admin/agreements", {
         kind: "invoice", name: client.name || client.email, email: client.email, phone: client.phone || "",
-        business: client.business || "", amount: total, period: what.slice(0, 60),
+        business: billTo.trim(), amount: total, period: what.slice(0, 60),
         note: what.length > 60 ? what : "",
       });
-      setMade({ url: r.url, total, what });
+      setMade({ id: r.id, url: r.url, total, what });
       // The page lists it right away under "Bills and quotes".
       if (onMade) onMade({ id: r.id, url: r.url, total, what: what.slice(0, 60) });
       setPicked({}); setCustom([]);
@@ -92,7 +95,7 @@ export default function QuickBill({ client, noEmail = false, onMade = null }) {
           <form className="qbill-any" onSubmit={addCustom}>
             <p className="qp-title">Any amount</p>
             <div className="qbill-anyrow">
-              <input className="qbill-anywhat" value={cWhat} onChange={(e) => setCWhat(e.target.value)} maxLength={120} placeholder="What it's for, like Drone shots at 12 Elm St" aria-label="What the bill is for" />
+              <input className="qbill-anywhat" value={cWhat} onChange={(e) => setCWhat(e.target.value)} maxLength={120} placeholder="What it's for, like Drone shots" aria-label="What the bill is for" />
               <span className="qbill-anyamt">
                 <span aria-hidden="true">$</span>
                 <input value={cAmt} onChange={(e) => setCAmt(e.target.value)} inputMode="decimal" placeholder="0" aria-label="Amount in dollars" />
@@ -122,16 +125,19 @@ export default function QuickBill({ client, noEmail = false, onMade = null }) {
                   </li>
                 ))}
               </ul>
+              <label className="cpn-f qbill-to"><span>Business name on the invoice <small>leave it empty for just {client.name || "their name"}</small></span><input value={billTo} onChange={(e) => setBillTo(e.target.value)} maxLength={160} /></label>
               <button type="button" className="abtn qbill-send" onClick={send} disabled={busy}>
                 {busy ? "Putting it in…" : `Put ${dollars(total)} in ${first}'s portal`}
               </button>
-              <p className="gcard-meta">Nothing gets emailed. It shows at the top of {first}&apos;s portal with a Pay button.</p>
+              <p className="gcard-meta">Nothing gets emailed yet. It shows at the top of {first}&apos;s portal with a Pay button, and you can email it next.</p>
             </div>
           )}
           {made && (
             <div className="qbill-made" role="status">
               <p><strong>Done.</strong> {dollars(made.total)} for {made.what} is in {first}&apos;s portal now. {first} taps it and pays.</p>
               <div className="gcard-actions">
+                <EmailPaper key={made.id} id={made.id} className="abtn" label={`Email ${first} the invoice`} />
+                <a className="achip" href={`${made.url}/pdf`} target="_blank" rel="noreferrer">Print it</a>
                 <CopyButton className="achip" text={made.url} label="Copy the pay link" />
                 <a className="achip" href={made.url} target="_blank" rel="noreferrer">See what {first} sees</a>
               </div>

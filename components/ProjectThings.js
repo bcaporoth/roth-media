@@ -42,7 +42,8 @@ export default function ProjectThings({ dayId, role = "brandon", ready = true, i
           {here.map((x) => (
             <li key={x.key} className="pthings-row">
               <span className="pthings-main"><strong>{x.title}</strong><em>{x.detail}</em></span>
-              {x.href && <a className={x.state === "todo" ? "pt-pay-go" : "pthings-go"} href={x.href}>{x.type === "gallery" ? "Open" : x.state === "todo" && x.amount && (x.kind === "invoice" || /^Signed/.test(x.status || "")) ? `Pay ${x.amount}` : x.go || "Open"}</a>}
+              {x.invoice && <a className="pt-see" href={x.invoice} target="_blank" rel="noopener">See invoice</a>}
+              {x.href && !(x.invoice && x.state === "done") && <a className={x.state === "todo" ? "pt-pay-go" : "pthings-go"} href={x.href}>{x.type === "gallery" ? "Open" : x.state === "todo" && x.amount && (x.kind === "invoice" || /^Signed/.test(x.status || "")) ? `Pay ${x.amount}` : x.go || "Open"}</a>}
             </li>
           ))}
         </ul>

@@ -108,8 +108,8 @@ export default async function PayAdminPage({ searchParams }) {
           <a className="abtn abtn-ghost" href="https://dashboard.stripe.com/payment-links" target="_blank" rel="noreferrer">
             Payment links ↗
           </a>
-          <a className="abtn abtn-ghost" href="https://dashboard.stripe.com/invoices/create" target="_blank" rel="noreferrer">
-            New invoice ↗
+          <a className="abtn abtn-ghost" href="/portal/admin/invoices">
+            Invoices
           </a>
           <a className="abtn abtn-ghost" href="/pay" target="_blank" rel="noreferrer">
             Your pay page ↗
