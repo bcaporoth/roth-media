@@ -17,7 +17,7 @@ import { loadBrandFiles } from "../../../../../lib/brand-files";
 import { listDays } from "../../../../../lib/scripts-server";
 import { findAuthUser, accountView } from "../../../../../lib/auth-users";
 import { isNoEmail } from "../../../../../lib/no-email";
-import { AGREEMENT_KINDS, money as agMoney, offerExpired, signOnly } from "../../../../../lib/agreements";
+import { billFor, AGREEMENT_KINDS, money as agMoney, offerExpired, signOnly } from "../../../../../lib/agreements";
 import { loadPlans } from "../../../../../lib/plan-status";
 import { paidLine, selectPaid } from "../../../../../lib/paid-by-hand";
 
@@ -61,7 +61,7 @@ export default async function ClientPage({ params }) {
   let agreements = [];
   let agreementsReady = true;
   try {
-    const { data: ag, error: agErr } = await selectPaid((cols) => db.from("agreements").select(cols).ilike("client_email", email).neq("status", "void").order("created_at", { ascending: false }).limit(50), "id, created_at, token, kind, amount_cents, paid_cents, paid_at, period, sign_required, status, signed_at");
+    const { data: ag, error: agErr } = await selectPaid((cols) => db.from("agreements").select(cols).ilike("client_email", email).neq("status", "void").order("created_at", { ascending: false }).limit(50), "id, created_at, token, kind, amount_cents, paid_cents, paid_at, period, note, sign_required, status, signed_at");
     if (agErr) agreementsReady = false;
     else {
       const on = (t) => new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" });
@@ -74,7 +74,7 @@ export default async function ClientPage({ params }) {
           : offerExpired(a) ? ["Expired", ""]
           : [needsSign ? "Waiting on their signature" : "Waiting on payment", ""];
         const amt = a.amount_cents ? agMoney(a.status === "paid" ? a.paid_cents || a.amount_cents : a.amount_cents) : "";
-        return { id: a.id, title: `${k.title}${a.period ? ` · ${a.period}` : ""}`, status, tone, detail: [amt, a.signed_at ? `signed ${on(a.signed_at)}` : `sent ${on(a.created_at)}`, a.status === "paid" ? paidLine(a) : ""].filter(Boolean).join(" · "), href: `/sign/${a.token}`, paid: a.status === "paid", signed: Boolean(a.signed_at), bill: a.kind === "invoice", plan: a.kind === "plan", general: a.kind === "general", signOnly: signOnly(a.kind), what: a.period || "", amount: amt, owed: a.status === "paid" || signOnly(a.kind) || offerExpired(a) ? 0 : a.amount_cents || 0 };
+        return { id: a.id, title: `${k.title}${a.period ? ` · ${a.period}` : ""}`, status, tone, detail: [amt, a.signed_at ? `signed ${on(a.signed_at)}` : `sent ${on(a.created_at)}`, a.status === "paid" ? paidLine(a) : ""].filter(Boolean).join(" · "), href: `/sign/${a.token}`, paid: a.status === "paid", signed: Boolean(a.signed_at), bill: a.kind === "invoice", plan: a.kind === "plan", general: a.kind === "general", signOnly: signOnly(a.kind), what: billFor(a), amount: amt, owed: a.status === "paid" || signOnly(a.kind) || offerExpired(a) ? 0 : a.amount_cents || 0 };
       });
     }
   } catch { agreementsReady = false; }

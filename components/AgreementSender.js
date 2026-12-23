@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import CopyChip from "./CopyChip";
+import EmailPaper from "./EmailPaper";
 import { AGREEMENT_KINDS, OFFER_DAYS, RETIRED_KINDS, agreementText, money, offerDate, offerDaysLeft, offerExpired, offerExpiry } from "../lib/agreements";
 import { confirmTap } from "../lib/confirm-tap";
 import { PLANS, planById } from "../lib/plans";
@@ -17,8 +18,8 @@ function statusText(r) {
 }
 
 // Studio → Payments → Send an agreement. Pick what it is, type the amount,
-// get a private link. Email / text buttons open YOUR mail or messages app
-// with the words ready — nothing here messages a client for you.
+// get a private link. "Email it" shows the email first and sends it from
+// brandon@rothventures.co (EmailPaper); the text button opens your own Messages.
 // `prefill` (pay page, ?plan_from=<inbox row>): a plan request's name,
 // email, phone, business, tier and ads answer, so the plan link is one tap.
 export default function AgreementSender({ recent = [], prefill = null }) {
@@ -65,7 +66,6 @@ export default function AgreementSender({ recent = [], prefill = null }) {
     setRows(rows.map((r) => (r.id === id ? { ...r, status: "void" } : r)));
   }
 
-  const mailto = made ? `mailto:${encodeURIComponent(made.email)}?subject=${encodeURIComponent(made.copy.subject)}&body=${encodeURIComponent(made.copy.body)}` : "";
   const sms = made && made.phone ? `sms:${made.phone.replace(/[^\d+]/g, "")}?&body=${encodeURIComponent(made.copy.sms)}` : "";
 
   return (
@@ -137,7 +137,7 @@ export default function AgreementSender({ recent = [], prefill = null }) {
           <p className="pcharge-ok">Link ready for {made.name} — {money(Math.round(Number(made.amount) * 100))}{made.plan ? " a month" : ""}.{rows[0] && offerExpiry(rows[0]) ? ` Good for ${OFFER_DAYS} days — through ${offerDate(offerExpiry(rows[0]))}.` : ""} Send it your way:</p>
           <div className="pcharge-row">
             <CopyChip text={made.url} label="Copy link" />
-            <a className="abtn" href={mailto}>Email it</a>
+            <EmailPaper key={made.id} id={made.id} className="abtn" />
             {sms ? <a className="abtn abtn-ghost" href={sms}>Text it</a> : null}
             <a className="abtn abtn-ghost" href={made.url} target="_blank" rel="noreferrer">Preview ↗</a>
           </div>

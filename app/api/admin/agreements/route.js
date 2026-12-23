@@ -14,7 +14,7 @@ const bad = (msg, status = 422) => NextResponse.json({ error: msg }, { status })
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Studio → Payments → Send an agreement. Makes the private /sign link.
-// Nothing here messages the client — Brandon sends it himself.
+// Nothing here messages the client: Email it (api/admin/paper) or his own text does.
 export async function POST(request) {
   if (!(await isAdminRequest())) return bad("Not authorized", 401);
   const b = await request.json().catch(() => ({}));
