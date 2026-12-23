@@ -218,7 +218,7 @@ function OptionCard({ o, i, rate, blocks, recommended, many, onChange, onRecomme
 // since 2026-12-04. Brandon: "seems like it has two of the same things here…
 // I didn't necessarily want an entire section… No adjusting of price at all."
 // The prices live in lib/quotes.js DEFAULT_BLOCKS (and the saved settings row).
-export default function QuoteBuilder({ initial = [], settings: initialSettings, prefill = null, asked = [] }) {
+export default function QuoteBuilder({ initial = [], settings: initialSettings, prefill = null, asked = [], clients = [] }) {
   const [list, setList] = useState(initial);
   const [settings] = useState(initialSettings);
   const [q, setQ] = useState(() => blankQuote(prefill || {}));
@@ -333,6 +333,17 @@ export default function QuoteBuilder({ initial = [], settings: initialSettings, 
             <button type="button" className={"achip" + (own ? " is-on" : "")} aria-pressed={own} onClick={() => setOwn(true)}>Write my own</button>
           </div>
           <h3 className="qb-step">1. Who is it for?</h3>
+          {clients.length > 0 && (
+            <label className="cpn-f"><span>Your clients <small>pick one and the rest fills in, or type someone new below</small></span>
+              <select value={clients.find((c) => c.email.toLowerCase() === q.email.trim().toLowerCase())?.id || ""} onChange={(e) => {
+                const c = clients.find((x) => x.id === e.target.value);
+                setQ((x) => ({ ...x, from: "", name: c?.name || "", email: c?.email || "", phone: c?.phone || "", business: c?.business || "" }));
+              }}>
+                <option value="">Someone new</option>
+                {clients.map((c) => <option key={c.id} value={c.id}>{c.name || c.email}{c.business && c.business !== c.name ? ` · ${c.business}` : ""}{c.name ? ` (${c.email})` : ""}</option>)}
+              </select>
+            </label>
+          )}
           <div className="cpn-row">
             <label className="cpn-f"><span>Name *</span><input value={q.name} onChange={set("name")} required /></label>
             <label className="cpn-f"><span>Email * <small>the receipt goes here</small></span><input type="email" value={q.email} onChange={(e) => setQ((x) => ({ ...x, email: e.target.value }))} required /></label>
