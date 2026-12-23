@@ -2,8 +2,8 @@
 // opening a file (2026-12-23, Brandon: "make sure it's easy for the client to
 // see this"). Same words and look as the PDF (lib/paper-pdf.js).
 import "../app/theme/invoice.css";
-import { BRAND, COMPANY, money } from "../lib/agreements";
-import { billLines, invoiceNumber } from "../lib/paper-pdf";
+import { BRAND, COMPANY, billLines, money } from "../lib/agreements";
+import { invoiceNumber } from "../lib/paper-pdf";
 import { paidHow } from "../lib/paid-by-hand";
 import { EMAIL } from "../lib/site";
 

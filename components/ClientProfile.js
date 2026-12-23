@@ -546,7 +546,7 @@ export default function ClientProfile({ initial, emailReady }) {
                 {bills.map((a) => (
                   <li key={a.id}>
                     <span className={"itag " + (a.tone === "done" ? "itag-booked" : a.tone === "part" || checkBills.has(a.id) ? "itag-contacted" : "")}>{!a.paid && checkBills.has(a.id) ? "Waiting on their check" : a.status}</span>{" "}
-                    <strong>{a.what || "Bill"}</strong> <span className="gcard-meta">· {a.detail}</span>{" "}
+                    <strong>{a.what || "Bill"}</strong> <span className="gcard-meta">{a.detail}</span>{" "}
                     <a href={`/portal/admin/invoices?open=${a.id}`}>Details</a>
                     <a href={a.href} target="_blank" rel="noreferrer">Open</a>
                     <a href={`${a.href}/pdf`} target="_blank" rel="noreferrer">Print</a>
@@ -559,7 +559,7 @@ export default function ClientProfile({ initial, emailReady }) {
                 {quotes.map((q) => (
                   <li key={q.id}>
                     <span className={"itag " + (q.status === "paid" ? "itag-booked" : q.status === "signed" ? "itag-contacted" : "")}>{quoteState(q)}</span>{" "}
-                    <strong>Proposal</strong> <span className="gcard-meta">· {q.summary} · sent {fmt(q.created_at)}</span>{" "}
+                    <strong>Proposal</strong> <span className="gcard-meta">{q.summary} · sent {fmt(q.created_at)}</span>{" "}
                     {q.token && <a href={"/q/" + q.token} target="_blank" rel="noreferrer">Open</a>}
                     {!["void", "expired"].includes(quoteStage(q).key) && <EmailPaper quote={q.id} className="cprof-signdel" />}
                   </li>

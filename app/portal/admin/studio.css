@@ -1448,3 +1448,17 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .gview-btns .achip.is-go { background: #f4f4f2; border-color: #f4f4f2; color: #141414; font-weight: 600; }
 .gview-note, .gview-file { margin: 0; font-size: 0.75rem; opacity: 0.65; overflow-wrap: anywhere; }
 .gview-note a { color: #f4efe6; text-decoration: underline; }
+
+/* Phone check, 2026-12-23 (Brandon: "no cut off text and all edits … legible"). */
+.epaper textarea.epaper-subject { min-height: 0; resize: none; }
+.cprof-mtab .gcard-meta, .epaper .gcard-meta, .cprof-paidform .gcard-meta { font-size: 0.9rem; line-height: 1.5; overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+.cprof-sent .itag { font-size: 0.82rem; letter-spacing: 0.02em; text-transform: none; }
+.is-dark .cprof-sent .itag-booked { color: #6fcf8d; border-color: #6fcf8d; }
+.cprof-mtab .qp-title { font-size: 0.82rem; letter-spacing: 0.08em; }
+/* Bills and quotes: what it is, then one tidy row of same-size buttons. */
+.cprof-sent > li { padding: 0.9rem 0; border-top: 1px solid var(--line); gap: 0.45rem 0.5rem; line-height: 1.5; }
+.cprof-sent > li:first-child { border-top: 0; padding-top: 0.2rem; }
+.cprof-sent > li > :is(strong, .gcard-meta) { flex: 1 1 100%; }
+.cprof-sent > li > strong { font-size: 1.05rem; font-weight: 700; }
+.cprof-sent > li > a, .cprof-sent > li > .cprof-signdel { display: inline-flex; align-items: center; min-height: 44px; margin: 0; padding: 0 0.95rem; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); font-size: 0.92rem; font-weight: 500; text-decoration: none; }
+.is-dark .cprof-paidform :is(input, select) { color-scheme: dark; }

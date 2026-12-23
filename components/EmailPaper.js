@@ -43,7 +43,7 @@ export default function EmailPaper({ id = "", quote = "", className = "achip", l
           {sent ? <p className="gcard-meta" role="status"><strong>Sent to {sent}.</strong> You are copied on it.</p> : mail && (
             <>
               <p className="gcard-meta">To <strong>{mail.to}</strong>, from brandon@rothventures.co</p>
-              <label className="cpn-f"><span>Subject</span><input value={mail.subject} onChange={(e) => setMail({ ...mail, subject: e.target.value })} maxLength={200} /></label>
+              <label className="cpn-f"><span>Subject</span><textarea className="epaper-subject" rows={2} value={mail.subject} onChange={(e) => setMail({ ...mail, subject: e.target.value.replace(/\s*\n\s*/g, " ") })} maxLength={200} /></label>
               <label className="cpn-f"><span>Your words</span><textarea rows={9} value={mail.body} onChange={(e) => setMail({ ...mail, body: e.target.value })} maxLength={4000} /></label>
               <p className="gcard-meta">Under your words: a button that says &quot;{mail.button}&quot;, then your name, email and number.</p>
               {mail.files.length > 0 && <p className="gcard-meta">Attached: {mail.files.map((f, i) => <span key={f.href}>{i > 0 && ", "}<a href={f.href} target="_blank" rel="noreferrer">{f.name}</a></span>)}</p>}

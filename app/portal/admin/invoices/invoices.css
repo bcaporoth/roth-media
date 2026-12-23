@@ -1,7 +1,7 @@
 /* Studio → Money → Invoices (components/InvoiceBoard.js). */
 .ivb { display: grid; gap: 1.2rem; }
 .ivb :is(p, ul, em, i) { margin: 0; font-style: normal; }
-.ivb :is(.achip, .abtn) { min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; }
+.ivb :is(.achip, .abtn) { min-height: 44px; font-size: 0.92rem; display: inline-flex; align-items: center; text-decoration: none; }
 .ivb-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.9rem 1.5rem; }
 .ivb-sum { font-size: 1.05rem; color: var(--ink); }
 .ivb-sum strong { font-size: 1.9rem; margin-right: 0.3rem; }
@@ -16,7 +16,9 @@
 .ivb-list { list-style: none; padding: 0; display: grid; gap: 0.7rem; }
 .ivb-list > li { border: 1px solid var(--line); border-radius: 14px; scroll-margin-top: 8rem; }
 .ivb-list > li.is-open { border-color: var(--clay); }
-.ivb-row { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.95rem 1.1rem; border: 0; border-radius: 14px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.ivb :is(.gcard-meta, .qp-title, small) { font-size: 0.9rem; line-height: 1.5; overflow: visible; }
+.ivb .qp-title { letter-spacing: 0.06em; }
+.ivb-row { width: 100%; display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; padding: 0.95rem 1.1rem; border: 0; border-radius: 14px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .ivb-row:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 .ivb-row:focus-visible { outline: 2px solid var(--clay); outline-offset: 2px; }
 .ivb-who { display: grid; gap: 0.15rem; min-width: 0; overflow-wrap: anywhere; }

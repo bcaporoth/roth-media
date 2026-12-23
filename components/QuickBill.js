@@ -95,7 +95,7 @@ export default function QuickBill({ client, business = "", noEmail = false, onMa
           <form className="qbill-any" onSubmit={addCustom}>
             <p className="qp-title">Any amount</p>
             <div className="qbill-anyrow">
-              <input className="qbill-anywhat" value={cWhat} onChange={(e) => setCWhat(e.target.value)} maxLength={120} placeholder="What it's for, like Drone shots at 12 Elm St" aria-label="What the bill is for" />
+              <input className="qbill-anywhat" value={cWhat} onChange={(e) => setCWhat(e.target.value)} maxLength={120} placeholder="What it's for, like Drone shots" aria-label="What the bill is for" />
               <span className="qbill-anyamt">
                 <span aria-hidden="true">$</span>
                 <input value={cAmt} onChange={(e) => setCAmt(e.target.value)} inputMode="decimal" placeholder="0" aria-label="Amount in dollars" />

@@ -14,7 +14,7 @@ import { isInvoice } from "../../../lib/paper-pdf";
 import { resendConfigured } from "../../../lib/resend";
 import { paperSteps } from "../../../lib/paper-history";
 import { paidHow } from "../../../lib/paid-by-hand";
-import { AGREEMENT_KINDS, COMPANY, OFFER_DAYS, agreementText, money, offerDate, offerExpired, offerExpiry, signOnly } from "../../../lib/agreements";
+import { AGREEMENT_KINDS, COMPANY, OFFER_DAYS, agreementText, billFor, money, offerDate, offerExpired, offerExpiry, signOnly } from "../../../lib/agreements";
 
 export const metadata = { title: "Sign & pay", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -57,7 +57,7 @@ export default async function SignPage({ params, searchParams }) {
     return (
       <LegalPage kick={k.title} title={`${first}, you're all set.`} updated="" plain>
         <div className="mx-done" role="status">
-          <p className="mx-done-title">{money(row.paid_cents || row.amount_cents)} paid{row.kind === "plan" ? " for your first month" : row.period ? ` for ${row.period}` : ""}. Thank you!</p>
+          <p className="mx-done-title">{money(row.paid_cents || row.amount_cents)} paid{row.kind === "plan" ? " for your first month" : billFor(row) ? ` for ${billFor(row)}` : ""}. Thank you!</p>
           <p>{paidHow(row) ? "" : `A receipt is on its way to ${row.client_email}. `}{row.kind === "plan" ? `Your plan is on. ${money(row.amount_cents)} is charged to the same card automatically each month, and you get a receipt every time. Update your card at rothmediaco.com/billing. Next, we set your first shoot date.` : row.kind === "shoot" ? "Your date is locked. I'll text before the shoot to confirm the plan — have the people and the space ready at the start time and we're golden." : row.kind === "invoice" ? "" : "Send your changes any time — text or email, one batch at a time, with the final words and files."}</p>
         </div>
         {row.kind === "invoice" && <InvoiceSheet row={row} />}

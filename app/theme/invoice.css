@@ -19,7 +19,7 @@
 :is(.mx-page, .ivs) .inv-who p { display: grid; align-content: start; overflow-wrap: anywhere; }
 :is(.mx-page, .ivs) .inv-for { padding-top: 1rem; border-top: 2px solid #191612; display: grid; gap: 0.5rem; }
 :is(.mx-page, .ivs) .inv-line { display: flex; justify-content: space-between; gap: 1rem; font-size: 1.05rem; overflow-wrap: anywhere; }
-:is(.mx-page, .ivs) .inv-line b { font-weight: 700; }
+:is(.mx-page, .ivs) .inv-line b { flex: 0 0 auto; font-weight: 700; white-space: nowrap; }
 :is(.mx-page, .ivs) .inv-for ul { list-style: none; padding: 0; display: grid; gap: 0.25rem; color: #665e54; font-size: 0.93rem; }
 :is(.mx-page, .ivs) .inv-for li { position: relative; padding-left: 1rem; }
 :is(.mx-page, .ivs) .inv-for li::before { content: ""; position: absolute; left: 0; top: 0.6em; width: 5px; height: 5px; background: #e8752a; }

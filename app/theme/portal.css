@@ -852,7 +852,7 @@ body:has(.pt-gal .lightbox) .pnav-bottom, body:has(.pt-gal .lightbox) .studio-re
 .pt-agree-item.is-done { border-color: rgba(79,176,108,0.5); }
 .pt-agree-item.is-expired { opacity: 0.7; }
 .pt-agree-main { flex: 1 1 16rem; min-width: 0; display: grid; gap: 0.2rem; }
-.pt-agree-status { font-size: 0.74rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; color: #e9a94a; }
+.pt-agree-status { font-size: 0.84rem; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700; color: #e9a94a; }
 .pt-agree-item.is-done .pt-agree-status { color: #6fcf8d; }
 .pt-agree-item.is-expired .pt-agree-status { color: rgba(244,244,242,0.6); }
 .pt-agree-title { font-size: 1.1rem; font-weight: 600; color: var(--fg, #f4f4f2); }
@@ -1101,7 +1101,7 @@ body:has(.pt-gal .lightbox) .pnav-bottom, body:has(.pt-gal .lightbox) .studio-re
 .pt-pay-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
 .pt-pay-card { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.2rem; padding: 0.95rem 1.1rem; border-radius: 16px; border: 1px solid rgba(245,121,32,0.55); background: linear-gradient(180deg, rgba(245,121,32,0.1), rgba(255,255,255,0.02)); box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 6px 16px rgba(0,0,0,0.24); }
 .pt-pay-main { flex: 1 1 14rem; min-width: 0; display: grid; gap: 0.15rem; }
-.pt-pay-kick { font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; color: #f57920; }
+.pt-pay-kick { font-size: 0.84rem; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 700; color: #f57920; }
 .pt-pay-title { font-size: 1.12rem; font-weight: 600; color: var(--fg, #f4f4f2); overflow-wrap: anywhere; }
 .pt-pay-detail { font-size: 0.9rem; color: rgba(244,244,242,0.72); }
 .pt-page a.pt-pay-go, .pt-pay-go { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 1.5rem; border-radius: 999px; background: #f57920; color: #141210; font-size: 1rem; font-weight: 700; text-decoration: none; white-space: nowrap; transition: transform 0.15s, filter 0.15s; }
