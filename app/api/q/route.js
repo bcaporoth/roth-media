@@ -78,8 +78,10 @@ async function sign(request, db, q, b) {
 
   const { data: bill, error: billError } = await db.from("agreements").insert({
     ...who, token: newToken(), kind: "invoice", amount_cents: total * 100,
-    period: clip(option.lines.map((l) => lineInfo(l).title).join(" + "), 60), // a bill's "what it's for"
-    note: clip(option.lines.map(lineLabel).join(" · "), 600),
+    // A bill's "what it's for". A ready-made one with extras would run past the
+    // 60 letters, so the extras are listed under it, with their prices.
+    period: option.ready ? `${option.label}${option.lines.length > 1 ? " + extras" : ""}` : clip(option.lines.map((l) => lineInfo(l).title).join(" + "), 60),
+    note: clip(option.lines.map((l) => lineLabel(l) + (l.block === "extra" ? (l.flat ? ` (${money(l.flat)})` : " (included)") : "")).join(" · "), 600),
     sign_required: false, status: "sent", agreement_text: "", text_version: TEXT_VERSION,
   }).select("id").single();
   if (billError) {
