@@ -1,7 +1,7 @@
 const nextConfig = {
   // /card/image reads the logo PNGs off disk (2026-11-30); make sure they ship with that function.
-  // The invoice and agreement PDFs (lib/paper-pdf.js) read the wordmark the same way.
-  outputFileTracingIncludes: { "/card/image": ["./public/brand/*.png"], ...Object.fromEntries(["/sign/*/pdf", "/api/paper", "/api/admin/paper"].map((r) => [r, ["./public/brand/wordmark-on-light.png"]])) },
+  // The invoice and agreement PDFs (lib/paper-pdf.js) read the wordmark and the font the same way.
+  outputFileTracingIncludes: { "/card/image": ["./public/brand/*.png"], ...Object.fromEntries(["/sign/*/pdf", "/api/paper", "/api/admin/paper"].map((r) => [r, ["./public/brand/wordmark-on-light.png", "./lib/fonts/*.ttf"]])) },
   async redirects() {
     return [
       // Inquiry-only site (2026-11-28): real estate shortcuts, and the price-led pages parked.
