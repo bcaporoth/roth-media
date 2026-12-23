@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import InvoiceSheet from "../../../components/InvoiceSheet";
 import LegalPage from "../../../components/LegalPage";
 import AgreementSign from "../../../components/AgreementSign";
 import PaperButtons from "../../../components/PaperButtons";
@@ -45,7 +46,7 @@ export default async function SignPage({ params, searchParams }) {
 
   const k = AGREEMENT_KINDS[row.kind] || AGREEMENT_KINDS.upkeep;
   const first = String(row.client_name || "").split(/\s+/)[0] || "Hi";
-  const text = row.kind === "invoice" ? agreementText("invoice", row) : row.agreement_text || agreementText(row.kind, row);
+  const text = row.agreement_text || agreementText(row.kind, row);
 
   const paper = <PaperButtons token={token} what={isInvoice(row) ? (row.status === "paid" ? "paid invoice" : "invoice") : "agreement"} email={resendConfigured ? row.client_email : ""} />;
 
@@ -56,6 +57,7 @@ export default async function SignPage({ params, searchParams }) {
           <p className="mx-done-title">{money(row.paid_cents || row.amount_cents)} paid{row.kind === "plan" ? " for your first month" : row.period ? ` for ${row.period}` : ""}. Thank you!</p>
           <p>{paidHow(row) ? "" : `A receipt is on its way to ${row.client_email}. `}{row.kind === "plan" ? `Your plan is on. ${money(row.amount_cents)} is charged to the same card automatically each month, and you get a receipt every time. Update your card at rothmediaco.com/billing. Next, we set your first shoot date.` : row.kind === "shoot" ? "Your date is locked. I'll text before the shoot to confirm the plan — have the people and the space ready at the start time and we're golden." : row.kind === "invoice" ? "" : "Send your changes any time — text or email, one batch at a time, with the final words and files."}</p>
         </div>
+        {row.kind === "invoice" && <InvoiceSheet row={row} />}
         {paper}
       </LegalPage>
     );
@@ -96,7 +98,7 @@ export default async function SignPage({ params, searchParams }) {
     <LegalPage kick={k.title} title={title} updated="" plain>
       <p className="cx-lede mx-pa-intro">{intro}</p>
       <AgreementSign token={token} row={row} checkout={stripeConfigured}>
-        {row.kind === "invoice" && !row.note ? null : <AgreementText text={text} />}
+        {row.kind === "invoice" ? <InvoiceSheet row={row} /> : <AgreementText text={text} />}
       </AgreementSign>
       {paper}
     </LegalPage>

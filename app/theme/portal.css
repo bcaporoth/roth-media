@@ -1108,6 +1108,11 @@ body:has(.pt-gal .lightbox) .pnav-bottom, body:has(.pt-gal .lightbox) .studio-re
 .pt-pay-go:hover { filter: brightness(1.08); transform: translateY(-1px); }
 .pt-pay-go:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 @media (max-width: 560px) { .pt-page a.pt-pay-go, .pt-pay-go { flex: 1 1 100%; } }
+/* "See invoice" beside a Pay button: opens the invoice (lib/paper-pdf.js). */
+.pt-page a.pt-see, .pt-see { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 1.3rem; border: 1px solid rgba(255,255,255,0.45); border-radius: 999px; color: #f4f4f2; font-size: 1rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.pt-see:hover { border-color: #fff; }
+.pt-see:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-width: 560px) { .pt-page a.pt-see, .pt-see { flex: 1 1 100%; } }
 /* "Clear my video" (PortalViews MusicCard): a Pay card in a quiet coat, since
    it is always there and not something owed. */
 .pt-music .pt-pay-card { border-color: rgba(255,255,255,0.16); background: rgba(255,255,255,0.04); }

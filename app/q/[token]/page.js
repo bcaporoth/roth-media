@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import InvoiceSheet from "../../../components/InvoiceSheet";
 import LegalPage from "../../../components/LegalPage";
 import { isAdminRequest } from "../../../lib/admin-guard";
 import QuoteOffer from "../../../components/QuoteOffer";
@@ -59,7 +60,7 @@ export default async function QuotePage({ params, searchParams }) {
 
   const mailTo = resendConfigured ? q.email : "";
   const agreementPaper = q.agreementToken ? <PaperButtons token={q.agreementToken} what="signed agreement" email={mailTo} /> : null;
-  const loadBill = async () => (billIdOf(q) ? (await db.from("agreements").select("id, token, status, amount_cents").eq("id", billIdOf(q)).maybeSingle()).data : null);
+  const loadBill = async () => (billIdOf(q) ? (await db.from("agreements").select("*").eq("id", billIdOf(q)).maybeSingle()).data : null);
 
   if (q.status === "paid") {
     const bill = await loadBill();
@@ -72,6 +73,7 @@ export default async function QuotePage({ params, searchParams }) {
             <p>{q.paidBy ? "" : `A receipt is on its way to ${q.email}. `}{q.when ? `Your date is locked in: ${q.when}. ` : ""}Next, Brandon gets in touch to plan the shoot.</p>
             {opt && <ul className="qo-done-list">{opt.lines.map((l, i) => <li key={i}>{lineInfo(l).title}</li>)}</ul>}
           </div>
+          {bill?.status === "paid" && <InvoiceSheet row={bill} />}
           {bill && <PaperButtons token={bill.token} what="paid invoice" email={mailTo} />}
           {agreementPaper}
           {signedLink && <p className="cx-help">{signedLink}</p>}
@@ -90,12 +92,8 @@ export default async function QuotePage({ params, searchParams }) {
           <StepBar now={3} />
           {open ? (
             <>
-              <section className="pf-bill" aria-label="Your bill">
-                <p className="pf-bill-kick">Bill from {COMPANY}</p>
-                {opt && <ul>{opt.lines.map((l, i) => <li key={i}>{lineInfo(l).title}</li>)}</ul>}
-                {q.credit?.amount > 0 && <p className="cx-help">{q.credit.label}: {money(q.credit.amount)} off</p>}
-                <p className="pf-due"><span>Due now, to lock in your date</span><strong>{money(bill.amount_cents / 100)}</strong></p>
-              </section>
+              <InvoiceSheet row={bill} />
+              {q.credit?.amount > 0 && <p className="cx-help">{q.credit.label}: {money(q.credit.amount)} off</p>}
               <QuotePay token={q.token} amount={money(bill.amount_cents / 100)} card={stripeConfigured} byCheck={byCheck} payTo={COMPANY} />
               <PaperButtons token={bill.token} what="invoice" email={mailTo} />
             </>
