@@ -14,11 +14,6 @@ export default function CinemaMotion() {
     const root = document.querySelector(".rm-cinema");
     if (!root) return;
 
-    // Close the phone menu after a link tap (works without this too).
-    const menu = root.querySelector(".cin-menu");
-    const closeMenu = (e) => { if (menu && e.target.closest("a")) menu.removeAttribute("open"); };
-    menu && menu.addEventListener("click", closeMenu);
-
     // Ambient loop: only fetch + play when the scene is on screen.
     const loops = [...root.querySelectorAll("video[data-loop-src]")];
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -39,7 +34,7 @@ export default function CinemaMotion() {
       });
     }
 
-    if (reduce) return () => { menu && menu.removeEventListener("click", closeMenu); };
+    if (reduce) return;
 
     gsap.registerPlugin(ScrollTrigger);
     root.classList.add("cin--js");
@@ -194,7 +189,6 @@ export default function CinemaMotion() {
     return () => {
       clearTimeout(t);
       window.removeEventListener("load", refresh);
-      menu && menu.removeEventListener("click", closeMenu);
       io && io.disconnect();
       mm.revert();
       ctx.revert();
