@@ -1111,6 +1111,15 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
    text completely in here. I also don't see any buttons in this area." */
 .qb-step { margin: 0.9rem 0 0; font-family: var(--font-display, inherit); font-size: 1.05rem; font-weight: 700; }
 .qb-form > .qb-step:first-of-type { margin-top: 0.2rem; }
+.qb-step small { font-size: 0.8rem; font-weight: 400; opacity: 0.7; }
+.qb-ready { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+.qb-ready label { display: flex; align-items: center; gap: 0.7rem; min-height: 52px; padding: 0.7rem 0.9rem; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+.qb-ready label.is-on { border-color: var(--clay, #b06a4f); box-shadow: 0 0 0 1px var(--clay, #b06a4f) inset; }
+.qb-ready input { flex: none; width: 1.2rem; height: 1.2rem; margin: 0; accent-color: var(--clay, #b06a4f); }
+.qb-extra { display: grid; grid-template-columns: minmax(0, 1fr) 7rem auto; gap: 0.7rem; align-items: end; }
+.qb-extra .qb-link { min-height: 44px; }
+@media (max-width: 480px) { .qb-extra { grid-template-columns: minmax(0, 1fr) 5.8rem; } .qb-extra .qb-link { justify-self: start; min-height: 32px; } }
+.qb-ready span { flex: 1; font-weight: 600; }
 .qb-more { justify-self: start; }
 .qb-opts.is-one { grid-template-columns: minmax(0, 1fr); }
 .qb-opts.is-one .qb-opt.is-rec { border-color: color-mix(in srgb, currentColor 18%, transparent); box-shadow: none; }

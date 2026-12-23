@@ -70,3 +70,14 @@
 .mx-page .pf-check dt { font-size: 0.86rem; }
 .mx-page .pf-check dd { margin: 0; color: var(--fg); font-weight: 600; }
 .mx-page .pf-check a { color: inherit; }
+
+/* ready-made proposals: which one they are reading (lib/proposal-ready.js) */
+.mx-page .pf-which { display: grid; gap: 0.8rem; padding-top: 0.4rem; }
+.mx-page .pf-which > * { margin: 0; }
+.mx-page .pf-which p { font-family: var(--font-display), "Syne", sans-serif; font-weight: 600; font-size: 1.15rem; color: var(--fg); }
+.mx-page .pf-which div { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.mx-page .pf-which button { flex: 1 1 auto; min-height: 48px; padding: 0.6rem 1.1rem; background: var(--bg-2); border: 1px solid var(--line-strong); border-radius: 2px; color: var(--fg); font: inherit; font-weight: 600; cursor: pointer; }
+.mx-page .pf-which button:hover { border-color: rgba(220, 189, 122, 0.6); }
+.mx-page .pf-which button[aria-pressed="true"] { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold) inset; color: var(--gold); }
+.mx-page .pf-event { max-width: 28rem; }
+.mx-page .pf-event input { color-scheme: dark; }

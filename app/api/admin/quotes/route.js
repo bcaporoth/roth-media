@@ -24,7 +24,7 @@ export async function POST(request) {
     if (body.action === "list") return NextResponse.json({ ok: true, quotes: await listQuotes(db), settings: await getQuoteSettings(db) });
     if (body.action === "settings") return NextResponse.json({ ok: true, settings: await saveQuoteSettings(db, body) });
     if (body.action === "create") {
-      const q = cleanQuote(body.quote || {});
+      const q = cleanQuote(body.quote || {}, (await getQuoteSettings(db)).blocks);
       const problem = quoteProblem(q);
       if (problem) return bad(problem);
       const saved = body.id ? await editQuote(db, body.id, q) : await createQuote(db, q);
