@@ -50,6 +50,7 @@
 .mx-page .pf-picked { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; color: var(--dim); }
 .mx-page .pf-picked strong, .mx-page .pf-picked b { color: var(--fg); }
 .mx-page .pf-picked b { font-family: var(--font-display), "Syne", sans-serif; font-size: 1.5rem; font-weight: 600; }
+.mx-page .pf-picked b { flex: none; white-space: nowrap; }
 .mx-page .pf-agreement.mx-pa-agreement { max-height: 26rem; overflow-y: auto; }
 
 .mx-page .pf-bill { padding: 1.3rem 1.2rem; background: var(--bg-2); border: 1px solid var(--line-strong); border-radius: 2px; display: grid; gap: 0.8rem; }
