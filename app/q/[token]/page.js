@@ -13,10 +13,10 @@ import { stripe, stripeConfigured } from "../../../lib/stripe";
 import { resendConfigured } from "../../../lib/resend";
 import { recordBooking } from "../../../lib/booking";
 import { getQuoteByToken, patchQuote } from "../../../lib/quotes-server";
-import { aboutTime, lineFull, lineInfo, money, quoteTotals, quoteExpired, quoteExpiry, QUOTE_DAYS } from "../../../lib/quotes";
+import { aboutTime, lineFull, lineInfo, money, quoteTotals, quoteExpired, quoteExpiry, siteKind, QUOTE_DAYS } from "../../../lib/quotes";
 import { paperSteps } from "../../../lib/paper-history";
 import { billIdOf } from "../../../lib/proposal";
-import { COMPANY } from "../../../lib/agreements";
+import { COMPANY, UPKEEP_AFTER } from "../../../lib/agreements";
 import { EMAIL } from "../../../lib/site";
 import "../../theme/walkin.css";
 import "../../theme/proposal.css";
@@ -73,7 +73,8 @@ export default async function QuotePage({ params, searchParams }) {
           <StepBar now={4} done />
           <div className="mx-done" role="status">
             <p className="mx-done-title">{money(q.paid || q.total)} paid{q.paidBy === "check" ? " by check" : ""}. Thank you!</p>
-            <p>{q.paidBy ? "" : `A receipt is on its way to ${q.email}. `}{q.when ? `${q.theirDate ? "Your date" : "Your date is locked in"}: ${q.when}. ` : ""}Next, Brandon gets in touch to {q.theirDate ? "confirm the date and plan the shoot" : "plan the shoot"}.</p>
+            <p>{q.paidBy ? "" : `A receipt is on its way to ${q.email}. `}{q.when ? `${q.theirDate ? "Your date" : "Your date is locked in"}: ${q.when}. ` : ""}Next, Brandon gets in touch to {siteKind(opt) === "only" ? "get your website started" : q.theirDate ? "confirm the date and plan the shoot" : "plan the shoot"}.</p>
+            {q.upkeep > 0 && <p>{q.upkeepOn ? `Website upkeep, ${money(q.upkeep)} a month, starts ${longDay(new Date(new Date(q.paidAt).getTime() + UPKEEP_AFTER * 86400000))} on the same card. Change your card or stop any time at rothmediaco.com/billing.` : `Website upkeep is ${money(q.upkeep)} a month. Brandon sends you a link for it.`}</p>}
             {opt && <ul className="qo-done-list">{opt.lines.map((l, i) => <li key={i}>{lineInfo(l).title}</li>)}</ul>}
           </div>
           {bill?.status === "paid" && <InvoiceSheet row={bill} />}
@@ -98,7 +99,7 @@ export default async function QuotePage({ params, searchParams }) {
             <>
               <InvoiceSheet row={bill} />
               {q.credit?.amount > 0 && <p className="cx-help">{q.credit.label}: {money(q.credit.amount)} off</p>}
-              <QuotePay token={q.token} amount={money(bill.amount_cents / 100)} card={stripeConfigured} byCheck={byCheck} payTo={COMPANY} />
+              <QuotePay token={q.token} amount={money(bill.amount_cents / 100)} card={stripeConfigured} byCheck={byCheck} siteOnly={siteKind(opt) === "only"} upkeep={q.upkeep ? `Website upkeep, ${money(q.upkeep)} a month, starts by itself ${UPKEEP_AFTER} days after you pay, on the same card. Stop any time at rothmediaco.com/billing.` : ""} payTo={COMPANY} />
               <PaperButtons token={bill.token} what="invoice" email={mailTo} />
             </>
           ) : (
@@ -126,7 +127,7 @@ export default async function QuotePage({ params, searchParams }) {
   // Everything the page needs, already priced on the server.
   const options = (q.options || []).map((o, i) => {
     const t = quoteTotals(o, { rate: q.rate });
-    return { i, label: o.label, ready: o.ready || "", words: o.words || "", total: t.total, onSite: t.shootMin ? aboutTime(t.shootMin) : "", lines: o.lines.map(lineFull), items: o.lines.map(lineInfo) };
+    return { i, label: o.label, ready: o.ready || "", site: siteKind(o), words: o.words || "", total: t.total, onSite: t.shootMin ? aboutTime(t.shootMin) : "", lines: o.lines.map(lineFull), items: o.lines.map(lineInfo) };
   });
   return (
     <LegalPage kick={kick} title={`${first}, here's your proposal.`} updated="" plain>

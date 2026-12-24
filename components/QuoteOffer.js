@@ -34,7 +34,7 @@ export default function QuoteOffer({ token, options, recommended = 0, proposal =
   const whenWords = ready ? readyWhen(ready.id, { day: dayDate, event: dateProblem ? "" : event }) : when;
   const heardLines = heard.split("\n").map((l) => l.trim().replace(/^[-•*]\s*/, "")).filter(Boolean);
   const pick = (i) => { setSel(i); setAsked(false); };
-  const text = withJobNotes(agreementText("shoot", { proposal: true, client_name: name, business, period: whenWords, amount_cents: pay * 100, lines: o.lines }), jobNotes);
+  const text = withJobNotes(agreementText("shoot", { proposal: true, client_name: name, business, period: whenWords, amount_cents: pay * 100, lines: o.lines, site: o.site }), jobNotes);
   const accept = () => {
     if (dateProblem) { setAsked(true); document.getElementById("pf-event")?.focus(); return; }
     go(2);

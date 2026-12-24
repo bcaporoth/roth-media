@@ -2,9 +2,9 @@ import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { stripe, stripeConfigured } from "../../../lib/stripe";
 import { adminConfigured, supabaseAdmin } from "../../../lib/supabase-admin";
-import { TEXT_VERSION, agreementText } from "../../../lib/agreements";
+import { TEXT_VERSION, UPKEEP, UPKEEP_AFTER, agreementText } from "../../../lib/agreements";
 import { claimQuote, getQuoteByToken, patchQuote } from "../../../lib/quotes-server";
-import { lineFull, lineInfo, lineLabel, money, packageName, quoteTotals, quoteExpired, QUOTE_DAYS } from "../../../lib/quotes";
+import { lineFull, lineInfo, lineLabel, money, packageName, quoteTotals, quoteExpired, siteKind, QUOTE_DAYS } from "../../../lib/quotes";
 import { eventProblem, isDay, readyWhen, withJobNotes } from "../../../lib/proposal-ready";
 import { billIdOf } from "../../../lib/proposal";
 import { clip } from "../../../lib/visitor";
@@ -61,8 +61,8 @@ async function sign(request, db, q, b) {
 
   // Only one signature can win, even on a double tap.
   const agreementToken = newToken();
-  if (!(await claimQuote(db, q, { status: "signed", picked: idx, total, credit: null, agreementToken, signedName: signature, signedAt: now, when, ...(theirs ? { theirDate: theirs } : {}) }))) return bad("This proposal just changed. Refresh the page.", 409);
-  const undo = async () => { try { await patchQuote(db, q.id, { status: "sent", picked: null, agreementToken: "", signedName: "", signedAt: "", when: q.when || "", theirDate: "" }); } catch {} };
+  if (!(await claimQuote(db, q, { status: "signed", picked: idx, total, credit: null, agreementToken, signedName: signature, signedAt: now, when, upkeep: siteKind(option) ? UPKEEP : 0, ...(theirs ? { theirDate: theirs } : {}) }))) return bad("This proposal just changed. Refresh the page.", 409);
+  const undo = async () => { try { await patchQuote(db, q.id, { status: "sent", picked: null, agreementToken: "", signedName: "", signedAt: "", upkeep: 0, when: q.when || "", theirDate: "" }); } catch {} };
 
   const who = { client_name: q.name, client_email: q.email, client_phone: q.phone || "", business: q.business || "", site_url: "" };
   const { data: ag, error } = await db.from("agreements").insert({
@@ -71,7 +71,7 @@ async function sign(request, db, q, b) {
     sign_required: true, status: "signed", signed_name: signature, signed_at: now,
     signed_ip: (request.headers.get("x-forwarded-for") || "").split(",")[0].trim(),
     signed_ua: clip(request.headers.get("user-agent"), 200),
-    agreement_text: withJobNotes(agreementText("shoot", { ...who, proposal: true, period: when, amount_cents: total * 100, lines: option.lines.map(lineFull) }), q.jobNotes),
+    agreement_text: withJobNotes(agreementText("shoot", { ...who, proposal: true, period: when, amount_cents: total * 100, lines: option.lines.map(lineFull), site: siteKind(option) }), q.jobNotes),
     text_version: `${TEXT_VERSION}-proposal`,
   }).select("id").single();
   if (error) { await undo(); return bad("Couldn't save your signature. Try again or text Brandon.", 500); }
@@ -81,7 +81,7 @@ async function sign(request, db, q, b) {
     // A bill's "what it's for". A ready-made one with extras would run past the
     // 60 letters, so the extras are listed under it, with their prices.
     period: option.ready ? `${option.label}${option.lines.length > 1 ? " + extras" : ""}` : clip(option.lines.map((l) => lineInfo(l).title).join(" + "), 60),
-    note: clip(option.lines.map((l) => lineLabel(l) + (l.block === "extra" ? (l.flat ? ` (${money(l.flat)})` : " (included)") : "")).join(" · "), 600),
+    note: clip(option.lines.map((l) => lineLabel(l) + (l.block === "extra" ? (l.flat ? ` (${money(l.flat)})` : " (included)") : "")).join(" · ") + (siteKind(option) ? ` · Website upkeep: $${UPKEEP} a month, not on this bill` : ""), 600),
     sign_required: false, status: "sent", agreement_text: "", text_version: TEXT_VERSION,
   }).select("id").single();
   if (billError) {
@@ -116,17 +116,19 @@ async function pay(request, db, q, how) {
   if (!stripeConfigured) return bad("Card payment isn't switched on yet. Text Brandon at 845-549-4425.", 503);
   const origin = new URL(request.url).origin;
   const site = /(^|\.)rothmediaco\.com$/.test(new URL(origin).hostname) || /localhost/.test(origin) ? origin : "https://rothmediaco.com";
-  const metadata = { kind: "agreement", agreement: String(bill.id), token: bill.token, agreement_kind: "invoice", quote: String(q.id), option: packageName(option), name: q.name, business: q.business || "", phone: q.phone || "" };
+  const metadata = { kind: "agreement", agreement: String(bill.id), token: bill.token, agreement_kind: "invoice", quote: String(q.id), option: packageName(option), name: q.name, business: q.business || "", phone: q.phone || "", ...(q.upkeep ? { upkeep: String(q.upkeep) } : {}) };
   try {
     const session = await stripe("POST", "/checkout/sessions", {
       mode: "payment",
       line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: bill.amount_cents, product_data: { name: `${packageName(option)} — ${who}${q.when ? ` · ${q.when}` : ""}`, description: clip(option.lines.map(lineLabel).join(" · "), 300) || undefined } } }],
       customer_email: q.email,
       metadata,
-      payment_intent_data: { description: `Proposal: ${packageName(option)} — ${who}`, metadata },
+      // A website: keep the card, so its upkeep starts by itself (lib/booking.js).
+      ...(q.upkeep ? { customer_creation: "always", payment_method_types: ["card"] } : {}),
+      payment_intent_data: { description: `Proposal: ${packageName(option)} — ${who}`, metadata, ...(q.upkeep ? { setup_future_usage: "off_session" } : {}) },
       success_url: `${site}/q/${q.token}?s={CHECKOUT_SESSION_ID}`,
       cancel_url: `${site}/q/${q.token}`,
-      custom_text: { submit: { message: `That's ${amt}, paid in full. Receipt by email; Brandon will be in touch to plan the shoot.` } },
+      custom_text: { submit: { message: `That's ${amt}, paid in full. ${q.upkeep ? `Website upkeep, $${q.upkeep} a month, starts in ${UPKEEP_AFTER} days on this card. Stop any time at rothmediaco.com/billing. ` : ""}Receipt by email; Brandon will be in touch to ${siteKind(option) === "only" ? "get your website started" : "plan the shoot"}.` } },
     });
     return NextResponse.json({ url: session.url });
   } catch (err) {

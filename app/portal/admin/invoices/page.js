@@ -5,7 +5,7 @@ import InvoiceBoard from "../../../../components/InvoiceBoard";
 import InvoiceSheet from "../../../../components/InvoiceSheet";
 import PaperSteps from "../../../../components/PaperSteps";
 import { requireAdminPage } from "../../../../lib/admin-guard";
-import { AGREEMENT_KINDS, billLines, money, offerExpired, signOnly } from "../../../../lib/agreements";
+import { billLines, money, offerExpired, paperTitle, signOnly } from "../../../../lib/agreements";
 import { isNoEmail } from "../../../../lib/no-email";
 import { paidLine } from "../../../../lib/paid-by-hand";
 import { invoiceState, paperSteps, proposalSteps } from "../../../../lib/paper-history";
@@ -53,7 +53,7 @@ export default async function InvoicesPage({ searchParams }) {
     const invoice = isInvoice(r), q = byPaper.get(r.id) || null;
     const fromProposal = invoice && q && q.status !== "void";
     const paid = r.status === "paid", state = invoice ? invoiceState(r, q) : agreementState(r);
-    const what = invoice ? billLines(r).title : AGREEMENT_KINDS[r.kind]?.title || "Agreement";
+    const what = invoice ? billLines(r).title : paperTitle(r);
     return {
       id: r.id, at: r.created_at, invoice, paid, signed: Boolean(r.signed_at) || ["signed", "paid"].includes(r.status), state, what, token: r.token,
       who: r.business || r.client_name, name: r.client_name, email: isNoEmail(r.client_email) ? "" : r.client_email, phone: r.client_phone || byEmail.get(r.client_email.toLowerCase())?.phone || "",

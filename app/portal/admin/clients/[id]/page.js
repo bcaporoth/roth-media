@@ -17,7 +17,7 @@ import { loadBrandFiles } from "../../../../../lib/brand-files";
 import { listDays } from "../../../../../lib/scripts-server";
 import { findAuthUser, accountView } from "../../../../../lib/auth-users";
 import { isNoEmail } from "../../../../../lib/no-email";
-import { billFor, AGREEMENT_KINDS, money as agMoney, offerExpired, signOnly } from "../../../../../lib/agreements";
+import { billFor, isUpkeepPlan, money as agMoney, offerExpired, paperTitle, signOnly } from "../../../../../lib/agreements";
 import { loadPlans } from "../../../../../lib/plan-status";
 import { paidLine, selectPaid } from "../../../../../lib/paid-by-hand";
 
@@ -66,15 +66,14 @@ export default async function ClientPage({ params }) {
     else {
       const on = (t) => new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" });
       agreements = (ag || []).map((a) => {
-        const k = AGREEMENT_KINDS[a.kind] || AGREEMENT_KINDS.upkeep;
         const needsSign = a.kind !== "invoice" && a.sign_required;
-        const [status, tone] = a.status === "paid" ? [a.sign_required && a.signed_at ? "Signed and paid" : "Paid", "done"]
+        const [status, tone] = isUpkeepPlan(a) ? ["Started with the build", "done"] : a.status === "paid" ? [a.sign_required && a.signed_at ? "Signed and paid" : "Paid", "done"]
           : a.status === "signed" && signOnly(a.kind) ? ["Signed", "done"]
           : a.status === "signed" ? ["Signed, not paid yet", "part"]
           : offerExpired(a) ? ["Expired", ""]
           : [needsSign ? "Waiting on their signature" : "Waiting on payment", ""];
         const amt = a.amount_cents ? agMoney(a.status === "paid" ? a.paid_cents || a.amount_cents : a.amount_cents) : "";
-        return { id: a.id, title: `${k.title}${a.period ? ` · ${a.period}` : ""}`, status, tone, detail: [amt, a.signed_at ? `signed ${on(a.signed_at)}` : `sent ${on(a.created_at)}`, a.status === "paid" ? paidLine(a) : ""].filter(Boolean).join(" · "), href: `/sign/${a.token}`, paid: a.status === "paid", paidLine: a.status === "paid" ? paidLine(a) : "", signed: Boolean(a.signed_at), bill: a.kind === "invoice", plan: a.kind === "plan", general: a.kind === "general", signOnly: signOnly(a.kind), what: billFor(a), amount: amt, owed: a.status === "paid" || signOnly(a.kind) || offerExpired(a) ? 0 : a.amount_cents || 0 };
+        return { id: a.id, title: `${paperTitle(a)}${a.period ? ` · ${a.period}` : ""}`, status, tone, detail: [isUpkeepPlan(a) ? `${amt} a month` : amt, a.signed_at ? `signed ${on(a.signed_at)}` : `sent ${on(a.created_at)}`, a.status === "paid" && !isUpkeepPlan(a) ? paidLine(a) : ""].filter(Boolean).join(" · "), href: `/sign/${a.token}`, paid: a.status === "paid", paidLine: a.status === "paid" ? paidLine(a) : "", signed: Boolean(a.signed_at), bill: a.kind === "invoice", plan: a.kind === "plan", general: a.kind === "general", signOnly: signOnly(a.kind), what: billFor(a), amount: amt, owed: a.status === "paid" || signOnly(a.kind) || offerExpired(a) ? 0 : a.amount_cents || 0 };
       });
     }
   } catch { agreementsReady = false; }

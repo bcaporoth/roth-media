@@ -14,7 +14,7 @@ import { isInvoice } from "../../../lib/paper-pdf";
 import { resendConfigured } from "../../../lib/resend";
 import { paperSteps } from "../../../lib/paper-history";
 import { paidHow } from "../../../lib/paid-by-hand";
-import { AGREEMENT_KINDS, COMPANY, OFFER_DAYS, agreementText, billFor, money, offerDate, offerExpired, offerExpiry, signOnly } from "../../../lib/agreements";
+import { AGREEMENT_KINDS, COMPANY, OFFER_DAYS, agreementText, billFor, isUpkeepPlan, money, offerDate, offerExpired, offerExpiry, signOnly } from "../../../lib/agreements";
 
 export const metadata = { title: "Sign & pay", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -52,6 +52,21 @@ export default async function SignPage({ params, searchParams }) {
   const text = row.agreement_text || agreementText(row.kind, row);
 
   const paper = <><PaperButtons token={token} what={isInvoice(row) ? (row.status === "paid" ? "paid invoice" : "invoice") : "agreement"} email={resendConfigured ? row.client_email : ""} />{row.kind === "invoice" && <PaperSteps steps={paperSteps(row, null, { client: true })} />}<SeenPing token={token} /></>;
+
+  // The upkeep that came with a website build: started on its own, first charge
+  // a month later (lib/booking.js). What they signed is under it.
+  if (isUpkeepPlan(row)) {
+    return (
+      <LegalPage kick="Website upkeep" title={`${first}, your website upkeep.`} updated="" plain>
+        <div className="mx-done" role="status">
+          <p className="mx-done-title">{money(row.amount_cents)} a month, on your card.</p>
+          <p>Change your card or stop any time at <a href="/billing">rothmediaco.com/billing</a>. This is what you signed:</p>
+        </div>
+        {paper}
+        <AgreementText text={text} />
+      </LegalPage>
+    );
+  }
 
   if (row.status === "paid") {
     return (
