@@ -606,11 +606,12 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 /* ── Coupons (components/CouponsBoard.js) ── */
 .cpn { display: grid; gap: 1rem; max-width: 900px; }
 .cpn-form { display: grid; gap: 1rem; }
-.cpn-row { display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-.cpn-f { display: grid; gap: 0.35rem; }
+.cpn-row { display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
+.cpn-f { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; min-width: 0; }
 .cpn-f > span:first-child { font-size: 0.85rem; font-weight: 600; }
 .cpn-f small { font-weight: 400; opacity: 0.65; }
-.cpn-f input:not([type="checkbox"]) { width: 100%; }
+.cpn-f input:not([type="checkbox"]) { width: 100%; min-width: 0; }
+.cpn-f select { width: 100%; min-width: 0; text-overflow: ellipsis; }
 .cpn-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .cpn-inline input { flex: 1 1 140px; width: auto; }
 .cpn-inline .cpn-num { flex: 0 0 110px; }
@@ -620,7 +621,7 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .cpn-cats { display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 0.3rem; }
 .cpn-cat { display: grid; gap: 0.35rem; align-content: start; }
 .cpn-h { margin: 0.6rem 0 0; font-size: 1.1rem; }
-.cpn-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; }
+.cpn-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.7rem; }
 .cpn-card { display: grid; gap: 0.35rem; }
 .cpn-card.is-paused, .cpn-card.is-ended { opacity: 0.65; }
 .cpn-top { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
@@ -645,8 +646,10 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .contact-toast a { color: inherit; font-weight: 700; text-decoration: underline; }
 
 /* ── Studio → Money → Quotes (QuoteBuilder.js, 2026-11-15) ── */
-.qb { display: grid; gap: 1.2rem; }
-.qb-form { display: grid; gap: 1rem; }
+/* minmax(0, 1fr) keeps a long client name or email in the select from
+   stretching the form past the screen on a phone. */
+.qb { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; }
+.qb-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .qb-form textarea { width: 100%; }
 .qb-asked { border-left: 3px solid var(--clay, #b06a4f); padding: 0.6rem 0.9rem; background: color-mix(in srgb, currentColor 5%, transparent); border-radius: 0 10px 10px 0; }
 .qb-asked-title { margin: 0 0 0.4rem; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; opacity: 0.75; }
@@ -656,7 +659,7 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .qb-asked dd { margin: 0; }
 .qb-rate-line { margin: 0; }
 .qb-link { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; font-size: 0.85rem; opacity: 0.8; }
-.qb-opts { display: grid; gap: 0.9rem; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: start; }
+.qb-opts { display: grid; gap: 0.9rem; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); align-items: start; }
 .qb-opt { display: grid; gap: 0.7rem; padding: 0.9rem; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); border-radius: 16px; }
 .qb-opt.is-rec { border-color: var(--clay, #b06a4f); box-shadow: 0 0 0 1px var(--clay, #b06a4f) inset; }
 .qb-opt-head { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
@@ -708,6 +711,8 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
   .qb-asked dl > div { grid-template-columns: 1fr; gap: 0; }
 }
 .qb :is(input:not([type="checkbox"]), select, textarea) { font: inherit; font-size: 0.95rem; padding: 0.55rem 0.7rem; min-height: 44px; border: 1px solid var(--field-line, var(--line)); border-radius: 10px; background: transparent; color: inherit; }
+/* 16px on a phone: iPhones zoom the page in on any field smaller than that. */
+@media (max-width: 720px) { .qb :is(input:not([type="checkbox"]), select, textarea) { font-size: 1rem; } .qb { margin-top: 1rem; } }
 .qb select option { color: #1c1c1c; }
 .admin-shell.is-dark .qb select { color-scheme: dark; }
 .qb .qb-qty input { padding-inline: 0.2rem; min-height: 36px; }
