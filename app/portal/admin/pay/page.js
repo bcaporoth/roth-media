@@ -30,7 +30,7 @@ async function planLive(subId) {
     if (sub.status === "canceled") return "Stopped";
     if (sub.status === "past_due" || sub.status === "unpaid") return "Card failed — payment overdue";
     if (sub.cancel_at_period_end && end) return `Active — stopping ${shortDate(end)}`;
-    if (sub.status === "active" && end) return `Active — next charge ${shortDate(end)}`;
+    if ((sub.status === "active" || sub.status === "trialing") && end) return `Active — next charge ${shortDate(end)}`;
     return sub.status ? `Stripe says: ${sub.status}` : "";
   } catch { return ""; }
 }

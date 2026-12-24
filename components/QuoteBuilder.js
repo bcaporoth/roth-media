@@ -16,7 +16,8 @@ import PaidForm from "./PaidForm";
 import ProposalText from "./ProposalText";
 import { STEPS, htmlToProposal, liftPricing, PROPOSAL_MAX } from "../lib/proposal";
 import { BUNDLE_DAYS, EXTRA_IDEAS, READY, addDays, eventProblem, todayNY } from "../lib/proposal-ready";
-import { aboutTime, groupBlocks, lineInfo, money, optionTotals, packageName, quoteTotals, quoteStage, QUOTE_DAYS } from "../lib/quotes";
+import { UPKEEP, UPKEEP_AFTER } from "../lib/agreements";
+import { WEBSITE_EXTRA, aboutTime, groupBlocks, lineInfo, money, optionTotals, packageName, quoteTotals, quoteStage, QUOTE_DAYS } from "../lib/quotes";
 import { confirmTap } from "../lib/confirm-tap";
 
 async function api(payload) {
@@ -31,7 +32,7 @@ const blankQuote = (prefill = {}) => ({
   name: prefill.name || "", email: prefill.email || "", phone: prefill.phone || "",
   business: prefill.business || "", when: prefill.when || "", note: "", proposal: "", recommended: 0,
   // Ready-made (lib/proposal-ready.js) unless he writes his own.
-  ready: READY.map((r) => r.id), heard: "", jobNotes: "", dayDate: "", eventDate: "", extras: [],
+  ready: READY.filter((r) => !r.off).map((r) => r.id), heard: "", jobNotes: "", dayDate: "", eventDate: "", extras: [],
   options: LABELS.map((label) => ({ label, lines: [] })),
   from: prefill.from || "",
 });
@@ -77,8 +78,9 @@ function ReadyBox({ q, setQ, blocks, rate }) {
   const set = (k) => (e) => setQ((x) => ({ ...x, [k]: e.target.value }));
   const flip = (id) => setQ((x) => ({ ...x, ready: x.ready.includes(id) ? x.ready.filter((y) => y !== id) : [...x.ready, id] }));
   const setX = (i, patch) => setQ((x) => ({ ...x, extras: x.extras.map((y, k) => (k === i ? { ...y, ...patch } : y)) }));
-  const addX = (name) => setQ((x) => ({ ...x, extras: [...x.extras, { name, price: "" }] }));
-  const more = q.extras.reduce((a, x) => a + (x.name.trim() ? Math.max(0, Math.round(Number(x.price) || 0)) : 0), 0);
+  const addX = (name) => setQ((x) => ({ ...x, extras: [...x.extras, { name, price: name === WEBSITE_EXTRA ? sitePrice : "" }] }));
+  const sitePrice = String(blocks.find((b) => b.id === "website")?.flat || "");
+  const more = (id) => q.extras.filter((x) => id !== "website" || x.name.trim() !== WEBSITE_EXTRA).reduce((a, x) => a + (x.name.trim() ? Math.max(0, Math.round(Number(x.price) || 0)) : 0), 0);
   const on = READY.filter((r) => q.ready.includes(r.id));
   const soon = q.eventDate && q.ready.includes("day-event") ? eventProblem("day-event", q.eventDate) : "";
   return (
@@ -90,12 +92,13 @@ function ReadyBox({ q, setQ, blocks, rate }) {
           return (
             <label key={r.id} className={q.ready.includes(r.id) ? "is-on" : ""}>
               <input type="checkbox" checked={q.ready.includes(r.id)} onChange={() => flip(r.id)} />
-              <span>{r.label}</span><b>{b ? money(optionTotals({ lines: [{ ...b, qty: 1 }] }, rate).total + more) : ""}</b>
+              <span>{r.label}</span><b>{b ? money(optionTotals({ lines: [{ ...b, qty: 1 }] }, rate).total + more(r.id)) : ""}</b>
             </label>
           );
         })}
       </div>
       <p className="gcard-meta">They tap the one they want, and the words, the price and the agreement follow. Both together only works when they pay for both up front and the event is {BUNDLE_DAYS} days out or more.</p>
+      {(q.ready.includes("website") || q.extras.some((x) => x.name.trim() === WEBSITE_EXTRA)) && <p className="gcard-meta">The website comes with ${UPKEEP} a month upkeep. When they pay by card it starts by itself {UPKEEP_AFTER} days later. If they pay by check, send them the upkeep link each month.</p>}
       {on.length > 0 && (
         <div className="gcard-actions">
           {on.map((r) => <button key={r.id} type="button" className="achip" aria-expanded={look === r.id} onClick={() => setLook((v) => (v === r.id ? "" : r.id))}>{look === r.id ? "Hide" : "Read"}: {r.label}</button>)}
