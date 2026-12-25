@@ -20,6 +20,7 @@ import { CALL, TYPES, TYPE_LABEL, intakeUrl, typeOf, latestBrief, INTAKE } from 
 import { confirmTap } from "../lib/confirm-tap";
 import { callOf, callLabel, callLink } from "../lib/call";
 import CopyButton from "./CopyButton";
+import EmailPaper from "./EmailPaper";
 import QuickBill from "./QuickBill";
 import PaidForm from "./PaidForm";
 import { quoteStage } from "../lib/quotes";
@@ -203,7 +204,7 @@ export default function ClientProfile({ initial, emailReady }) {
   async function markPaid(a, f) {
     try {
       const r = await api("/api/admin/agreements", { markPaid: true, id: a.id, method: f.method, ref: f.ref, date: f.date });
-      setD((x) => ({ ...x, agreements: (x.agreements || []).map((y) => (y.id === a.id ? { ...y, paid: true, status: "Paid", tone: "done", owed: 0, detail: [y.amount, r.line].filter(Boolean).join(" · ") } : y)), quotes: (x.quotes || []).map((q) => (q.billId === a.id ? { ...q, status: "paid", paid: (a.owed || 0) / 100 } : q)) }));
+      setD((x) => ({ ...x, agreements: (x.agreements || []).map((y) => (y.id === a.id ? { ...y, paid: true, status: "Paid", tone: "done", owed: 0, paidLine: r.line, detail: [y.amount, r.line].filter(Boolean).join(" · ") } : y)), quotes: (x.quotes || []).map((q) => (q.billId === a.id ? { ...q, status: "paid", paid: (a.owed || 0) / 100 } : q)) }));
       setPaying(null);
       say(r.detailsSaved === false ? "Marked paid. To keep the check number too, run supabase/paid-by-hand.sql once" : "Marked paid");
     } catch (err) { fail(err); }
@@ -226,6 +227,8 @@ export default function ClientProfile({ initial, emailReady }) {
   const needsDay = paidQuote && !(d.shoots || []).length && !(d.days || []).length;
   const planFrom = inquiry || d.messages.find((m) => m.kind === "booking") || null;
   const quoteState = (q) => quoteStage(q).label;
+  // Their business name as they typed it on a form, for the top of an invoice.
+  const businessName = d.messages.map((m) => m.utm?.business || (Array.isArray(m.fields) ? m.fields.find(([k]) => /^business( name)?$/i.test(k))?.[1] : "")).find(Boolean) || "";
   // Bills from a proposal whose client said "I'll pay by check".
   const checkBills = new Set(quotes.filter((q) => q.payBy === "check" && q.status === "signed").map((q) => q.billId));
   async function planDay() {
@@ -247,6 +250,10 @@ export default function ClientProfile({ initial, emailReady }) {
   const allSent = d.agreements || [];
   const signs = allSent.filter((a) => !a.bill);
   const bills = allSent.filter((a) => a.bill);
+  // Paid bills count as payments too, by card or marked paid by hand (2026-12-24,
+  // Brandon marked Croft's $600 check paid and Payments still said "Nothing paid").
+  const paidBills = allSent.filter((a) => a.paid);
+  const payCount = bookings.length + d.payments.length + paidBills.length;
   // The three big tiles: where each one stands, in a few words.
   // Bills and agreements not paid yet, plus what is still owed on a booking
   // paid through the site (a wedding's second half).
@@ -457,6 +464,7 @@ export default function ClientProfile({ initial, emailReady }) {
                 <span className={"itag " + (a.tone === "done" ? "itag-booked" : a.tone === "part" ? "itag-contacted" : "")}>{a.status}</span>{" "}
                 <strong>{a.title}</strong> <span className="gcard-meta">· {a.detail}</span>{" "}
                 <a href={a.href} target="_blank" rel="noreferrer">Open</a>
+                {a.status !== "Expired" && <EmailPaper id={a.id} className="cprof-signdel" />}
                 {a.planLine && <span className="gcard-meta cprof-planline"> · {a.planLine}</span>}
                 {(a.planState === "active" || a.planState === "failed") && <button type="button" className="cprof-signdel" onClick={() => planStop(a, true)}>Stop this plan</button>}
                 {a.planState === "stopping" && <button type="button" className="cprof-signdel" onClick={() => planStop(a, false)}>Keep it going</button>}
@@ -536,14 +544,20 @@ export default function ClientProfile({ initial, emailReady }) {
             <div className="cprof-cardhead"><h2>Bills and quotes{bills.length + quotes.length > 0 && <em className="cprof-count">{bills.length + quotes.length}</em>}</h2>
               <a className="achip" href={quoteHref}>+ New proposal</a>
             </div>
+            {/* The page's own message is at the very top, off screen from here. */}
+            {flash && <p className="cprof-setflash" role="status">{flash}</p>}
+            {error && <p className="cform-error" role="alert">{error}</p>}
             {bills.length + quotes.length === 0 && <p className="gcard-meta">Nothing sent yet. Tap a price under Quick bill, or make a proposal.</p>}
             {bills.length + quotes.length > 0 && (
               <ul className="cprof-list cprof-signs cprof-sent">
                 {bills.map((a) => (
                   <li key={a.id}>
                     <span className={"itag " + (a.tone === "done" ? "itag-booked" : a.tone === "part" || checkBills.has(a.id) ? "itag-contacted" : "")}>{!a.paid && checkBills.has(a.id) ? "Waiting on their check" : a.status}</span>{" "}
-                    <strong>{a.what || "Bill"}</strong> <span className="gcard-meta">· {a.detail}</span>{" "}
+                    <strong>{a.what || "Bill"}</strong> <span className="gcard-meta">{a.detail}</span>{" "}
+                    <a href={`/portal/admin/invoices?open=${a.id}`}>Details</a>
                     <a href={a.href} target="_blank" rel="noreferrer">Open</a>
+                    <a href={`${a.href}/pdf`} target="_blank" rel="noreferrer">Print</a>
+                    <EmailPaper id={a.id} className="cprof-signdel" />
                     {!a.paid && <button type="button" className="cprof-signdel" onClick={() => setPaying(paying === a.id ? null : a.id)}>Mark paid</button>}
                     {!a.paid && <button type="button" className="cprof-signdel" onClick={() => deleteAgreement(a)} aria-label={`Delete the bill for ${a.what || a.title}`}>Delete</button>}
                     {paying === a.id && <PaidForm what={a.what || a.title} amount={a.amount} onSave={(f) => markPaid(a, f)} onCancel={() => setPaying(null)} />}
@@ -552,8 +566,9 @@ export default function ClientProfile({ initial, emailReady }) {
                 {quotes.map((q) => (
                   <li key={q.id}>
                     <span className={"itag " + (q.status === "paid" ? "itag-booked" : q.status === "signed" ? "itag-contacted" : "")}>{quoteState(q)}</span>{" "}
-                    <strong>Proposal</strong> <span className="gcard-meta">· {q.summary} · sent {fmt(q.created_at)}</span>{" "}
+                    <strong>Proposal</strong> <span className="gcard-meta">{q.summary} · sent {fmt(q.created_at)}</span>{" "}
                     {q.token && <a href={"/q/" + q.token} target="_blank" rel="noreferrer">Open</a>}
+                    {!["void", "expired"].includes(quoteStage(q).key) && <EmailPaper quote={q.id} className="cprof-signdel" />}
                   </li>
                 ))}
               </ul>
@@ -561,22 +576,24 @@ export default function ClientProfile({ initial, emailReady }) {
           </section>
           <QuickBill
             client={c}
+            business={businessName}
             noEmail={isNoEmail(c.email)}
             onMade={(b) => setD((x) => ({
               ...x,
-              agreements: [{ id: b.id, bill: true, what: b.what, title: b.what, status: "Waiting on payment", tone: "", detail: `${usd(Math.round(b.total * 100))} · sent just now`, href: b.url, paid: false, signed: false, owed: Math.round(b.total * 100) }, ...(x.agreements || [])],
+              agreements: [{ id: b.id, bill: true, what: b.what, title: b.what, status: "Waiting on payment", tone: "", amount: usd(Math.round(b.total * 100)), detail: `${usd(Math.round(b.total * 100))} · sent just now`, href: b.url, paid: false, signed: false, owed: Math.round(b.total * 100) }, ...(x.agreements || [])],
             }))}
           />
           <section className="cprof-card cprof-deliv cprof-mtab" id="money">
-            <div className="cprof-cardhead"><h2>Payments{bookings.length + d.payments.length > 0 && <em className="cprof-count">{bookings.length + d.payments.length}</em>}</h2>
+            <div className="cprof-cardhead"><h2>Payments{payCount > 0 && <em className="cprof-count">{payCount}</em>}</h2>
               {owedCents > 0 && <span className="gcard-meta">{usd(owedCents)} still due</span>}
             </div>
             {d.bookingsReady === false && <p className="sm-sqlhint">Bookings aren&apos;t set up yet — run <code>supabase/bookings.sql</code> once and what they pay through the site shows here.</p>}
-            {d.bookingsReady !== false && bookings.length === 0 && d.payments.length === 0 && <p className="gcard-meta">Nothing paid through the site under {c.email} yet.</p>}
+            {d.bookingsReady !== false && payCount === 0 && <p className="gcard-meta">Nothing paid yet.</p>}
+            {paidBills.length > 0 && <ul className="cprof-list">{paidBills.map((a) => <li key={a.id}><strong>{a.amount}</strong> <span className="gcard-meta">· {[a.what || a.title, a.paidLine].filter(Boolean).join(" · ")}</span></li>)}</ul>}
             {bookings.length > 0 && <BalanceList rows={bookings} showName={false} />}
             {d.payments.length > 0 && (
               <>
-                {bookings.length > 0 && <div className="kick-sm">Recorded by hand</div>}
+                {bookings.length + paidBills.length > 0 && <div className="kick-sm">Recorded by hand</div>}
                 <ul className="cprof-list">{d.payments.map((p) => <li key={p.id}><strong>{money(p.amount_cents)}</strong> <span className="gcard-meta">· {fmt(p.paid_on)}{p.note ? ` · ${p.note}` : ""}</span></li>)}</ul>
               </>
             )}

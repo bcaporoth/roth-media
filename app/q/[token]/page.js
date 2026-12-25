@@ -1,16 +1,22 @@
 import { notFound, redirect } from "next/navigation";
+import InvoiceSheet from "../../../components/InvoiceSheet";
 import LegalPage from "../../../components/LegalPage";
 import { isAdminRequest } from "../../../lib/admin-guard";
 import QuoteOffer from "../../../components/QuoteOffer";
 import QuotePay from "../../../components/QuotePay";
+import PaperButtons from "../../../components/PaperButtons";
+import PaperSteps from "../../../components/PaperSteps";
+import SeenPing from "../../../components/SeenPing";
 import StepBar from "../../../components/StepBar";
 import { adminConfigured, supabaseAdmin } from "../../../lib/supabase-admin";
 import { stripe, stripeConfigured } from "../../../lib/stripe";
+import { resendConfigured } from "../../../lib/resend";
 import { recordBooking } from "../../../lib/booking";
 import { getQuoteByToken, patchQuote } from "../../../lib/quotes-server";
-import { aboutTime, lineFull, lineInfo, money, quoteTotals, quoteExpired, quoteExpiry, QUOTE_DAYS } from "../../../lib/quotes";
+import { aboutTime, lineFull, lineInfo, money, quoteTotals, quoteExpired, quoteExpiry, siteKind, QUOTE_DAYS } from "../../../lib/quotes";
+import { paperSteps } from "../../../lib/paper-history";
 import { billIdOf } from "../../../lib/proposal";
-import { COMPANY } from "../../../lib/agreements";
+import { COMPANY, UPKEEP_AFTER } from "../../../lib/agreements";
 import { EMAIL } from "../../../lib/site";
 import "../../theme/walkin.css";
 import "../../theme/proposal.css";
@@ -55,16 +61,26 @@ export default async function QuotePage({ params, searchParams }) {
   const opt = (q.options || [])[q.picked] || null;
   const signedLink = q.agreementToken ? <a href={`/sign/${q.agreementToken}`}>Read what you signed</a> : null;
 
+  const mailTo = resendConfigured ? q.email : "";
+  const agreementPaper = q.agreementToken ? <PaperButtons token={q.agreementToken} what="signed agreement" email={mailTo} /> : null;
+  const loadBill = async () => (billIdOf(q) ? (await db.from("agreements").select("*").eq("id", billIdOf(q)).maybeSingle()).data : null);
+
   if (q.status === "paid") {
+    const bill = await loadBill();
     return (
       <LegalPage kick={kick} title={`${first}, you're booked.`} updated="" plain>
         <div className="pf">
           <StepBar now={4} done />
           <div className="mx-done" role="status">
             <p className="mx-done-title">{money(q.paid || q.total)} paid{q.paidBy === "check" ? " by check" : ""}. Thank you!</p>
-            <p>{q.paidBy ? "" : `A receipt is on its way to ${q.email}. `}{q.when ? `Your date is locked in: ${q.when}. ` : ""}Next, Brandon gets in touch to plan the shoot.</p>
+            <p>{q.paidBy ? "" : `A receipt is on its way to ${q.email}. `}{q.when ? `${q.theirDate ? "Your date" : "Your date is locked in"}: ${q.when}. ` : ""}Next, Brandon gets in touch to {siteKind(opt) === "only" ? "get your website started" : q.theirDate ? "confirm the date and plan the shoot" : "plan the shoot"}.</p>
+            {q.upkeep > 0 && <p>{q.upkeepOn ? `Website upkeep, ${money(q.upkeep)} a month, starts ${longDay(new Date(new Date(q.paidAt).getTime() + UPKEEP_AFTER * 86400000))} on the same card. Change your card or stop any time at rothmediaco.com/billing.` : `Website upkeep is ${money(q.upkeep)} a month. Brandon sends you a link for it.`}</p>}
             {opt && <ul className="qo-done-list">{opt.lines.map((l, i) => <li key={i}>{lineInfo(l).title}</li>)}</ul>}
           </div>
+          {bill?.status === "paid" && <InvoiceSheet row={bill} />}
+          {bill && <PaperButtons token={bill.token} what="paid invoice" email={mailTo} />}
+          {agreementPaper}
+          {bill && <><PaperSteps steps={paperSteps(bill, q, { client: true })} /><SeenPing token={bill.token} /></>}
           {signedLink && <p className="cx-help">{signedLink}</p>}
         </div>
       </LegalPage>
@@ -72,7 +88,7 @@ export default async function QuotePage({ params, searchParams }) {
   }
 
   if (q.status === "signed") {
-    const { data: bill } = billIdOf(q) ? await db.from("agreements").select("id, status, amount_cents").eq("id", billIdOf(q)).maybeSingle() : { data: null };
+    const bill = await loadBill();
     const open = bill && (bill.status === "sent" || bill.status === "signed");
     const byCheck = q.payBy === "check";
     return (
@@ -81,17 +97,16 @@ export default async function QuotePage({ params, searchParams }) {
           <StepBar now={3} />
           {open ? (
             <>
-              <section className="pf-bill" aria-label="Your bill">
-                <p className="pf-bill-kick">Bill from {COMPANY}</p>
-                {opt && <ul>{opt.lines.map((l, i) => <li key={i}>{lineInfo(l).title}</li>)}</ul>}
-                {q.credit?.amount > 0 && <p className="cx-help">{q.credit.label}: {money(q.credit.amount)} off</p>}
-                <p className="pf-due"><span>Due now, to lock in your date</span><strong>{money(bill.amount_cents / 100)}</strong></p>
-              </section>
-              <QuotePay token={q.token} amount={money(bill.amount_cents / 100)} card={stripeConfigured} byCheck={byCheck} payTo={COMPANY} />
+              <InvoiceSheet row={bill} />
+              {q.credit?.amount > 0 && <p className="cx-help">{q.credit.label}: {money(q.credit.amount)} off</p>}
+              <QuotePay token={q.token} amount={money(bill.amount_cents / 100)} card={stripeConfigured} byCheck={byCheck} siteOnly={siteKind(opt) === "only"} upkeep={q.upkeep ? `Website upkeep, ${money(q.upkeep)} a month, starts by itself ${UPKEEP_AFTER} days after you pay, on the same card. Stop any time at rothmediaco.com/billing.` : ""} payTo={COMPANY} />
+              <PaperButtons token={bill.token} what="invoice" email={mailTo} />
             </>
           ) : (
             <div className="mx-done" role="status"><p className="mx-done-title">{bill?.status === "paid" ? "This bill is paid. Thank you!" : "This bill was taken back."}</p><p>{bill?.status === "paid" ? "If this page doesn't move to Step 4, text" : "Text"} Brandon at 845-549-4425 and he&apos;ll sort it out.</p></div>
           )}
+          {agreementPaper}
+          {open && <><PaperSteps steps={paperSteps(bill, q, { client: true })} /><SeenPing token={bill.token} /></>}
           <p className="cx-help">Signed by {q.signedName}{q.signedAt ? ` on ${longDay(new Date(q.signedAt))}` : ""}. {signedLink}</p>
         </div>
       </LegalPage>
@@ -112,12 +127,12 @@ export default async function QuotePage({ params, searchParams }) {
   // Everything the page needs, already priced on the server.
   const options = (q.options || []).map((o, i) => {
     const t = quoteTotals(o, { rate: q.rate });
-    return { i, label: o.label, total: t.total, onSite: t.shootMin ? aboutTime(t.shootMin) : "", lines: o.lines.map(lineFull), items: o.lines.map(lineInfo) };
+    return { i, label: o.label, ready: o.ready || "", site: siteKind(o), words: o.words || "", total: t.total, onSite: t.shootMin ? aboutTime(t.shootMin) : "", lines: o.lines.map(lineFull), items: o.lines.map(lineInfo) };
   });
   return (
     <LegalPage kick={kick} title={`${first}, here's your proposal.`} updated="" plain>
       <QuoteOffer token={q.token} options={options} recommended={q.recommended ?? 0}
-        proposal={q.proposal || ""} note={q.note || ""} when={q.when || ""} business={q.business || ""} name={q.name} goodThrough={longDay(quoteExpiry(q))} />
+        proposal={q.proposal || ""} note={q.note || ""} when={q.when || ""} business={q.business || ""} name={q.name} heard={q.heard || ""} jobNotes={q.jobNotes || ""} dayDate={q.dayDate || ""} eventDate={q.eventDate || ""} goodThrough={longDay(quoteExpiry(q))} />
     </LegalPage>
   );
 }
