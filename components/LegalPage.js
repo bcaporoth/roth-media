@@ -33,7 +33,7 @@ export default function LegalPage({ kick, title, updated, children, toc = false,
     <>
       <p className="cx-kick">{kick}</p>
       <h1 className="cx-h1 cx-h1--long">{title}</h1>
-      <p className="cx-lede">{updated ? `Last updated ${updated}. ` : ""}Questions? Email <a href={`mailto:${EMAIL}`}>{EMAIL}</a> or text {PHONE}.</p>
+      <p className="cx-lede">{updated ? `Last updated ${updated}. ` : ""}Questions? Email <a href={`mailto:${EMAIL}`}>{EMAIL}</a> or text <span style={{ whiteSpace: "nowrap" }}>{PHONE}</span>.</p>
     </>
   );
 

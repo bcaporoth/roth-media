@@ -88,8 +88,9 @@ button.trow.tlead:hover strong { color: var(--clay); }
 .towed-btn:disabled { opacity: 0.6; cursor: default; }
 .towed.is-done .trow strong, .towed.is-done .trow-sub { opacity: 0.6; }
 /* Today → Music to clear (components/MusicToday.js) */
+.tcard .tlist .trow .trow-sub.tsite-text { white-space: pre-wrap; overflow: visible; overflow-wrap: anywhere; font-size: 0.92rem; color: var(--ink); }
 .tmusic-acts { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; justify-content: flex-end; }
-.tmusic-acts .achip { min-height: 44px; }
+.tmusic-acts .achip { display: inline-flex; align-items: center; min-height: 44px; }
 .tmusic .today-note a { display: inline; min-height: 0; }
 .tmusic-warn a { font-weight: 600; }
 .tmusic-shared { display: grid; gap: 0.45rem; }
@@ -606,11 +607,12 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 /* ── Coupons (components/CouponsBoard.js) ── */
 .cpn { display: grid; gap: 1rem; max-width: 900px; }
 .cpn-form { display: grid; gap: 1rem; }
-.cpn-row { display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-.cpn-f { display: grid; gap: 0.35rem; }
+.cpn-row { display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
+.cpn-f { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; min-width: 0; }
 .cpn-f > span:first-child { font-size: 0.85rem; font-weight: 600; }
 .cpn-f small { font-weight: 400; opacity: 0.65; }
-.cpn-f input:not([type="checkbox"]) { width: 100%; }
+.cpn-f input:not([type="checkbox"]) { width: 100%; min-width: 0; }
+.cpn-f select { width: 100%; min-width: 0; text-overflow: ellipsis; }
 .cpn-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .cpn-inline input { flex: 1 1 140px; width: auto; }
 .cpn-inline .cpn-num { flex: 0 0 110px; }
@@ -620,7 +622,7 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .cpn-cats { display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 0.3rem; }
 .cpn-cat { display: grid; gap: 0.35rem; align-content: start; }
 .cpn-h { margin: 0.6rem 0 0; font-size: 1.1rem; }
-.cpn-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; }
+.cpn-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.7rem; }
 .cpn-card { display: grid; gap: 0.35rem; }
 .cpn-card.is-paused, .cpn-card.is-ended { opacity: 0.65; }
 .cpn-top { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
@@ -645,8 +647,10 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .contact-toast a { color: inherit; font-weight: 700; text-decoration: underline; }
 
 /* ── Studio → Money → Quotes (QuoteBuilder.js, 2026-11-15) ── */
-.qb { display: grid; gap: 1.2rem; }
-.qb-form { display: grid; gap: 1rem; }
+/* minmax(0, 1fr) keeps a long client name or email in the select from
+   stretching the form past the screen on a phone. */
+.qb { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; }
+.qb-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .qb-form textarea { width: 100%; }
 .qb-asked { border-left: 3px solid var(--clay, #b06a4f); padding: 0.6rem 0.9rem; background: color-mix(in srgb, currentColor 5%, transparent); border-radius: 0 10px 10px 0; }
 .qb-asked-title { margin: 0 0 0.4rem; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; opacity: 0.75; }
@@ -656,7 +660,7 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .qb-asked dd { margin: 0; }
 .qb-rate-line { margin: 0; }
 .qb-link { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; font-size: 0.85rem; opacity: 0.8; }
-.qb-opts { display: grid; gap: 0.9rem; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: start; }
+.qb-opts { display: grid; gap: 0.9rem; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); align-items: start; }
 .qb-opt { display: grid; gap: 0.7rem; padding: 0.9rem; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); border-radius: 16px; }
 .qb-opt.is-rec { border-color: var(--clay, #b06a4f); box-shadow: 0 0 0 1px var(--clay, #b06a4f) inset; }
 .qb-opt-head { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
@@ -708,6 +712,8 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
   .qb-asked dl > div { grid-template-columns: 1fr; gap: 0; }
 }
 .qb :is(input:not([type="checkbox"]), select, textarea) { font: inherit; font-size: 0.95rem; padding: 0.55rem 0.7rem; min-height: 44px; border: 1px solid var(--field-line, var(--line)); border-radius: 10px; background: transparent; color: inherit; }
+/* 16px on a phone: iPhones zoom the page in on any field smaller than that. */
+@media (max-width: 720px) { .qb :is(input:not([type="checkbox"]), select, textarea) { font-size: 1rem; } .qb { margin-top: 1rem; } }
 .qb select option { color: #1c1c1c; }
 .admin-shell.is-dark .qb select { color-scheme: dark; }
 .qb .qb-qty input { padding-inline: 0.2rem; min-height: 36px; }
@@ -1111,6 +1117,15 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
    text completely in here. I also don't see any buttons in this area." */
 .qb-step { margin: 0.9rem 0 0; font-family: var(--font-display, inherit); font-size: 1.05rem; font-weight: 700; }
 .qb-form > .qb-step:first-of-type { margin-top: 0.2rem; }
+.qb-step small { font-size: 0.8rem; font-weight: 400; opacity: 0.7; }
+.qb-ready { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+.qb-ready label { display: flex; align-items: center; gap: 0.7rem; min-height: 52px; padding: 0.7rem 0.9rem; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+.qb-ready label.is-on { border-color: var(--clay, #b06a4f); box-shadow: 0 0 0 1px var(--clay, #b06a4f) inset; }
+.qb-ready input { flex: none; width: 1.2rem; height: 1.2rem; margin: 0; accent-color: var(--clay, #b06a4f); }
+.qb-extra { display: grid; grid-template-columns: minmax(0, 1fr) 7rem auto; gap: 0.7rem; align-items: end; }
+.qb-extra .qb-link { min-height: 44px; }
+@media (max-width: 480px) { .qb-extra { grid-template-columns: minmax(0, 1fr) 5.8rem; } .qb-extra .qb-link { justify-self: start; min-height: 32px; } }
+.qb-ready span { flex: 1; font-weight: 600; }
 .qb-more { justify-self: start; }
 .qb-opts.is-one { grid-template-columns: minmax(0, 1fr); }
 .qb-opts.is-one .qb-opt.is-rec { border-color: color-mix(in srgb, currentColor 18%, transparent); box-shadow: none; }
@@ -1269,6 +1284,17 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .sendp-words { margin: 0; font-size: 0.92rem; line-height: 1.45; overflow-wrap: anywhere; color: inherit; }
 .sendp .gcard-actions { justify-content: flex-start; }
 .sendp .gcard-meta { margin: 0; }
+/* "Email it" on a bill, agreement or proposal (components/EmailPaper.js): opens under the whole row. */
+.epaper { order: 9; }
+.epaper .cpn-f { margin: 0; }
+.epaper .gcard-meta a { color: inherit; font-weight: 600; text-underline-offset: 3px; text-decoration-color: var(--clay); overflow-wrap: anywhere; }
+.epaper :is(input, textarea), :is(.qbill-to, .qbill-days) input { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0.6rem 0.8rem; border: 1px solid color-mix(in srgb, currentColor 32%, transparent); border-radius: 12px; background: transparent; color: inherit; font: inherit; font-size: 16px; line-height: 1.5; }
+.epaper textarea { min-height: 15rem; resize: vertical; }
+.qbill-to { margin: 0.4rem 0 0.8rem; max-width: 26rem; }
+.qbill-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 0.8rem; margin: 0 0 1rem; max-width: 26rem; }
+.is-dark .qbill-days input { color-scheme: dark; }
+.ivb-shoot { margin: 0 0 0.4rem; }
+.ivb-shoot button { justify-self: start; align-self: end; min-height: 44px; }
 
 /* My plate (2026-12-11): the week on top, every open project underneath. Reuses the Today cards. */
 .plate { display: grid; gap: 0.9rem; max-width: 60rem; }
@@ -1441,3 +1467,17 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .gview-btns .achip.is-go { background: #f4f4f2; border-color: #f4f4f2; color: #141414; font-weight: 600; }
 .gview-note, .gview-file { margin: 0; font-size: 0.75rem; opacity: 0.65; overflow-wrap: anywhere; }
 .gview-note a { color: #f4efe6; text-decoration: underline; }
+
+/* Phone check, 2026-12-23 (Brandon: "no cut off text and all edits … legible"). */
+.epaper textarea.epaper-subject { min-height: 0; resize: none; }
+.cprof-mtab .gcard-meta, .epaper .gcard-meta, .cprof-paidform .gcard-meta { font-size: 0.9rem; line-height: 1.5; overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+.cprof-sent .itag { font-size: 0.82rem; letter-spacing: 0.02em; text-transform: none; }
+.is-dark .cprof-sent .itag-booked { color: #6fcf8d; border-color: #6fcf8d; }
+.cprof-mtab .qp-title { font-size: 0.82rem; letter-spacing: 0.08em; }
+/* Bills and quotes: what it is, then one tidy row of same-size buttons. */
+.cprof-sent > li { padding: 0.9rem 0; border-top: 1px solid var(--line); gap: 0.45rem 0.5rem; line-height: 1.5; }
+.cprof-sent > li:first-child { border-top: 0; padding-top: 0.2rem; }
+.cprof-sent > li > :is(strong, .gcard-meta) { flex: 1 1 100%; }
+.cprof-sent > li > strong { font-size: 1.05rem; font-weight: 700; }
+.cprof-sent > li > a, .cprof-sent > li > .cprof-signdel { display: inline-flex; align-items: center; min-height: 44px; margin: 0; padding: 0 0.95rem; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); font-size: 0.92rem; font-weight: 500; text-decoration: none; }
+.is-dark .cprof-paidform :is(input, select) { color-scheme: dark; }

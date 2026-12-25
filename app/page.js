@@ -5,7 +5,7 @@
 //   1 Opening      what this is, who it's for, the two buttons
 //   2 The work     three films, one Google review, the locals worked with
 //   3 Get started  Brandon + the short form
-//   4 Personal     weddings + portraits (the nav's Personal lands here)
+//   4 Personal     weddings + portraits (the footer's link lands here)
 // A "What I do" section (four rows that opened: monthly content, ads,
 // projects & events, real estate) sat between 2 and 3 for a few hours;
 // Brandon had it removed the same day. It is in git at a6129e2 if wanted back.
@@ -96,30 +96,16 @@ export default function CinemaHome() {
       />
       <CinemaMotion />
 
-      {/* ── One nav, always on a dark plate, the button always there ── */}
+      {/* ── Header: logo, Get started, Client login. Nothing else (Brandon, 2026-12-23).
+          On phones Get started, Text and Call live in the dock at the bottom. ── */}
       <header className="cin-nav">
         <BrandHomeLink className="cin-brand">
           <BrandLogo />
         </BrandHomeLink>
         <nav className="cin-nav-links" aria-label="Main navigation">
-          <a href="#business">Business</a>
-          <a href="#personal">Personal</a>
-          <a href={PHONE_HREF} className="cin-nav-phone">{PHONE}</a>
-          <PortalLoginLink className="cin-nav-login" />
+          <Link href={BIZ_QUOTE} className="cin-nav-start">Get started</Link>
+          <PortalLoginLink className="cin-btn cin-btn--light cin-nav-login" />
         </nav>
-        <Link href={BIZ_QUOTE} className="cin-btn cin-btn--light cin-nav-quote">Get started</Link>
-        <details className="cin-menu">
-          <summary aria-label="Menu"><span aria-hidden="true" /><span aria-hidden="true" /></summary>
-          <nav className="cin-menu-panel" aria-label="Menu">
-            <Link href={BIZ_QUOTE}>Get started <em>3 quick questions</em></Link>
-            <a href="#business">The work <em>tap to play</em></a>
-            <Link href={RE_QUOTE}>Real estate <em>agents &amp; listings</em></Link>
-            <a href="#personal">Personal <em>weddings &amp; portraits</em></a>
-            <a href={SMS_HREF}>Text Brandon <em>{PHONE}</em></a>
-            <a href={PHONE_HREF}>Call <em>{PHONE}</em></a>
-            <PortalLoginLink className="cin-menu-login" />
-          </nav>
-        </details>
         <span className="cin-scrub" aria-hidden="true"><span className="cin-scrub-fill" /></span>
       </header>
 
@@ -315,6 +301,9 @@ export default function CinemaHome() {
         <div className="cin-footer-row">
           <Link href="/" className="cin-brand" aria-label="Roth Media — home"><BrandLogo show="word" /></Link>
           {SOCIAL.map((s) => <a key={s.id} href={s.url} target="_blank" rel="noopener noreferrer">{s.label}</a>)}
+          <a href="#business">Business</a>
+          <a href="#personal">Weddings &amp; portraits</a>
+          <Link href={RE_QUOTE}>Real estate</Link>
           <Link href="/portal">Client login</Link>
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
