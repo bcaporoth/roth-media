@@ -62,11 +62,34 @@ function HeroMedia({ coverUrl, film = null }) {
   );
 }
 
+// ── /g/[token] when Brandon has sharing off for the gallery. ──
+export function SharingOff({ signIn }) {
+  return (
+    <>
+      <SiteNav cta={QUOTE_CTA} />
+      <main className="cx-page sh-page">
+        <section className="cx-section sh-off">
+          <div className="cx-wrap cx-wrap--narrow">
+            <p className="cx-kick">Private gallery</p>
+            <h1 className="cx-h1">This gallery isn’t being shared.</h1>
+            <p className="cx-lede">If it’s yours, sign in and it opens. If someone sent you this link, ask them about it.</p>
+            <div className="cx-cta-row">
+              <a href={signIn} className="cx-btn cx-btn--light cx-btn--lg">Sign in <Arrow /></a>
+            </div>
+          </div>
+        </section>
+      </main>
+      <SiteFooter slim />
+    </>
+  );
+}
+
 // ── /g/[token]: the album a couple sends to family. ──
 export function SharedAlbum({
   skin,
   gallery,
   token,
+  canShare = true, // off = no Share buttons (lib/design.js sharingOn)
   eyebrow,
   items = [],
   coverUrl = null,
@@ -164,7 +187,7 @@ export function SharedAlbum({
             )}
 
             <section id="grid" className="sh-grid">
-              <GalleryDays items={items} title={gallery.title} videoPoster={videoPoster} dayCovers={gallery.design?.covers} layout={layout} lock={lock} musicLink={musicLink} />
+              <GalleryDays items={items} title={gallery.title} videoPoster={videoPoster} dayCovers={gallery.design?.covers} layout={layout} lock={lock} musicLink={musicLink} shareToken={canShare ? token : null} />
               {children}
             </section>
 

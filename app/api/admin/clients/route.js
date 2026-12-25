@@ -1,3 +1,4 @@
+import { sharingOn } from "../../../../lib/design";
 import { NextResponse } from "next/server";
 import { isAdminRequest } from "../../../../lib/admin-guard";
 import { supabaseAdmin, ADMIN_EMAIL } from "../../../../lib/supabase-admin";
@@ -323,10 +324,11 @@ export async function POST(request) {
     const { clientId, galleryId, note } = body;
     const [{ data: c }, { data: g }] = await Promise.all([
       db.from("clients").select("id, email, name").eq("id", clientId).maybeSingle(),
-      db.from("galleries").select("id, title, share_token, media_count").eq("id", galleryId).maybeSingle(),
+      db.from("galleries").select("id, title, share_token, media_count, design").eq("id", galleryId).maybeSingle(),
     ]);
     if (!c || !g) return bad("Client or gallery not found", 404);
     if (isNoEmail(c.email)) return bad("Add their email first — or copy the share link and text it.");
+    if (!sharingOn(g.design)) return bad("Sharing is off for this gallery, so its link won't open. Send it from the gallery's Send tab instead.");
     const link = `https://rothmediaco.com/g/${g.share_token}`;
     const text = `Hi ${firstName(c.name, c.email)},\n\nYour gallery is ready: ${g.title}.\n\n${note ? note + "\n\n" : ""}Open it here — no login needed, and you can share the link with family and friends:\n${link}\n\nEverything is yours to keep. Download originals anytime.\n\n— Brandon`;
     try {

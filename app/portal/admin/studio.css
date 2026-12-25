@@ -1448,6 +1448,11 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .gfiles-grid li:hover .gfiles-view, .gfiles-view:focus-visible { opacity: 1; }
 @media (hover: none) { .gfiles-view:not(.is-film) { opacity: 1; } }
 .gfiles-view:hover { background: #14110e; }
+.gfiles-share { position: absolute; top: 0.3rem; right: 0.3rem; min-width: 32px; height: 32px; padding: 0 0.35rem; border: 0; border-radius: 999px; background: rgba(20, 17, 13, 0.78); color: #f4efe6; font: inherit; font-size: 0.8rem; font-weight: 600; line-height: 1; cursor: pointer; opacity: 0; transition: opacity 0.12s; }
+.gfiles-grid li:hover .gfiles-share, .gfiles-share:focus-visible, .gfiles-share.is-copied { opacity: 1; }
+.gfiles-tile.is-on ~ .gfiles-share { top: 2.1rem; }
+@media (hover: none) { .gfiles-share { opacity: 1; } }
+.gview-share { justify-self: start; min-height: 44px; color: #f4efe6; border-color: rgba(255, 255, 255, 0.45); }
 .gview { position: fixed; inset: 0; z-index: 1100; display: grid; place-items: center; padding: 12px; background: rgba(8, 8, 8, 0.9); }
 .gview-box { display: grid; gap: 0.6rem; width: min(960px, 100%); max-height: calc(100dvh - 24px); color: #f4efe6; }
 .gview-top { display: flex; justify-content: space-between; align-items: center; }

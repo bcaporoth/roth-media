@@ -34,6 +34,7 @@ export default function ShareAlbumLink({ shareToken }) {
       <p className="cx-kick">Share</p>
       <p className="pt-share-text">
         Send {now.param ? <strong>{now.title}</strong> : "this whole gallery"} to family &amp; friends. They can open it without a login.
+        {!now.param && " To send just one album, folder or photo, open it and tap Share."}
       </p>
       <button type="button" className={"cx-btn cx-btn--light pt-share-copy" + (copied ? " is-done" : "")} onClick={copy} aria-live="polite">
         {copied ? "Copied ✓ Now paste it in a text or email" : <>🔗 Copy link{now.param ? " to this album" : ""}</>}

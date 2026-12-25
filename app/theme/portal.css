@@ -1280,3 +1280,20 @@ body:has(.pt-home) .pt-home .cx-btn--light:hover { background: #f57920; color: #
 .pt-plan-quiet { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 0.9rem; color: inherit; font-size: 0.92rem; text-decoration: underline; text-underline-offset: 3px; opacity: 0.8; }
 .pt-plan-quiet:hover { opacity: 1; }
 .pt-plan span.pt-pay-go, .pt-plan span.pt-plan-quiet { opacity: 0.55; }
+
+/* Share buttons in a gallery (components/ShareButton.js, 2026-12-22): on each
+   album tile, an open album, each folder and the open photo or film. */
+.pt-gal .pgal-sharebtn, .pgal-dayhead .pgal-sharebtn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 1rem; cursor: pointer; white-space: nowrap;
+  border: 1px solid var(--line-strong, rgba(246, 241, 232, 0.4)); border-radius: 999px; background: transparent; color: var(--fg);
+  font: 600 0.86rem/1 var(--font-body), "Manrope", sans-serif; letter-spacing: 0;
+}
+.pt-gal .pgal-section-side { align-items: center; }
+.pgal-dayhead .pgal-sharebtn { justify-self: start; margin-top: 0.5rem; }
+.pt-gal .pgal-sharebtn:hover, .pgal-dayhead .pgal-sharebtn:hover { border-color: var(--fg); }
+.pt-gal .pgal-albumwrap { position: relative; display: grid; min-width: 0; }
+.pt-gal .pgal-sharebtn--tile, .pt-gal .pgal-sharebtn--viewer { background: rgba(11, 10, 9, 0.72); border-color: rgba(246, 241, 232, 0.35); color: #f6f1e8; }
+.pt-gal .pgal-sharebtn--tile { position: absolute; top: 0.6rem; right: 0.6rem; z-index: 3; padding: 0 0.85rem; }
+.pt-gal .pgal-sharebtn--viewer { position: absolute; top: 0.55rem; right: 3.9rem; z-index: 3; }
+.pt-gal .pgal-sharebtn.is-copied, .pgal-dayhead .pgal-sharebtn.is-copied { background: var(--gold); border-color: var(--gold); color: #14110e; }
+@media (min-width: 800px) { .pt-gal .pgal-sharebtn--viewer { top: 0.75rem; right: 4.6rem; } }

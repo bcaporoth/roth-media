@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import GalleryManage from "./GalleryManage";
 import { isNoEmail } from "../lib/no-email";
+import { sharingOn } from "../lib/design";
 
 function fmtDate(iso) {
   if (!iso) return "";
@@ -111,7 +112,12 @@ export default function GalleryPage({ gallery, tab = "photos" }) {  // old tab k
           </p>
           <div className="gcard-actions">
             <Link className="achip" href={`/portal/gallery/${g.id}`}>View gallery</Link>
-            <button type="button" className={"achip" + (copied ? " is-done" : "")} onClick={copyLink}>{copied ? "Copied ✓" : "Copy link"}</button>
+            {g.clientId && <Link className="achip" href={`/portal/admin/clients/${g.clientId}`}>Client profile</Link>}
+            {sharingOn(g.design) ? (
+              <button type="button" className={"achip" + (copied ? " is-done" : "")} onClick={copyLink}>{copied ? "Copied ✓" : "Copy link"}</button>
+            ) : (
+              <a className="achip" href={`/portal/admin/gallery/${g.id}?tab=details`} title="Links to this gallery only open for people on it. Tap to change it.">Sharing is off</a>
+            )}
             <button type="button" className="achip" onClick={() => setAskEmail((n) => n + 1)} title="Opens the Send page, set to email a button that opens this gallery">✉ Email it</button>
             {g.claimLink && <button type="button" className={"achip" + (claimCopied ? " is-done" : "")} onClick={copyClaim} title="A link that lets this client add their own email and take the gallery">{claimCopied ? "Copied ✓" : "Copy claim link"}</button>}
           </div>
