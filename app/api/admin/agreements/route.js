@@ -3,7 +3,7 @@ import { setPlanStop } from "../../../../lib/plan-status";
 import crypto from "node:crypto";
 import { isAdminRequest } from "../../../../lib/admin-guard";
 import { supabaseAdmin } from "../../../../lib/supabase-admin";
-import { AGREEMENT_KINDS, RETIRED_KINDS, TEXT_VERSION, agreementText, sendCopy, signOnly } from "../../../../lib/agreements";
+import { AGREEMENT_KINDS, BILL_NOTE_MAX, RETIRED_KINDS, TEXT_VERSION, agreementText, sendCopy, signOnly } from "../../../../lib/agreements";
 import { billPaidByHand } from "../../../../lib/booking";
 import { planById } from "../../../../lib/plans";
 import { clip } from "../../../../lib/visitor";
@@ -70,7 +70,7 @@ export async function POST(request) {
     token: crypto.randomBytes(9).toString("base64url"), kind, client_name, client_email, client_phone,
     business: clip(b.business, 160), site_url: clip(b.site, 200), amount_cents,
     period: clip(b.period, 60),
-    note: tier ? `${tier.name} — ${tier.short}${ads ? ` · ads run for you ($${ads}/mo)` : ""}` : clip(b.note, 600),
+    note: tier ? `${tier.name} — ${tier.short}${ads ? ` · ads run for you ($${ads}/mo)` : ""}` : clip(b.note, kind === "invoice" ? BILL_NOTE_MAX : 600),
     sign_required: kind !== "invoice" && !b.invoiceOnly,
     // An edited agreement is frozen at creation; otherwise the template is
     // snapshotted when she signs (api/sign).

@@ -2,9 +2,9 @@ import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { stripe, stripeConfigured } from "../../../lib/stripe";
 import { adminConfigured, supabaseAdmin } from "../../../lib/supabase-admin";
-import { TEXT_VERSION, UPKEEP, UPKEEP_AFTER, agreementText } from "../../../lib/agreements";
+import { BILL_NOTE_MAX, TEXT_VERSION, UPKEEP, UPKEEP_AFTER, agreementText, billNote } from "../../../lib/agreements";
 import { claimQuote, getQuoteByToken, patchQuote } from "../../../lib/quotes-server";
-import { lineFull, lineInfo, lineLabel, money, packageName, quoteTotals, quoteExpired, siteKind, QUOTE_DAYS } from "../../../lib/quotes";
+import { lineFull, lineInfo, lineLabel, money, optionTotals, packageName, quoteTotals, quoteExpired, siteKind, QUOTE_DAYS } from "../../../lib/quotes";
 import { eventProblem, isDay, readyWhen, withJobNotes } from "../../../lib/proposal-ready";
 import { billIdOf } from "../../../lib/proposal";
 import { clip } from "../../../lib/visitor";
@@ -78,10 +78,9 @@ async function sign(request, db, q, b) {
 
   const { data: bill, error: billError } = await db.from("agreements").insert({
     ...who, token: newToken(), kind: "invoice", amount_cents: total * 100,
-    // A bill's "what it's for". A ready-made one with extras would run past the
-    // 60 letters, so the extras are listed under it, with their prices.
+    // A bill's "what it's for": a short name, then every line with its price.
     period: option.ready ? `${option.label}${option.lines.length > 1 ? " + extras" : ""}` : clip(option.lines.map((l) => lineInfo(l).title).join(" + "), 60),
-    note: clip(option.lines.map((l) => lineLabel(l) + (l.block === "extra" ? (l.flat ? ` (${money(l.flat)})` : " (included)") : "")).join(" · ") + (siteKind(option) ? ` · Website upkeep: $${UPKEEP} a month, not on this bill` : ""), 600),
+    note: clip(billNote(option.lines.map((l) => ({ name: lineLabel(l), cents: optionTotals({ lines: [l] }, q.rate).total * 100 }))) + (siteKind(option) ? ` · Website upkeep: $${UPKEEP} a month, not on this bill` : ""), BILL_NOTE_MAX),
     sign_required: false, status: "sent", agreement_text: "", text_version: TEXT_VERSION,
   }).select("id").single();
   if (billError) {

@@ -14,6 +14,7 @@
 // the dollars, tap Add, and it joins the same bill as the price tiles.
 
 import { useEffect, useState } from "react";
+import { billNote } from "../lib/agreements";
 import { groupBlocks, optionTotals } from "../lib/quotes";
 import EmailPaper from "./EmailPaper";
 import CopyButton from "./CopyButton";
@@ -51,7 +52,8 @@ export default function QuickBill({ client, business = "", noEmail = false, onMa
     ...custom.map((c) => ({ id: c.id, name: c.what, n: 1, each: c.amount, custom: true })),
   ];
   const total = Math.round(lines.reduce((a, l) => a + l.each * l.n, 0) * 100) / 100;
-  const what = lines.map((l) => (l.n > 1 ? `${l.n} × ${l.name}` : l.name)).join(", ");
+  const nameOf = (l) => (l.n > 1 ? `${l.n} × ${l.name}` : l.name);
+  const what = lines.map(nameOf).join(", ");
   const typedAmt = Math.round(Number(String(cAmt).replace(/[$,\s]/g, "")) * 100) / 100;
   const canAdd = cWhat.trim() && typedAmt > 0;
 
@@ -75,7 +77,8 @@ export default function QuickBill({ client, business = "", noEmail = false, onMa
       const r = await post("/api/admin/agreements", {
         kind: "invoice", name: client.name || client.email, email: client.email, phone: client.phone || "",
         business: billTo.trim(), amount: total, period: what.slice(0, 60),
-        note: what.length > 60 ? what : "",
+        // More than one thing: the invoice lists each with its own price.
+        note: lines.length > 1 ? billNote(lines.map((l) => ({ name: nameOf(l), cents: Math.round(l.each * l.n * 100) }))) : what.length > 60 ? what : "",
       });
       setMade({ id: r.id, url: r.url, total, what });
       // The page lists it right away under "Bills and quotes".
