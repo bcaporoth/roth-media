@@ -20,11 +20,17 @@
 :is(.mx-page, .ivs) .inv-for { padding-top: 1rem; border-top: 2px solid #191612; display: grid; gap: 0.5rem; }
 :is(.mx-page, .ivs) .inv-line { display: flex; justify-content: space-between; gap: 1rem; font-size: 1.05rem; overflow-wrap: anywhere; }
 :is(.mx-page, .ivs) .inv-line b { flex: 0 0 auto; font-weight: 700; white-space: nowrap; }
+:is(.mx-page, .ivs) .inv-item { display: grid; gap: 0.15rem; }
+:is(.mx-page, .ivs) .inv-item + .inv-item { margin-top: 0.45rem; }
+:is(.mx-page, .ivs) .inv-desc { max-width: 40rem; padding-right: 4.5rem; color: #665e54; font-size: 0.93rem; line-height: 1.5; }
+:is(.mx-page, .ivs) .inv-sub { margin-top: 0.5rem; color: #191612; font-weight: 700; font-size: 0.93rem; }
+:is(.mx-page, .ivs) .inv-notes { display: grid; gap: 0.35rem; }
+:is(.mx-page, .ivs) .inv-notes .inv-sub { margin-top: 0; }
 :is(.mx-page, .ivs) .inv-total { align-items: baseline; margin-top: 0.3rem; padding-top: 0.8rem; border-top: 1px solid #d9d2c6; }
 :is(.mx-page, .ivs) .inv-total b { font-size: 1.3rem; }
-:is(.mx-page, .ivs) .inv-for ul { list-style: none; padding: 0; display: grid; gap: 0.25rem; color: #665e54; font-size: 0.93rem; }
-:is(.mx-page, .ivs) .inv-for li { position: relative; padding-left: 1rem; }
-:is(.mx-page, .ivs) .inv-for li::before { content: ""; position: absolute; left: 0; top: 0.6em; width: 5px; height: 5px; background: #e8752a; }
+:is(.mx-page, .ivs) :is(.inv-for, .inv-notes) ul { list-style: none; padding: 0; display: grid; gap: 0.25rem; color: #665e54; font-size: 0.93rem; }
+:is(.mx-page, .ivs) :is(.inv-for, .inv-notes) li { position: relative; padding-left: 1rem; }
+:is(.mx-page, .ivs) :is(.inv-for, .inv-notes) li::before { content: ""; position: absolute; left: 0; top: 0.6em; width: 5px; height: 5px; background: #e8752a; }
 .mx-page .mx-pa.mx-pa--bill { grid-template-columns: minmax(0, 1fr); max-width: 46rem; gap: 1.4rem; }
 .mx-page .mx-pa.mx-pa--bill + .paper { max-width: 46rem; }
 .mx-page :not(.pf) > .mx-done + .inv { margin-top: 1.4rem; }

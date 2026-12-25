@@ -14,8 +14,9 @@
 // the dollars, tap Add, and it joins the same bill as the price tiles.
 
 import { useEffect, useState } from "react";
-import { billNote } from "../lib/agreements";
-import { groupBlocks, optionTotals } from "../lib/quotes";
+import { BILL_DAYS, billNote, upkeepNote, billDay } from "../lib/agreements";
+import { addDays, todayNY } from "../lib/proposal-ready";
+import { billLine, groupBlocks, optionTotals } from "../lib/quotes";
 import EmailPaper from "./EmailPaper";
 import CopyButton from "./CopyButton";
 import PriceTile, { shortName } from "./PriceTile";
@@ -37,6 +38,8 @@ export default function QuickBill({ client, business = "", noEmail = false, onMa
   const [custom, setCustom] = useState([]); // [{ id, what, amount }] typed by hand
   const [cWhat, setCWhat] = useState("");
   const [cAmt, setCAmt] = useState("");
+  const [due, setDue] = useState(() => addDays(todayNY(), BILL_DAYS));
+  const [shootDay, setShootDay] = useState("");
   const [billTo, setBillTo] = useState(business); // the business on the invoice; empty = just their name
 
   useEffect(() => {
@@ -48,7 +51,7 @@ export default function QuickBill({ client, business = "", noEmail = false, onMa
   const first = String(client.name || "").trim().split(/\s+/)[0] || "them";
   const priceOf = (b) => optionTotals({ lines: [{ ...b, qty: 1 }] }, menu?.rate || 125).total;
   const lines = [
-    ...(menu?.blocks || []).filter((b) => picked[b.id] > 0).map((b) => ({ id: b.id, name: shortName(b.name), n: picked[b.id], each: priceOf(b) })),
+    ...(menu?.blocks || []).filter((b) => picked[b.id] > 0).map((b) => ({ id: b.id, name: shortName(b.name), n: picked[b.id], each: priceOf(b), desc: billLine({ ...b, block: b.id, qty: 1 }).desc })),
     ...custom.map((c) => ({ id: c.id, name: c.what, n: 1, each: c.amount, custom: true })),
   ];
   const total = Math.round(lines.reduce((a, l) => a + l.each * l.n, 0) * 100) / 100;
@@ -77,13 +80,15 @@ export default function QuickBill({ client, business = "", noEmail = false, onMa
       const r = await post("/api/admin/agreements", {
         kind: "invoice", name: client.name || client.email, email: client.email, phone: client.phone || "",
         business: billTo.trim(), amount: total, period: what.slice(0, 60),
-        // More than one thing: the invoice lists each with its own price.
-        note: lines.length > 1 ? billNote(lines.map((l) => ({ name: nameOf(l), cents: Math.round(l.each * l.n * 100) }))) : what.length > 60 ? what : "",
+        // Each thing with its price and what they get (lib/agreements.js).
+        note: billNote(lines.map((l) => ({ name: nameOf(l), cents: Math.round(l.each * l.n * 100), desc: l.desc })), {
+          notes: [shootDay && `Shoot date: ${billDay(shootDay)}`, picked.website > 0 && !picked.upkeep && upkeepNote], due,
+        }),
       });
       setMade({ id: r.id, url: r.url, total, what });
       // The page lists it right away under "Bills and quotes".
       if (onMade) onMade({ id: r.id, url: r.url, total, what: what.slice(0, 60) });
-      setPicked({}); setCustom([]);
+      setPicked({}); setCustom([]); setShootDay("");
     } catch (e) { setMsg(e.message); }
     finally { setBusy(false); }
   }
@@ -129,6 +134,10 @@ export default function QuickBill({ client, business = "", noEmail = false, onMa
                 ))}
               </ul>
               <label className="cpn-f qbill-to"><span>Business name on the invoice <small>leave it empty for just {client.name || "their name"}</small></span><input value={billTo} onChange={(e) => setBillTo(e.target.value)} maxLength={160} /></label>
+              <div className="qbill-days">
+                <label className="cpn-f"><span>Pay by</span><input type="date" value={due} min={todayNY()} onChange={(e) => setDue(e.target.value)} /></label>
+                <label className="cpn-f"><span>Shoot date <small>if you have one</small></span><input type="date" value={shootDay} onChange={(e) => setShootDay(e.target.value)} /></label>
+              </div>
               <button type="button" className="abtn qbill-send" onClick={send} disabled={busy}>
                 {busy ? "Putting it in…" : `Put ${dollars(total)} in ${first}'s portal`}
               </button>

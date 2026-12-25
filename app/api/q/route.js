@@ -2,10 +2,10 @@ import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { stripe, stripeConfigured } from "../../../lib/stripe";
 import { adminConfigured, supabaseAdmin } from "../../../lib/supabase-admin";
-import { BILL_NOTE_MAX, TEXT_VERSION, UPKEEP, UPKEEP_AFTER, agreementText, billNote } from "../../../lib/agreements";
+import { BILL_NOTE_MAX, TEXT_VERSION, UPKEEP, UPKEEP_AFTER, agreementText, billNote, upkeepNote } from "../../../lib/agreements";
 import { claimQuote, getQuoteByToken, patchQuote } from "../../../lib/quotes-server";
-import { lineFull, lineInfo, lineLabel, money, optionTotals, packageName, quoteTotals, quoteExpired, siteKind, QUOTE_DAYS } from "../../../lib/quotes";
-import { eventProblem, isDay, readyWhen, withJobNotes } from "../../../lib/proposal-ready";
+import { billLine, lineFull, lineInfo, lineLabel, money, optionTotals, packageName, quoteTotals, quoteExpired, siteKind, QUOTE_DAYS } from "../../../lib/quotes";
+import { eventProblem, isDay, readyWhen, todayNY, withJobNotes } from "../../../lib/proposal-ready";
 import { billIdOf } from "../../../lib/proposal";
 import { clip } from "../../../lib/visitor";
 import { resendConfigured, sendEmail } from "../../../lib/resend";
@@ -79,8 +79,11 @@ async function sign(request, db, q, b) {
   const { data: bill, error: billError } = await db.from("agreements").insert({
     ...who, token: newToken(), kind: "invoice", amount_cents: total * 100,
     // A bill's "what it's for": a short name, then every line with its price.
+    // Due the day they sign (Brandon, 2026-12-22).
     period: option.ready ? `${option.label}${option.lines.length > 1 ? " + extras" : ""}` : clip(option.lines.map((l) => lineInfo(l).title).join(" + "), 60),
-    note: clip(billNote(option.lines.map((l) => ({ name: lineLabel(l), cents: optionTotals({ lines: [l] }, q.rate).total * 100 }))) + (siteKind(option) ? ` · Website upkeep: $${UPKEEP} a month, not on this bill` : ""), BILL_NOTE_MAX),
+    note: clip(billNote(option.lines.map((l) => ({ ...billLine(l), cents: optionTotals({ lines: [l] }, q.rate).total * 100 })), {
+      notes: [when && `Date: ${when}`, siteKind(option) && upkeepNote], due: todayNY(),
+    }), BILL_NOTE_MAX),
     sign_required: false, status: "sent", agreement_text: "", text_version: TEXT_VERSION,
   }).select("id").single();
   if (billError) {
