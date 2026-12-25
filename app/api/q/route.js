@@ -2,9 +2,10 @@ import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { stripe, stripeConfigured } from "../../../lib/stripe";
 import { adminConfigured, supabaseAdmin } from "../../../lib/supabase-admin";
-import { TEXT_VERSION, agreementText } from "../../../lib/agreements";
+import { BILL_NOTE_MAX, SHOOT_TBD, TEXT_VERSION, UPKEEP, UPKEEP_AFTER, agreementText, billNote, shootWords, upkeepNote } from "../../../lib/agreements";
 import { claimQuote, getQuoteByToken, patchQuote } from "../../../lib/quotes-server";
-import { lineFull, lineInfo, lineLabel, money, packageName, quoteTotals, quoteExpired, QUOTE_DAYS } from "../../../lib/quotes";
+import { billLine, lineFull, lineInfo, lineLabel, money, needsShoot, optionTotals, packageName, quoteTotals, quoteExpired, siteKind, QUOTE_DAYS } from "../../../lib/quotes";
+import { eventProblem, isDay, readyWhen, todayNY, withJobNotes } from "../../../lib/proposal-ready";
 import { billIdOf } from "../../../lib/proposal";
 import { clip } from "../../../lib/visitor";
 import { resendConfigured, sendEmail } from "../../../lib/resend";
@@ -47,29 +48,42 @@ async function sign(request, db, q, b) {
   // Brandon changed the proposal while they had it open: they must sign the
   // price they can see.
   if (Number(b.total) !== total) return bad("This proposal was just updated. Refresh the page to see the new one.", 409);
+  // A ready-made proposal: the event date is Brandon's if he set one, else
+  // theirs, and the two-together price needs it far enough out.
+  const theirs = option.ready && !q.eventDate && isDay(b.eventDate) ? b.eventDate : "";
+  const eventDate = q.eventDate || theirs;
+  if (option.ready) {
+    const problem = eventProblem(option.ready, eventDate);
+    if (problem) return bad(problem);
+  }
+  const when = option.ready ? readyWhen(option.ready, { day: q.dayDate, event: eventDate }) : q.when || "";
   const now = new Date().toISOString();
 
   // Only one signature can win, even on a double tap.
   const agreementToken = newToken();
-  if (!(await claimQuote(db, q, { status: "signed", picked: idx, total, credit: null, agreementToken, signedName: signature, signedAt: now }))) return bad("This proposal just changed. Refresh the page.", 409);
-  const undo = async () => { try { await patchQuote(db, q.id, { status: "sent", picked: null, agreementToken: "", signedName: "", signedAt: "" }); } catch {} };
+  if (!(await claimQuote(db, q, { status: "signed", picked: idx, total, credit: null, agreementToken, signedName: signature, signedAt: now, when, upkeep: siteKind(option) ? UPKEEP : 0, ...(theirs ? { theirDate: theirs } : {}) }))) return bad("This proposal just changed. Refresh the page.", 409);
+  const undo = async () => { try { await patchQuote(db, q.id, { status: "sent", picked: null, agreementToken: "", signedName: "", signedAt: "", upkeep: 0, when: q.when || "", theirDate: "" }); } catch {} };
 
   const who = { client_name: q.name, client_email: q.email, client_phone: q.phone || "", business: q.business || "", site_url: "" };
   const { data: ag, error } = await db.from("agreements").insert({
-    ...who, token: agreementToken, kind: "job", amount_cents: 0, period: clip(q.when, 60),
+    ...who, token: agreementToken, kind: "job", amount_cents: 0, period: clip(when, 120),
     note: clip(option.lines.map(lineLabel).join(" · "), 600),
     sign_required: true, status: "signed", signed_name: signature, signed_at: now,
     signed_ip: (request.headers.get("x-forwarded-for") || "").split(",")[0].trim(),
     signed_ua: clip(request.headers.get("user-agent"), 200),
-    agreement_text: agreementText("shoot", { ...who, proposal: true, period: q.when || "", amount_cents: total * 100, lines: option.lines.map(lineFull) }),
+    agreement_text: withJobNotes(agreementText("shoot", { ...who, proposal: true, period: when, amount_cents: total * 100, lines: option.lines.map(lineFull), site: siteKind(option) }), q.jobNotes),
     text_version: `${TEXT_VERSION}-proposal`,
   }).select("id").single();
   if (error) { await undo(); return bad("Couldn't save your signature. Try again or text Brandon.", 500); }
 
   const { data: bill, error: billError } = await db.from("agreements").insert({
     ...who, token: newToken(), kind: "invoice", amount_cents: total * 100,
-    period: clip(option.lines.map((l) => lineInfo(l).title).join(" + "), 60), // a bill's "what it's for"
-    note: clip(option.lines.map(lineLabel).join(" · "), 600),
+    // A bill's "what it's for": a short name, then every line with its price.
+    // Due the day they sign (Brandon, 2026-12-22).
+    period: option.ready ? `${option.label}${option.lines.length > 1 ? " + extras" : ""}` : clip(option.lines.map((l) => lineInfo(l).title).join(" + "), 60),
+    note: clip(billNote(option.lines.map((l) => ({ ...billLine(l), cents: optionTotals({ lines: [l] }, q.rate).total * 100 })), {
+      notes: [when ? shootWords(when) : needsShoot(option.lines) && SHOOT_TBD, siteKind(option) && upkeepNote], due: todayNY(),
+    }), BILL_NOTE_MAX),
     sign_required: false, status: "sent", agreement_text: "", text_version: TEXT_VERSION,
   }).select("id").single();
   if (billError) {
@@ -104,17 +118,19 @@ async function pay(request, db, q, how) {
   if (!stripeConfigured) return bad("Card payment isn't switched on yet. Text Brandon at 845-549-4425.", 503);
   const origin = new URL(request.url).origin;
   const site = /(^|\.)rothmediaco\.com$/.test(new URL(origin).hostname) || /localhost/.test(origin) ? origin : "https://rothmediaco.com";
-  const metadata = { kind: "agreement", agreement: String(bill.id), token: bill.token, agreement_kind: "invoice", quote: String(q.id), option: packageName(option), name: q.name, business: q.business || "", phone: q.phone || "" };
+  const metadata = { kind: "agreement", agreement: String(bill.id), token: bill.token, agreement_kind: "invoice", quote: String(q.id), option: packageName(option), name: q.name, business: q.business || "", phone: q.phone || "", ...(q.upkeep ? { upkeep: String(q.upkeep) } : {}) };
   try {
     const session = await stripe("POST", "/checkout/sessions", {
       mode: "payment",
       line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: bill.amount_cents, product_data: { name: `${packageName(option)} — ${who}${q.when ? ` · ${q.when}` : ""}`, description: clip(option.lines.map(lineLabel).join(" · "), 300) || undefined } } }],
       customer_email: q.email,
       metadata,
-      payment_intent_data: { description: `Proposal: ${packageName(option)} — ${who}`, metadata },
+      // A website: keep the card, so its upkeep starts by itself (lib/booking.js).
+      ...(q.upkeep ? { customer_creation: "always", payment_method_types: ["card"] } : {}),
+      payment_intent_data: { description: `Proposal: ${packageName(option)} — ${who}`, metadata, ...(q.upkeep ? { setup_future_usage: "off_session" } : {}) },
       success_url: `${site}/q/${q.token}?s={CHECKOUT_SESSION_ID}`,
       cancel_url: `${site}/q/${q.token}`,
-      custom_text: { submit: { message: `That's ${amt}, paid in full. Receipt by email; Brandon will be in touch to plan the shoot.` } },
+      custom_text: { submit: { message: `That's ${amt}, paid in full. ${q.upkeep ? `Website upkeep, $${q.upkeep} a month, starts in ${UPKEEP_AFTER} days on this card. Stop any time at rothmediaco.com/billing. ` : ""}Receipt by email; Brandon will be in touch to ${siteKind(option) === "only" ? "get your website started" : "plan the shoot"}.` } },
     });
     return NextResponse.json({ url: session.url });
   } catch (err) {

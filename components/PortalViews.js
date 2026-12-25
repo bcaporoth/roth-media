@@ -448,6 +448,7 @@ function PayCards({ items }) {
               <strong className="pt-pay-title">{paperTitle(x)}</strong>
               <span className="pt-pay-detail">{x.detail}</span>
             </div>
+            {x.invoice && <a className="pt-see" href={x.invoice} target="_blank" rel="noopener">See invoice</a>}
             <a className="pt-pay-go" href={x.href}>{goLabel(x)}</a>
           </li>
         ))}
@@ -481,7 +482,8 @@ function AgreementRows({ items }) {
         <span className="pt-agree-detail">{x.detail}</span>
         {x.note && <span className="pt-agree-detail">{x.note}</span>}
       </div>
-      {x.href && (x.state === "todo"
+      {x.invoice && <a className="pt-see" href={x.invoice} target="_blank" rel="noopener">See invoice</a>}
+      {x.href && !(x.invoice && x.state === "done") && (x.state === "todo"
         ? <a className="pt-pay-go" href={x.href}>{goLabel(x)}</a>
         : <a className="cx-btn pt-agree-go cx-btn--ghost" href={x.href}>{goLabel(x)} <Arrow /></a>)}
     </li>

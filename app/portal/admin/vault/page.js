@@ -6,7 +6,7 @@ import { requireAdminPage } from "../../../../lib/admin-guard";
 import { supabaseAdmin } from "../../../../lib/supabase-admin";
 import { newLeadCount } from "../../../../lib/studio-data";
 import { listReleases } from "../../../../lib/releases-server";
-import { AGREEMENT_KINDS } from "../../../../lib/agreements";
+import { paperTitle } from "../../../../lib/agreements";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Vault — Studio", robots: { index: false } };
@@ -21,9 +21,9 @@ export default async function VaultPage() {
   const [newCount, releases, signedRes] = await Promise.all([
     newLeadCount(),
     listReleases(db).catch(() => null),
-    db.from("agreements").select("id, kind, client_name, client_email, business, period, amount_cents, status, text_version, agreement_text, signed_name, signed_at, signed_ip").not("signed_at", "is", null).neq("status", "void").order("signed_at", { ascending: false }).limit(500).then((r) => r, () => ({ data: [] })),
+    db.from("agreements").select("id, kind, client_name, client_email, business, period, note, amount_cents, status, text_version, agreement_text, signed_name, signed_at, signed_ip").not("signed_at", "is", null).neq("status", "void").order("signed_at", { ascending: false }).limit(500).then((r) => r, () => ({ data: [] })),
   ]);
-  const signed = (signedRes.data || []).map((a) => ({ ...a, title: AGREEMENT_KINDS[a.kind]?.title || "Agreement" }));
+  const signed = (signedRes.data || []).map((a) => ({ ...a, title: paperTitle(a) }));
   return (
     <>
       <PortalNav email={user.email} isAdmin active="admin" />
