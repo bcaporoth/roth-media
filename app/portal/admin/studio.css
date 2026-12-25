@@ -1291,6 +1291,9 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .epaper textarea { min-height: 15rem; resize: vertical; }
 .qbill-to { margin: 0.4rem 0 0.8rem; max-width: 26rem; }
 .qbill-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 0.8rem; margin: 0 0 1rem; max-width: 26rem; }
+.is-dark .qbill-days input { color-scheme: dark; }
+.ivb-shoot { margin: 0 0 0.4rem; }
+.ivb-shoot button { justify-self: start; align-self: end; min-height: 44px; }
 
 /* My plate (2026-12-11): the week on top, every open project underneath. Reuses the Today cards. */
 .plate { display: grid; gap: 0.9rem; max-width: 60rem; }

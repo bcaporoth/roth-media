@@ -2,9 +2,9 @@ import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { stripe, stripeConfigured } from "../../../lib/stripe";
 import { adminConfigured, supabaseAdmin } from "../../../lib/supabase-admin";
-import { BILL_NOTE_MAX, TEXT_VERSION, UPKEEP, UPKEEP_AFTER, agreementText, billNote, upkeepNote } from "../../../lib/agreements";
+import { BILL_NOTE_MAX, SHOOT_TBD, TEXT_VERSION, UPKEEP, UPKEEP_AFTER, agreementText, billNote, shootWords, upkeepNote } from "../../../lib/agreements";
 import { claimQuote, getQuoteByToken, patchQuote } from "../../../lib/quotes-server";
-import { billLine, lineFull, lineInfo, lineLabel, money, optionTotals, packageName, quoteTotals, quoteExpired, siteKind, QUOTE_DAYS } from "../../../lib/quotes";
+import { billLine, lineFull, lineInfo, lineLabel, money, needsShoot, optionTotals, packageName, quoteTotals, quoteExpired, siteKind, QUOTE_DAYS } from "../../../lib/quotes";
 import { eventProblem, isDay, readyWhen, todayNY, withJobNotes } from "../../../lib/proposal-ready";
 import { billIdOf } from "../../../lib/proposal";
 import { clip } from "../../../lib/visitor";
@@ -82,7 +82,7 @@ async function sign(request, db, q, b) {
     // Due the day they sign (Brandon, 2026-12-22).
     period: option.ready ? `${option.label}${option.lines.length > 1 ? " + extras" : ""}` : clip(option.lines.map((l) => lineInfo(l).title).join(" + "), 60),
     note: clip(billNote(option.lines.map((l) => ({ ...billLine(l), cents: optionTotals({ lines: [l] }, q.rate).total * 100 })), {
-      notes: [when && `Date: ${when}`, siteKind(option) && upkeepNote], due: todayNY(),
+      notes: [when ? shootWords(when) : needsShoot(option.lines) && SHOOT_TBD, siteKind(option) && upkeepNote], due: todayNY(),
     }), BILL_NOTE_MAX),
     sign_required: false, status: "sent", agreement_text: "", text_version: TEXT_VERSION,
   }).select("id").single();

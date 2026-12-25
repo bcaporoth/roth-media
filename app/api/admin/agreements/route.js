@@ -3,9 +3,10 @@ import { setPlanStop } from "../../../../lib/plan-status";
 import crypto from "node:crypto";
 import { isAdminRequest } from "../../../../lib/admin-guard";
 import { supabaseAdmin } from "../../../../lib/supabase-admin";
-import { AGREEMENT_KINDS, BILL_NOTE_MAX, RETIRED_KINDS, TEXT_VERSION, agreementText, sendCopy, signOnly } from "../../../../lib/agreements";
+import { AGREEMENT_KINDS, BILL_NOTE_MAX, RETIRED_KINDS, TEXT_VERSION, agreementText, sendCopy, shootNote, shootOf, signOnly, withShoot } from "../../../../lib/agreements";
 import { billPaidByHand } from "../../../../lib/booking";
 import { planById } from "../../../../lib/plans";
+import { isDay } from "../../../../lib/proposal-ready";
 import { clip } from "../../../../lib/visitor";
 import { PAY_METHODS, missingPaidCols, paidLine, receivedAt } from "../../../../lib/paid-by-hand";
 
@@ -49,6 +50,17 @@ export async function POST(request) {
     if (error) return bad("Couldn't mark that paid", 500);
     try { await billPaidByHand(db, row.id, { paid: row.amount_cents / 100, method }); } catch {} // from a proposal → its step 4
     return NextResponse.json({ ok: true, detailsSaved, line: paidLine(detailsSaved ? { ...base, paid_method: method, paid_ref: ref } : base) });
+  }
+  // The shoot date on a bill that is already out, paid or not. No price changes.
+  if (b.setShoot && b.id) {
+    const db = supabaseAdmin();
+    const { data: row } = await db.from("agreements").select("id, kind, status, amount_cents, period, note").eq("id", b.id).maybeSingle();
+    if (!row || row.status === "void") return bad("That bill isn't here any more", 404);
+    if (!shootOf(row)) return bad("This bill has no single shoot date to change");
+    if (b.day && !isDay(b.day)) return bad("That date doesn't look right");
+    const { data: done, error } = await db.from("agreements").update({ note: withShoot(row.note, shootNote(b.day || "", clip(b.time, 60))) }).eq("id", row.id).eq("note", row.note).select("id");
+    if (error || !done?.length) return bad("Couldn't save that date. Reload the page and try again.", 500);
+    return NextResponse.json({ ok: true });
   }
   if (RETIRED_KINDS.includes(b.kind)) return bad("That agreement is retired. Send a proposal instead: they sign the Project Agreement inside it.");
   const kind = AGREEMENT_KINDS[b.kind] && b.kind !== "job" ? b.kind : "upkeep";

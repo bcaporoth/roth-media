@@ -14,9 +14,9 @@
 // the dollars, tap Add, and it joins the same bill as the price tiles.
 
 import { useEffect, useState } from "react";
-import { BILL_DAYS, billNote, upkeepNote, billDay } from "../lib/agreements";
+import { BILL_DAYS, billNote, shootNote, upkeepNote } from "../lib/agreements";
 import { addDays, todayNY } from "../lib/proposal-ready";
-import { billLine, groupBlocks, optionTotals } from "../lib/quotes";
+import { billLine, groupBlocks, needsShoot, optionTotals } from "../lib/quotes";
 import EmailPaper from "./EmailPaper";
 import CopyButton from "./CopyButton";
 import PriceTile, { shortName } from "./PriceTile";
@@ -56,6 +56,7 @@ export default function QuickBill({ client, business = "", noEmail = false, onMa
     ...custom.map((c) => ({ id: c.id, name: c.what, n: 1, each: c.amount, custom: true })),
   ];
   const total = Math.round(lines.reduce((a, l) => a + l.each * l.n, 0) * 100) / 100;
+  const hasShoot = needsShoot(Object.keys(picked).filter((id) => picked[id] > 0).map((block) => ({ block })));
   const nameOf = (l) => (l.n > 1 ? `${l.n} × ${l.name}` : l.name);
   const what = lines.map(nameOf).join(", ");
   const typedAmt = Math.round(Number(String(cAmt).replace(/[$,\s]/g, "")) * 100) / 100;
@@ -83,7 +84,7 @@ export default function QuickBill({ client, business = "", noEmail = false, onMa
         business: billTo.trim(), amount: total, period: what.slice(0, 60),
         // Each thing with its price and what they get (lib/agreements.js).
         note: billNote(lines.map((l) => ({ name: nameOf(l), cents: Math.round(l.each * l.n * 100), details: l.details })), {
-          notes: [shootDay && `Shoot date: ${billDay(shootDay)}${shootTime.trim() ? `, ${shootTime.trim()}` : ""}`, picked.website > 0 && !picked.upkeep && upkeepNote], due,
+          notes: [(shootDay || hasShoot) && shootNote(shootDay, shootTime), picked.website > 0 && !picked.upkeep && upkeepNote], due,
         }),
       });
       setMade({ id: r.id, url: r.url, total, what });
@@ -140,6 +141,7 @@ export default function QuickBill({ client, business = "", noEmail = false, onMa
                 <label className="cpn-f"><span>Shoot date <small>if you have one</small></span><input type="date" value={shootDay} onChange={(e) => setShootDay(e.target.value)} /></label>
                 {shootDay && <label className="cpn-f"><span>Shoot time <small>if you know it</small></span><input value={shootTime} onChange={(e) => setShootTime(e.target.value)} maxLength={60} placeholder="9 AM to 12 PM" /></label>}
               </div>
+              {(hasShoot || shootDay) && <p className="gcard-meta">{shootDay ? "You can change the date later in Money, Invoices." : "No date yet? Leave it empty. The invoice says it's to be scheduled, and you add it later in Money, Invoices."}</p>}
               <button type="button" className="abtn qbill-send" onClick={send} disabled={busy}>
                 {busy ? "Putting it in…" : `Put ${dollars(total)} in ${first}'s portal`}
               </button>
