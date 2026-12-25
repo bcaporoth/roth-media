@@ -32,10 +32,10 @@ export default function InvoiceSheet({ row }) {
         <p><span>From</span><strong>{BRAND}</strong><em>{COMPANY}</em><em>{EMAIL}</em></p>
       </div>
       <div className="inv-for">
-        {(rows.length ? rows : [{ name: title, cents: row.amount_cents }]).map((r, i) => (
+        {(rows.length ? rows : [{ name: title, cents: row.amount_cents, details: [] }]).map((r, i) => (
           <div key={i} className="inv-item">
             <p className="inv-line"><strong>{r.name}</strong><b>{money(r.cents)}</b></p>
-            {r.desc && <p className="inv-desc">{r.desc}</p>}
+            {r.details.length > 0 && <ul>{r.details.map((t, k) => <li key={k}>{t}</li>)}</ul>}
           </div>
         ))}
         {items.length > 0 && <ul>{items.map((t, i) => <li key={i}>{t}</li>)}</ul>}

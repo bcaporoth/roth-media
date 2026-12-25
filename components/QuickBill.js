@@ -40,6 +40,7 @@ export default function QuickBill({ client, business = "", noEmail = false, onMa
   const [cAmt, setCAmt] = useState("");
   const [due, setDue] = useState(() => addDays(todayNY(), BILL_DAYS));
   const [shootDay, setShootDay] = useState("");
+  const [shootTime, setShootTime] = useState("");
   const [billTo, setBillTo] = useState(business); // the business on the invoice; empty = just their name
 
   useEffect(() => {
@@ -51,7 +52,7 @@ export default function QuickBill({ client, business = "", noEmail = false, onMa
   const first = String(client.name || "").trim().split(/\s+/)[0] || "them";
   const priceOf = (b) => optionTotals({ lines: [{ ...b, qty: 1 }] }, menu?.rate || 125).total;
   const lines = [
-    ...(menu?.blocks || []).filter((b) => picked[b.id] > 0).map((b) => ({ id: b.id, name: shortName(b.name), n: picked[b.id], each: priceOf(b), desc: billLine({ ...b, block: b.id, qty: 1 }).desc })),
+    ...(menu?.blocks || []).filter((b) => picked[b.id] > 0).map((b) => ({ id: b.id, name: shortName(b.name), n: picked[b.id], each: priceOf(b), details: billLine({ ...b, block: b.id, qty: 1 }).details })),
     ...custom.map((c) => ({ id: c.id, name: c.what, n: 1, each: c.amount, custom: true })),
   ];
   const total = Math.round(lines.reduce((a, l) => a + l.each * l.n, 0) * 100) / 100;
@@ -81,14 +82,14 @@ export default function QuickBill({ client, business = "", noEmail = false, onMa
         kind: "invoice", name: client.name || client.email, email: client.email, phone: client.phone || "",
         business: billTo.trim(), amount: total, period: what.slice(0, 60),
         // Each thing with its price and what they get (lib/agreements.js).
-        note: billNote(lines.map((l) => ({ name: nameOf(l), cents: Math.round(l.each * l.n * 100), desc: l.desc })), {
-          notes: [shootDay && `Shoot date: ${billDay(shootDay)}`, picked.website > 0 && !picked.upkeep && upkeepNote], due,
+        note: billNote(lines.map((l) => ({ name: nameOf(l), cents: Math.round(l.each * l.n * 100), details: l.details })), {
+          notes: [shootDay && `Shoot date: ${billDay(shootDay)}${shootTime.trim() ? `, ${shootTime.trim()}` : ""}`, picked.website > 0 && !picked.upkeep && upkeepNote], due,
         }),
       });
       setMade({ id: r.id, url: r.url, total, what });
       // The page lists it right away under "Bills and quotes".
       if (onMade) onMade({ id: r.id, url: r.url, total, what: what.slice(0, 60) });
-      setPicked({}); setCustom([]); setShootDay("");
+      setPicked({}); setCustom([]); setShootDay(""); setShootTime("");
     } catch (e) { setMsg(e.message); }
     finally { setBusy(false); }
   }
@@ -137,6 +138,7 @@ export default function QuickBill({ client, business = "", noEmail = false, onMa
               <div className="qbill-days">
                 <label className="cpn-f"><span>Pay by</span><input type="date" value={due} min={todayNY()} onChange={(e) => setDue(e.target.value)} /></label>
                 <label className="cpn-f"><span>Shoot date <small>if you have one</small></span><input type="date" value={shootDay} onChange={(e) => setShootDay(e.target.value)} /></label>
+                {shootDay && <label className="cpn-f"><span>Shoot time <small>if you know it</small></span><input value={shootTime} onChange={(e) => setShootTime(e.target.value)} maxLength={60} placeholder="9 AM to 12 PM" /></label>}
               </div>
               <button type="button" className="abtn qbill-send" onClick={send} disabled={busy}>
                 {busy ? "Putting it in…" : `Put ${dollars(total)} in ${first}'s portal`}
