@@ -100,7 +100,7 @@ export default async function PayAdminPage({ searchParams }) {
   return (
     <>
       <PortalNav email={user.email} isAdmin active="admin" />
-      <StudioShell active="pay" newCount={newCount} kick="Studio" title="Payments">
+      <StudioShell active="pay" newCount={newCount} kick="Studio · Billing" title="Payments">
         <div className="atoolbar">
           <a className="abtn" href="https://dashboard.stripe.com/payments" target="_blank" rel="noreferrer">
             Stripe payments ↗

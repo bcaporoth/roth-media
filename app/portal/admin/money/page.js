@@ -13,7 +13,7 @@ import TaxCard from "../../../../components/TaxCard";
 import { taxFor } from "../../../../lib/tax-set-aside";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Money — Studio", robots: { index: false } };
+export const metadata = { title: "Income — Studio", robots: { index: false } };
 
 const day = (ms) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 const STATUS = { paid: "In your bank", in_transit: "On its way", pending: "On its way", failed: "Failed", canceled: "Cancelled" };
@@ -30,7 +30,7 @@ export default async function MoneyPage({ searchParams }) {
   return (
     <>
       <PortalNav email={user.email} isAdmin active="admin" />
-      <StudioShell active="money-home" newCount={newCount} kick="Studio" title="Money">
+      <StudioShell active="money-home" newCount={newCount} kick="Studio · Billing" title="Income">
         <div className="mny">
           <nav className="mny-months" aria-label="Which month">
             <Link href="/portal/admin/money" className={"achip" + (which === "this" ? " is-on" : "")} aria-current={which === "this" ? "page" : undefined}>This month</Link>

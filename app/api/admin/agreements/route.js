@@ -3,10 +3,13 @@ import { setPlanStop } from "../../../../lib/plan-status";
 import crypto from "node:crypto";
 import { isAdminRequest } from "../../../../lib/admin-guard";
 import { supabaseAdmin } from "../../../../lib/supabase-admin";
-import { AGREEMENT_KINDS, BILL_NOTE_MAX, RETIRED_KINDS, TEXT_VERSION, agreementText, sendCopy, shootNote, shootOf, signOnly, withShoot } from "../../../../lib/agreements";
+import { AGREEMENT_KINDS, BILL_NOTE_MAX, RETIRED_KINDS, TEXT_VERSION, agreementText, billEdited, sendCopy, shootNote, shootOf, signOnly, withShoot } from "../../../../lib/agreements";
 import { billPaidByHand } from "../../../../lib/booking";
+import { logPaper } from "../../../../lib/paper-history";
 import { planById } from "../../../../lib/plans";
 import { isDay } from "../../../../lib/proposal-ready";
+import { billIdOf } from "../../../../lib/proposal";
+import { listQuotes } from "../../../../lib/quotes-server";
 import { clip } from "../../../../lib/visitor";
 import { PAY_METHODS, missingPaidCols, paidLine, receivedAt } from "../../../../lib/paid-by-hand";
 
@@ -60,6 +63,27 @@ export async function POST(request) {
     if (b.day && !isDay(b.day)) return bad("That date doesn't look right");
     const { data: done, error } = await db.from("agreements").update({ note: withShoot(row.note, shootNote(b.day || "", clip(b.time, 60))) }).eq("id", row.id).eq("note", row.note).select("id");
     if (error || !done?.length) return bad("Couldn't save that date. Reload the page and try again.", 500);
+    return NextResponse.json({ ok: true });
+  }
+  // Change an unpaid bill: items, prices, words, due date. Their link stays the same.
+  if (b.edit && b.id) {
+    const db = supabaseAdmin();
+    const { data: row } = await db.from("agreements").select("id, kind, status, amount_cents, period, note").eq("id", b.id).maybeSingle();
+    if (!row || row.status === "void") return bad("That bill isn't here any more", 404);
+    if (row.kind !== "invoice") return bad("Only an invoice can be changed here");
+    if (row.status === "paid") return bad("This one is already paid, so it can't be changed");
+    let quotes;
+    try { quotes = await listQuotes(db); } catch { return bad("Couldn't check that invoice. Try again.", 500); }
+    if (quotes.some((q) => billIdOf(q) === row.id)) return bad("They signed for this price. Make a new invoice for anything extra.");
+    if (b.edit.due && !isDay(b.edit.due)) return bad("That due date doesn't look right");
+    const next = billEdited(row, b.edit);
+    if (next.error) return bad(next.error);
+    // Paid, or changed somewhere else, since he opened the form: change nothing.
+    const { data: done, error } = String(b.edit.was || "") !== String(row.note || "") ? { data: [] }
+      : await db.from("agreements").update({ ...next, business: clip(b.edit.business, 160) }).eq("id", row.id).eq("status", row.status).eq("amount_cents", row.amount_cents).select("id");
+    if (error) return bad("Couldn't save that. Try again.", 500);
+    if (!done?.length) return bad("This invoice changed since you opened it. Reload the page and try again.", 409);
+    await logPaper(db, row.id, "edited", "brandon");
     return NextResponse.json({ ok: true });
   }
   if (RETIRED_KINDS.includes(b.kind)) return bad("That agreement is retired. Send a proposal instead: they sign the Project Agreement inside it.");
