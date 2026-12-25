@@ -5,7 +5,7 @@ import InvoiceBoard from "../../../../components/InvoiceBoard";
 import InvoiceSheet from "../../../../components/InvoiceSheet";
 import PaperSteps from "../../../../components/PaperSteps";
 import { requireAdminPage } from "../../../../lib/admin-guard";
-import { billLines, money, offerExpired, paperTitle, signOnly } from "../../../../lib/agreements";
+import { billLines, money, offerExpired, paperTitle, shootOf, signOnly } from "../../../../lib/agreements";
 import { isNoEmail } from "../../../../lib/no-email";
 import { paidLine } from "../../../../lib/paid-by-hand";
 import { invoiceState, paperSteps, proposalSteps } from "../../../../lib/paper-history";
@@ -66,6 +66,7 @@ export default async function InvoicesPage({ searchParams }) {
       agreement: fromProposal && q.agreementId ? tokenOf.get(q.agreementId) || q.agreementToken || "" : "",
       expired: !invoice && offerExpired(r),
       clientId: byEmail.get(r.client_email.toLowerCase())?.id || "",
+      shoot: invoice ? shootOf(r) : null,
       sheet: invoice ? <InvoiceSheet row={r} /> : null,
       steps: <PaperSteps steps={paperSteps(r, q)} title="What has happened so far" />,
     };
