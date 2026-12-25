@@ -58,7 +58,7 @@ export default function PortalNav({ email, isAdmin = false, active = "", brand =
     !isAdmin && { key: "logo", href: "/portal/logo", full: "Logo & files", short: "Logo", icon: "brand", title: "Upload or update your logo and brand files" },
     // "Your calendar" left the client menu 2026-11-30 (Brandon doesn't want a
     // calendar for clients); booking a call took its place.
-    !isAdmin && { key: "call", href: "/portal/call", full: "Book a call", short: "Call", icon: "call", title: "Pick a time for a call with Brandon" },
+    !isAdmin && { key: "call", href: "/portal/call", full: "Book", short: "Book", icon: "calendar", title: "Book a project or event, or a call with Brandon" },
     !isAdmin && { key: "chat", href: "/portal/chat", full: "Chat", short: "Chat", icon: "chat", title: "Chat with Brandon: questions, dates, ideas" },
     isAdmin && { key: "admin", href: "/portal/admin/today", full: "Studio", short: "Studio", icon: "studio" },
   ].filter(Boolean);

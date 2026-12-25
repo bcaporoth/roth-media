@@ -5,7 +5,7 @@ import GoogleReviews from "../../components/GoogleReviews";
 import SiteFooter from "../../components/SiteFooter";
 import Reveal from "../../components/Reveal";
 import BizFilm from "../../components/BizFilm";
-import { EMAIL, SAME_AS, CALENDLY } from "../../lib/site";
+import { EMAIL, SAME_AS } from "../../lib/site";
 import { AREA_SERVED, BUSINESS_ID, breadcrumbLd } from "../../lib/schema";
 import { PACKAGES, ADDONS, listedAddons, money } from "../../lib/packages";
 import DealPrice from "../../components/DealPrice";
@@ -135,7 +135,7 @@ export default function BusinessPage() {
             <p className="bz-from"><span className="cx-kick cx-kick--dim">Pricing</span> <b className="cx-num">Custom quote</b></p>
             <div className="cx-cta-row">
               <Link href={QUOTE} className="cx-btn cx-btn--light cx-btn--lg">Build my quote <Arrow /></Link>
-              <a href={CALENDLY} className="cx-btn cx-btn--ghost cx-btn--lg" target="_blank" rel="noopener noreferrer">Book a 15-minute call</a>
+              <Link href="/book" className="cx-btn cx-btn--ghost cx-btn--lg">Book a shoot or a call</Link>
             </div>
           </div>
         </header>
@@ -284,7 +284,7 @@ export default function BusinessPage() {
             <p className="cx-lede">No pressure, no surprises. You see the real number first. I&apos;ll be in touch within 24 hours.</p>
             <div className="cx-cta-row">
               <Link href={QUOTE} className="cx-btn cx-btn--light cx-btn--lg">Get my quote <Arrow /></Link>
-              <a href={CALENDLY} className="cx-btn cx-btn--ghost cx-btn--lg" target="_blank" rel="noopener noreferrer">Book a 15-minute call</a>
+              <Link href="/book" className="cx-btn cx-btn--ghost cx-btn--lg">Book a shoot or a call</Link>
               <a href={SMS_HREF} className="cx-link">or text {PHONE} <Arrow /></a>
             </div>
           </div>

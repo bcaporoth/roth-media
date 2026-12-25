@@ -1,5 +1,5 @@
 import LegalPage from "../../components/LegalPage";
-import { CALENDLY, PHONE } from "../../lib/site";
+import { PHONE } from "../../lib/site";
 
 export const metadata = {
   title: "Welcome — what to expect",
@@ -116,7 +116,7 @@ export default async function WelcomePage({ searchParams }) {
       <h2>How to reach me</h2>
       <p>
         Text or call <a href={`sms:+1${tel}`}>{PHONE}</a> — I reply the same day, Monday through Saturday.
-        Want to talk something through? <a href={CALENDLY} target="_blank" rel="noopener noreferrer">Grab a 15-minute call</a>.
+        Want to talk something through? <a href="/book?for=call">Book a 30-minute call</a>.
         The fine print lives on the <a href="/terms">terms</a> page.
       </p>
     </LegalPage>

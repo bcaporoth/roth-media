@@ -389,6 +389,20 @@
 .mx-page .qo-opt.is-on .qo-pick { color: var(--gold); }
 .mx-page .qo-done-list { margin: 0.8rem 0 0; padding-left: 1.1rem; }
 
+/* ── Book: two choices, then the form or Calendly (components/BookChoice.js) ── */
+.bk { display: grid; gap: 1.6rem; }
+.bk-doors { display: grid; gap: 0.8rem; }
+.bk-door { display: grid; gap: 0.3rem; align-content: center; min-height: 104px; padding: 1.1rem 1.2rem; text-align: left; font: inherit; color: var(--fg); background: var(--bg-2); border: 1px solid var(--line); border-radius: 2px; cursor: pointer; }
+.bk-door strong { font-family: var(--font-display), "Syne", sans-serif; font-weight: 600; font-size: 1.2rem; line-height: 1.25; letter-spacing: -0.015em; }
+.bk-door span { color: var(--dim); font-size: 0.94rem; line-height: 1.4; }
+.bk-door:hover { border-color: var(--line-strong); }
+.bk-door:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.bk-door.is-on { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+.bk-two { display: grid; gap: 1.3rem; }
+.mx-page .bk .bookcall { margin-top: 0; padding-top: 0; border-top: 0; }
+.bk input[type="date"] { color-scheme: dark; }
+@media (min-width: 640px) { .bk-doors, .bk-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
 /* Print, download or email yourself an invoice or agreement (components/PaperButtons.js). */
 .mx-page .paper { display: grid; gap: 0.8rem; max-width: 52rem; margin-top: 1.8rem; padding-top: 1.3rem; border-top: 1px solid var(--line); }
 .mx-page .pf > .paper { margin-top: 0; }

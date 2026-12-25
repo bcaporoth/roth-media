@@ -146,7 +146,7 @@ export async function POST(request) {
   <ul style="margin:0;padding:0 0 0 18px;font-size:15px;line-height:1.5;">${get.map((g) => `<li style="margin:0 0 6px;">${esc(g)}</li>`).join("")}</ul>
 </td></tr>
 <tr><td style="padding:24px 28px 0;">
-  <p style="margin:0 0 12px;font-size:15px;line-height:1.5;"><strong>Next: a 15-minute call.</strong> ${cq.cat.id === "business" ? "We pick what&rsquo;s worth pushing, who&rsquo;s on camera, and lock a shoot date." : "We plan it out and lock the date."}</p>
+  <p style="margin:0 0 12px;font-size:15px;line-height:1.5;"><strong>Next: a 30-minute call.</strong> ${cq.cat.id === "business" ? "We pick what&rsquo;s worth pushing, who&rsquo;s on camera, and lock a shoot date." : "We plan it out and lock the date."}</p>
   <p style="margin:0 0 10px;">${btn(CALENDLY, "Book the call", true)}</p>
   <p style="margin:0;">${btn(clientPayLink, "Your pay link", false)}</p>
   <p style="margin:8px 0 0;font-size:12px;color:#8a8378;">Keep this email &mdash; the pay link is yours for good. We use it once the date&rsquo;s locked.</p>
@@ -160,7 +160,7 @@ export async function POST(request) {
           to: sub.email,
           subject: `Your quote: ${cq.pkg.name} — ${money(cq.total)}${cq.pkg.per || ""}`,
           html,
-          text: `Hi ${fn},\n\n${cq.pkg.name} — ${money(cq.total)}${cq.pkg.per || ""}\n\nYou get:\n${get.map((g) => `• ${g}`).join("\n")}\n\n${dueLine}\n\nNext: a 15-minute call. Book it: ${CALENDLY}\n\nYour pay link (keep this email): ${clientPayLink}\n\nOr just text me back.\n\nBrandon · Roth Media · rothmediaco.com`,
+          text: `Hi ${fn},\n\n${cq.pkg.name} — ${money(cq.total)}${cq.pkg.per || ""}\n\nYou get:\n${get.map((g) => `• ${g}`).join("\n")}\n\n${dueLine}\n\nNext: a 30-minute call. Book it: ${CALENDLY}\n\nYour pay link (keep this email): ${clientPayLink}\n\nOr just text me back.\n\nBrandon · Roth Media · rothmediaco.com`,
         });
       } catch {}
     } else if (THANKS_KINDS.has(sub.kind) && sub.email) {

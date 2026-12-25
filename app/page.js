@@ -25,7 +25,7 @@ import CinemaMotion from "../components/home/CinemaMotion";
 import Player from "../components/home/Player";
 import HeroLoop from "../components/home/HeroLoop";
 import HomeLead from "../components/home/HomeLead";
-import { EMAIL, SOCIAL, CALENDLY, PHONE, OWNER_NAME } from "../lib/site";
+import { EMAIL, SOCIAL, PHONE, OWNER_NAME } from "../lib/site";
 import { REVIEWS, GOOGLE_RATING } from "../lib/reviews";
 import { videoUrl } from "../lib/media";
 import { businessLd } from "../lib/schema";
@@ -137,7 +137,7 @@ export default function CinemaHome() {
               </p>
               <div className="cin-hero-cta">
                 <Link href={BIZ_QUOTE} className="cin-btn cin-btn--light cin-btn--lg">Tell me what you need <Arrow /></Link>
-                <a href={CALENDLY} target="_blank" rel="noopener noreferrer" className="cin-btn cin-btn--ghost cin-btn--lg">Book a 15-min call</a>
+                <Link href="/book" className="cin-btn cin-btn--ghost cin-btn--lg">Book a shoot or a call</Link>
               </div>
               <p className="cin-hero-where">
                 {OWNER_NAME}, Waverly NY — shops, gyms, restaurants, builders, makers and real estate agents across the{" "}

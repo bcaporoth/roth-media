@@ -3,7 +3,7 @@ import PurchasePing from "./PurchasePing";
 import SiteFooter from "./SiteFooter";
 import { money } from "../lib/packages";
 import { bookingLabel } from "../lib/booking";
-import { CALENDLY, EMAIL, PHONE } from "../lib/site";
+import { EMAIL, PHONE } from "../lib/site";
 
 // What /booked shows once app/booked/page.js has checked the Stripe session.
 // Pure display: every value is worked out by the page and passed in.
@@ -76,7 +76,7 @@ export default function BookedView({ paid, m = {}, q = null, paidAmt = "", amoun
                 <li><span>I reach out within 24 hours — usually much faster — to lock in the plan: timeline, must-have moments, where to park.</span></li>
                 <li><span>Sneak peeks land within 48 hours of the shoot; the full delivery follows on the schedule in the <a href="/terms" className="qt-inline">terms</a>.</span></li>
               </ol>
-              <p className="cx-lede">Want to talk it through sooner? <a href={CALENDLY} target="_blank" rel="noopener noreferrer">Book a 15-minute call</a> or text 845-549-4425.</p>
+              <p className="cx-lede">Want to talk it through sooner? <a href="/book?for=call">Book a 30-minute call</a> or text 845-549-4425.</p>
             </div>
 
           </div>
