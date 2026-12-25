@@ -16,7 +16,7 @@ import { createSupabaseServer, portalConfigured } from "../../../../lib/supabase
 import { adminConfigured, supabaseAdmin, ADMIN_EMAIL } from "../../../../lib/supabase-admin";
 import { R2_BUCKET, r2Configured, photoKey, signedUrl, getDims, putDims } from "../../../../lib/r2";
 import { resendConfigured } from "../../../../lib/resend";
-import { resolveDesign, cleanName, pickAccent } from "../../../../lib/design";
+import { resolveDesign, sharingOn, cleanName, pickAccent } from "../../../../lib/design";
 import { dominantColors } from "../../../../lib/brand-color";
 import { galleryBrand } from "../../../../lib/brand-server";
 import { readDefaultLook, saveDefaultLook, newGalleryDesign } from "../../../../lib/default-look";
@@ -24,6 +24,7 @@ import sharp from "sharp";
 import { setOwner, sendAccessInvite } from "../../../../lib/album-access";
 import { SECTION_MAX, cleanPart, splitAlbum, joinAlbum } from "../../../../lib/albums";
 import { sortAlbumsByDate, albumDates, nyDay } from "../../../../lib/album-order";
+import { isNoEmail } from "../../../../lib/no-email";
 import { sendReady, readyRecipients } from "../../../../lib/ready-send";
 import {
   isUuid,
@@ -868,12 +869,26 @@ export async function POST(request) {
     return NextResponse.json({ ok: true, on: resolveDesign(g.design).lock === "on", locked: Boolean(lock), amount: lock?.amount || "" });
   }
 
+  // Gallery sharing on / off (lib/design.js sharingOn). No `on` = just read it.
+  if (body.action === "set-sharing") {
+    const { galleryId } = body;
+    if (!isUuid(galleryId)) return NextResponse.json({ error: "Bad request" }, { status: 422 });
+    const { data: g } = await db.from("galleries").select("id, design, clients!client_id(email)").eq("id", galleryId).maybeSingle();
+    if (!g) return NextResponse.json({ error: "Gallery not found" }, { status: 404 });
+    if (typeof body.on === "boolean") {
+      g.design = resolveDesign({ ...resolveDesign(g.design), sharing: body.on ? null : "off" });
+      const { error } = await db.from("galleries").update({ design: g.design }).eq("id", galleryId);
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+    return NextResponse.json({ ok: true, on: sharingOn(g.design), noEmail: isNoEmail(g.clients?.email) });
+  }
+
   if (body.action === "set-design") {
     const { galleryId, design } = body;
     if (!galleryId) return NextResponse.json({ error: "Bad request" }, { status: 422 });
     // whitelists font/mode/accent; the day-album covers are kept as they are
     const { data: cur } = await db.from("galleries").select("design").eq("id", galleryId).maybeSingle();
-    const clean = resolveDesign({ ...(design || {}), lock: resolveDesign(cur?.design).lock, covers: resolveDesign(cur?.design).covers, folders: resolveDesign(cur?.design).folders, names: resolveDesign(cur?.design).names, albumDates: resolveDesign(cur?.design).albumDates });
+    const clean = resolveDesign({ ...(design || {}), lock: resolveDesign(cur?.design).lock, sharing: resolveDesign(cur?.design).sharing, covers: resolveDesign(cur?.design).covers, folders: resolveDesign(cur?.design).folders, names: resolveDesign(cur?.design).names, albumDates: resolveDesign(cur?.design).albumDates });
     const { error } = await db
       .from("galleries")
       .update({ design: clean })

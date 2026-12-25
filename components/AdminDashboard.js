@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import AdminUploader from "./AdminUploader";
 import { isNoEmail } from "../lib/no-email";
+import { sharingOn } from "../lib/design";
 
 // Studio → Galleries: compact counts, search/sort, cover-photo cards, the
 // uploader and Guest Reel. The frame around it (tabs, Look, footer) is the
@@ -186,15 +187,19 @@ export default function AdminDashboard({ galleries }) {
                     <Link className="achip" href={`/portal/gallery/${g.id}`}>
                       View
                     </Link>
-                    <button
-                      type="button"
-                      className={
-                        "achip" + (copiedId === g.id ? " is-done" : "")
-                      }
-                      onClick={() => copyLink(g)}
-                    >
-                      {copiedId === g.id ? "Copied ✓" : "Copy link"}
-                    </button>
+                    {sharingOn(g.design) ? (
+                      <button
+                        type="button"
+                        className={
+                          "achip" + (copiedId === g.id ? " is-done" : "")
+                        }
+                        onClick={() => copyLink(g)}
+                      >
+                        {copiedId === g.id ? "Copied ✓" : "Copy link"}
+                      </button>
+                    ) : (
+                      <Link className="achip" href={`/portal/admin/gallery/${g.id}?tab=details`}>Sharing is off</Link>
+                    )}
                     <a
                       className="achip"
                       href={`/g/${g.share_token}`}

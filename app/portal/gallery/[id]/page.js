@@ -2,7 +2,7 @@ import { redirect, notFound } from "next/navigation";
 import { galleryLock } from "../../../../lib/gallery-lock";
 import GalleryBeacon from "../../../../components/GalleryBeacon";
 import { PortalPremiere } from "../../../../components/PortalViews";
-import { designSkin, resolveDesign, saveNameFor } from "../../../../lib/design";
+import { designSkin, resolveDesign, sharingOn, saveNameFor } from "../../../../lib/design";
 import { adminConfigured, supabaseAdmin, ADMIN_EMAIL } from "../../../../lib/supabase-admin";
 import { createSupabaseServer, portalConfigured } from "../../../../lib/supabase";
 import { r2Configured, signedUrl, photoKey, getDims, keyExists } from "../../../../lib/r2";
@@ -68,6 +68,8 @@ export default async function GalleryPage({ params, searchParams }) {
     .eq("id", id)
     .maybeSingle();
   if (!gallery) notFound();
+  // Sharing off for this gallery: with no share link, no Share button shows.
+  if (!sharingOn(gallery.design)) gallery.share_token = null;
 
   // `section` arrives with supabase/sections.sql — fall back to a flat
   // album until that migration has run.

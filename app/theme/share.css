@@ -289,3 +289,7 @@
   .sh-page .sh-hero-media { animation: none; }
   .sh-page .sh-cell img, .sh-page .sh-cell video { transition: none; }
 }
+
+/* /g/[token] with sharing off (SharingOff in components/ShareViews.js) */
+.sh-page .sh-off .cx-wrap { display: grid; gap: 1.2rem; justify-items: start; }
+.sh-page .sh-off .cx-wrap > * { margin: 0; }

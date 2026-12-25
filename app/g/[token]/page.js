@@ -1,11 +1,12 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { musicLinkFor } from "../../../lib/music-server";
 import { galleryLock } from "../../../lib/gallery-lock";
 import { resolveShareToken } from "../../../lib/share-aliases";
 import GalleryBeacon from "../../../components/GalleryBeacon";
-import { SharedAlbum } from "../../../components/ShareViews";
-import { designSkin, resolveDesign, saveNameFor, withPreviewLook } from "../../../lib/design";
+import { SharedAlbum, SharingOff } from "../../../components/ShareViews";
+import { designSkin, resolveDesign, sharingOn, saveNameFor, withPreviewLook } from "../../../lib/design";
 import { isAdminRequest } from "../../../lib/admin-guard";
+import { createSupabaseServer, portalConfigured } from "../../../lib/supabase";
 import { REVIEW_URL } from "../../../lib/site";
 import { adminConfigured, supabaseAdmin } from "../../../lib/supabase-admin";
 import { r2Configured, signedUrl, photoKey, getDims, keyExists } from "../../../lib/r2";
@@ -39,6 +40,7 @@ export async function generateMetadata({ params, searchParams }) {
       .eq("share_token", token)
       .maybeSingle();
     if (!gallery) return base;
+    if (!sharingOn(gallery.design)) return { ...base, title: "Private gallery" }; // sharing off: no name, no picture
     // A link to one photo or film (?photo=…) previews that one (2026-12-22).
     const photoQ = String((await searchParams)?.photo || "");
     if (photoQ) {
@@ -115,6 +117,26 @@ export default async function SharedGalleryPage({ params, searchParams }) {
   if (claimQ && gallery.client_id) {
     const { data: owner } = await db.from("clients").select("name, email").eq("id", gallery.client_id).maybeSingle();
     if (owner && isNoEmail(owner.email) && claimMatches(claimQ, gallery.id, owner.email)) claim = { code: claimQ, name: String(owner.name || "").trim() };
+  }
+
+  // Sharing off (lib/design.js sharingOn): the link only works for someone who
+  // is on the gallery and signed in, who goes to it in the portal. Brandon and
+  // a client opening their claim link still get in.
+  const canShare = sharingOn(gallery.design);
+  if (!canShare && !claim && !(await isAdminRequest())) {
+    const inside = `/portal/gallery/${gallery.id}`;
+    if (portalConfigured) {
+      const supabase = await createSupabaseServer();
+      const { data: { user } } = await supabase.auth.getUser();
+      const { data: theirs } = user ? await supabase.from("galleries").select("id").eq("id", gallery.id).maybeSingle() : { data: null };
+      if (theirs) {
+        const sp = await searchParams;
+        const q = new URLSearchParams();
+        for (const k of ["album", "photo"]) if (typeof sp?.[k] === "string") q.set(k, sp[k]);
+        redirect(q.size ? `${inside}?${q}` : inside);
+      }
+    }
+    return <SharingOff signIn={`/portal?next=${encodeURIComponent(inside)}`} />;
   }
 
   const skin = designSkin(gallery.design);
@@ -204,6 +226,7 @@ export default async function SharedGalleryPage({ params, searchParams }) {
       skin={skin}
       gallery={gallery}
       token={token}
+      canShare={canShare}
       eyebrow={gallery.event_date ? dateFmt(gallery.event_date) : "A Roth Media gallery"}
       items={items}
       coverUrl={coverUrl}

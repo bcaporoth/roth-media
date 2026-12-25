@@ -8,7 +8,7 @@ import { resolveShareToken } from "../../../../lib/share-aliases";
 import { adminConfigured, supabaseAdmin } from "../../../../lib/supabase-admin";
 import { r2Configured, signedUrl, photoKey } from "../../../../lib/r2";
 import { readAlbumParam, sectionMatches, splitAlbum } from "../../../../lib/albums";
-import { resolveDesign } from "../../../../lib/design";
+import { resolveDesign, sharingOn } from "../../../../lib/design";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +21,7 @@ export async function GET(request, { params }) {
     if (!adminConfigured || !r2Configured || !/^[0-9a-f-]{36}$/.test(token)) return fallback();
     const db = supabaseAdmin();
     const { data: g } = await db.from("galleries").select("id, cover_filename, design").eq("share_token", token).maybeSingle();
-    if (!g) return fallback();
+    if (!g || !sharingOn(g.design)) return fallback();
 
     const want = readAlbumParam(new URL(request.url).searchParams.get("album"));
     let key = null;
