@@ -1122,6 +1122,25 @@ body:has(.pt-gal .lightbox) .pnav-bottom, body:has(.pt-gal .lightbox) .studio-re
 .pt-music span.pt-pay-go { opacity: 0.6; }
 /* "View your website" (components/WebsiteCard.js): the address can be long, so it wraps. */
 .pt-site-url { overflow-wrap: anywhere; }
+/* "Request a change" beside it, the box it opens, and what they asked for
+   (components/WebsiteAsk.js). */
+.pt-site-go { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.pt-site button.pt-see { background: none; cursor: pointer; font-family: inherit; }
+.pt-site span.pt-see { opacity: 0.6; }
+.pt-site-form { flex: 1 1 100%; display: grid; gap: 0.6rem; }
+.pt-site-form label { font-size: 1rem; font-weight: 600; color: #f4f4f2; }
+.pt-site-form textarea { width: 100%; min-height: 7rem; padding: 0.8rem 1rem; border-radius: 12px; border: 1px solid rgba(255,255,255,0.28); background-color: rgba(0,0,0,0.28); color: #f4f4f2; font: inherit; font-size: 1rem; resize: vertical; }
+.pt-site-form textarea::placeholder { color: rgba(244,244,242,0.55); }
+.pt-site-form textarea:focus-visible { outline: 2px solid #f57920; outline-offset: 1px; }
+.pt-site-send { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; }
+.pt-site-form button.pt-pay-go { border: 0; cursor: pointer; font-family: inherit; }
+.pt-site-form button.pt-pay-go:disabled { opacity: 0.6; cursor: default; }
+.pt-site-asks { flex: 1 1 100%; list-style: none; margin: 0; padding: 0; }
+.pt-site-asks li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.2rem 1.2rem; padding: 0.6rem 0; border-top: 1px solid rgba(255,255,255,0.12); }
+.pt-site-what { flex: 1 1 14rem; min-width: 0; font-size: 0.96rem; color: #f4f4f2; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pt-site-state { flex: 0 0 auto; font-size: 0.9rem; color: rgba(244,244,242,0.72); }
+.pt-site-state.is-done { color: #8fd6a0; font-weight: 600; }
+@media (max-width: 560px) { .pt-site-go { flex: 1 1 100%; } }
 /* No invite link on file: paste the post's link and send it to Brandon
    (components/MusicAsk.js). The box and button sit under the words. */
 .pt-music-ask { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin: 0; }
