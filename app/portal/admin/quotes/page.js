@@ -15,7 +15,7 @@ export const metadata = { title: "Proposals — Studio", robots: { index: false 
 // Labels on an Inbox row that are contact details, not what they asked for.
 const SKIP = /^(first name|last name|email|phone|name|what it's for|pay link|best way to reach|for$)/i;
 
-// Studio → Money → Quotes (2026-11-15). ?from=<inbox row id> starts a new
+// Studio → Billing → Quotes (2026-11-15). ?from=<inbox row id> starts a new
 // quote with that person's details and answers filled in.
 export default async function QuotesAdmin({ searchParams }) {
   const user = await requireAdminPage();
@@ -61,7 +61,7 @@ export default async function QuotesAdmin({ searchParams }) {
   return (
     <>
       <PortalNav email={user.email} isAdmin active="admin" />
-      <StudioShell active="quotes" newCount={newCount} kick="Studio · Money" title="Proposals">
+      <StudioShell active="quotes" newCount={newCount} kick="Studio · Billing" title="Proposals">
         {error && <p className="cform-error">{error}</p>}
         <QuoteBuilder initial={quotes} settings={settings} prefill={prefill} asked={asked} clients={clients} />
       </StudioShell>

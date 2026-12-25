@@ -1,4 +1,4 @@
-/* Studio → Money → Invoices (components/InvoiceBoard.js). */
+/* Studio → Billing → Invoices (components/InvoiceBoard.js). */
 .ivb { display: grid; gap: 1.2rem; }
 .ivb :is(p, ul, em, i) { margin: 0; font-style: normal; }
 .ivb :is(.achip, .abtn) { min-height: 44px; font-size: 0.92rem; display: inline-flex; align-items: center; text-decoration: none; }
@@ -42,3 +42,19 @@
 /* On a phone: the buttons, then the invoice, then what has happened to it. */
 @media (max-width: 999px) { .ivb-side { display: contents; } .ivb-group { order: -1; } }
 @media (max-width: 560px) { .ivb-filter input { flex: 1 1 100%; } .ivb-row { padding: 0.9rem; } .ivb-body { padding: 0.2rem 0.7rem 1rem; } }
+/* Edit invoice (components/InvoiceEdit.js). */
+.ivb-edit { display: grid; gap: 1.2rem; justify-items: start; padding: 0.3rem 1.1rem 1.2rem; }
+.ivb-edit > :is(fieldset, .cpn-f, .ivb-item) { width: 100%; max-width: 46rem; box-sizing: border-box; }
+.ivb-edit fieldset { display: grid; gap: 0.9rem; justify-items: start; min-width: 0; margin: 0; padding: 0.8rem 1rem 1rem; border: 1px solid var(--line); border-radius: 12px; }
+.ivb-edit fieldset > * { max-width: 100%; }
+.ivb-edit fieldset > :is(.cpn-f, .ivb-item) { width: 100%; }
+.ivb-edit legend { padding: 0 0.4rem; font-weight: 700; font-size: 0.95rem; }
+.ivb-edit .cpn-f { margin: 0; }
+.ivb-item { display: grid; grid-template-columns: minmax(0, 1fr) 10rem; gap: 0.9rem; align-items: end; }
+.ivb-edit :is(input, textarea) { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0.6rem 0.8rem; border: 1px solid color-mix(in srgb, currentColor 32%, transparent); border-radius: 12px; background: transparent; color: inherit; font: inherit; font-size: 16px; line-height: 1.5; }
+.ivb-edit textarea { resize: vertical; }
+.is-dark .ivb-edit input { color-scheme: dark; }
+.ivb-newtotal { font-size: 1.05rem; }
+.ivb-newtotal strong { font-size: 1.5rem; margin: 0 0.6rem 0 0.3rem; }
+.ivb-newtotal span { color: var(--ink-soft); font-size: 0.95rem; }
+@media (max-width: 560px) { .ivb-edit { padding: 0.2rem 0.7rem 1rem; } .ivb-item { grid-template-columns: minmax(0, 1fr); } }

@@ -5,7 +5,7 @@ import InvoiceBoard from "../../../../components/InvoiceBoard";
 import InvoiceSheet from "../../../../components/InvoiceSheet";
 import PaperSteps from "../../../../components/PaperSteps";
 import { requireAdminPage } from "../../../../lib/admin-guard";
-import { billLines, money, offerExpired, paperTitle, shootOf, signOnly } from "../../../../lib/agreements";
+import { billEdit, billLines, money, offerExpired, paperTitle, shootOf, signOnly } from "../../../../lib/agreements";
 import { isNoEmail } from "../../../../lib/no-email";
 import { paidLine } from "../../../../lib/paid-by-hand";
 import { invoiceState, paperSteps, proposalSteps } from "../../../../lib/paper-history";
@@ -29,7 +29,7 @@ function agreementState(r) {
   return offerExpired(r) ? { tone: "", label: "Expired" } : { tone: "", label: "Not signed yet" };
 }
 
-// Studio → Money → Invoices (2026-12-23, Brandon: "make my viewing and dishing
+// Studio → Billing → Invoices (2026-12-23, Brandon: "make my viewing and dishing
 // out these very easy also let me easily see the details of the invoices").
 // ?open=<id> opens one · ?client=<client id> starts a new one for them.
 export default async function InvoicesPage({ searchParams }) {
@@ -67,6 +67,7 @@ export default async function InvoicesPage({ searchParams }) {
       expired: !invoice && offerExpired(r),
       clientId: byEmail.get(r.client_email.toLowerCase())?.id || "",
       shoot: invoice ? shootOf(r) : null,
+      edit: r.kind === "invoice" && !paid && !fromProposal ? { ...billEdit(r), business: r.business || "" } : null,
       sheet: invoice ? <InvoiceSheet row={r} /> : null,
       steps: <PaperSteps steps={paperSteps(r, q)} title="What has happened so far" />,
     };
@@ -93,7 +94,7 @@ export default async function InvoicesPage({ searchParams }) {
   return (
     <>
       <PortalNav email={user.email} isAdmin active="admin" />
-      <StudioShell active="invoices" newCount={newCount} kick="Studio · Money" title="Invoices">
+      <StudioShell active="invoices" newCount={newCount} kick="Studio · Billing" title="Invoices">
         {papers.error && <p className="cform-error">Couldn&apos;t load your invoices. Reload the page to try again.</p>}
         <InvoiceBoard items={items} clients={clients} openId={String(sp?.open || "")} clientId={String(sp?.client || "")} />
         {!tracks && <p className="inbox-hint">The dates an invoice was emailed and opened show here once <code>supabase/invoice-history.sql</code> has run.</p>}

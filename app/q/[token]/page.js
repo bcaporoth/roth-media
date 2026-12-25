@@ -26,7 +26,7 @@ export const dynamic = "force-dynamic";
 
 const longDay = (d) => d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "America/New_York" });
 
-// A private link Brandon sends one client (Studio → Money → Proposals), in
+// A private link Brandon sends one client (Studio → Billing → Proposals), in
 // four numbered steps (lib/proposal.js): read it, sign, pay, booked. The page
 // opens on whatever step they are on, so the same link works all the way.
 export default async function QuotePage({ params, searchParams }) {
