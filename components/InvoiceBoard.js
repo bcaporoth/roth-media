@@ -27,6 +27,31 @@ async function save(payload) {
   if (!res.ok) throw new Error(j.error || "Couldn't save that");
 }
 
+// The shoot date the client sees on their invoice. Empty = "to be scheduled".
+function ShootDate({ x, onChange }) {
+  const [day, setDay] = useState(x.shoot.day), [time, setTime] = useState(x.shoot.time);
+  const [state, setState] = useState(""), [err, setErr] = useState("");
+  const first = x.name.split(/\s+/)[0] || "They";
+  const same = day === x.shoot.day && time.trim() === x.shoot.time;
+  async function submit(e) {
+    e.preventDefault();
+    setErr(""); setState("busy");
+    try { await save({ setShoot: true, id: x.id, day, time: day ? time : "" }); setState("done"); onChange(); } catch (er) { setErr(er.message); setState(""); }
+  }
+  return (
+    <section className="ivb-group">
+      <h3>Shoot date</h3>
+      <form className="qbill-days ivb-shoot" onSubmit={submit}>
+        <label className="cpn-f"><span>Date</span><input type="date" value={day} onChange={(e) => { setDay(e.target.value); setState(""); }} /></label>
+        <label className="cpn-f"><span>Time <small>if you know it</small></span><input value={time} onChange={(e) => { setTime(e.target.value); setState(""); }} maxLength={60} placeholder="9 AM to 12 PM" disabled={!day} /></label>
+        <button type="submit" className="achip" disabled={same || state === "busy"}>{state === "busy" ? "Saving…" : "Save date"}</button>
+      </form>
+      <p className="gcard-meta" role="status">{state === "done" ? `Saved. ${first} sees it on the invoice now.` : x.shoot.day ? `${first} sees this on the invoice.` : x.shoot.line ? "The invoice says the date is to be scheduled." : "There is no shoot date on this invoice."}</p>
+      {err && <p className="cform-error" role="alert">{err}</p>}
+    </section>
+  );
+}
+
 function Details({ x, onChange, onPaid }) {
   const [paying, setPaying] = useState(false);
   const [sure, setSure] = useState(false);
@@ -62,6 +87,7 @@ function Details({ x, onChange, onPaid }) {
               : <div className="gcard-actions"><button type="button" className="achip" onClick={() => setPaying(true)}>Mark paid</button></div>}
           </section>
         )}
+        {x.shoot && <ShootDate x={x} onChange={onChange} />}
         <section className="ivb-group">
           <h3>Look or print</h3>
           <div className="gcard-actions">
