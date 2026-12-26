@@ -14,8 +14,8 @@
 // keep its customers coming back, or reach more people. Friend to friend,
 // professional work.
 // 2026-12-25, Brandon: the words should feel like "I probably walked in", a
-// local who stopped by. The LOOK stays exactly this sleek; a warmer-coloured
-// version was tried the same day and he turned it down.
+// local who stopped by. The look stays this sleek and dark, only warmer; a barn
+// red and cream version was tried the same day and he turned it down.
 // No "chapters", no timecode, no rail. No prices and no tiers on the page:
 // every button goes to an inquiry; plans live in the client's portal.
 // /business and /personal redirect to /#business and /#personal; /weddings is
@@ -156,6 +156,11 @@ export default function CinemaHome() {
                 still plays it. */}
             <div className="cin-hero-offer cin-hero-offer--solo">
               <div className="cin-hero-how">
+                <div className="cin-hero-host">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/card-avatar.jpg" alt="Brandon Roth, smiling" width="84" height="84" />
+                  <p><strong>Good to meet you.</strong><span>Brandon Roth, Waverly, NY</span></p>
+                </div>
                 <p className="cin-lead-kick">How it works</p>
                 <ol className="cin-hero-steps">
                   {QUOTE_STEPS.map((st) => (
