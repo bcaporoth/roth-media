@@ -13,19 +13,15 @@
 // people through the door and make more sales, for a business trying to grow,
 // keep its customers coming back, or reach more people. Friend to friend,
 // professional work.
-// 2026-12-25, Brandon: "make my landing page feel much more cozy, like the 'I
-// probably walked in' vibe". Same four sections, same links and films, but it
-// now opens on Brandon at the shop door instead of a dark film: barn red, warm
-// milk and marigold, soft lettering (app/home-cozy.css sits on top of home.css).
-// The moving film from the old opening plays at the top of The work.
+// 2026-12-25, Brandon: the words should feel like "I probably walked in", a
+// local who stopped by. The LOOK stays exactly this sleek; a warmer-coloured
+// version was tried the same day and he turned it down.
 // No "chapters", no timecode, no rail. No prices and no tiers on the page:
 // every button goes to an inquiry; plans live in the client's portal.
 // /business and /personal redirect to /#business and /#personal; /weddings is
 // the one deeper page.
 import Link from "next/link";
-import localFont from "next/font/local";
 import "./home.css";
-import "./home-cozy.css";
 import BrandLogo from "../components/BrandLogo";
 import { BrandHomeLink, PortalLoginLink } from "../components/SignedInLinks";
 import CinemaMotion from "../components/home/CinemaMotion";
@@ -37,10 +33,6 @@ import { REVIEWS, GOOGLE_RATING } from "../lib/reviews";
 import { videoUrl } from "../lib/media";
 import { businessLd } from "../lib/schema";
 import { CITIES } from "../lib/cities";
-
-// Only this page uses these two: the soft headline letters and the handwriting.
-const caprasimo = localFont({ src: "../lib/fonts/Caprasimo-latin.woff2", weight: "400", variable: "--font-cozy", display: "swap" });
-const gochi = localFont({ src: "../lib/fonts/GochiHand-latin.woff2", weight: "400", variable: "--font-hand", display: "swap" });
 
 export const metadata = {
   alternates: { canonical: "/" },
@@ -60,7 +52,11 @@ const SMS_HREF = "sms:+18455494425";
 // Business + events are quote-first (2026-11-15): no package prices on the
 // site. They answer four questions, Brandon sends three options.
 const BIZ_QUOTE = "/quote?for=business";
-const QUOTE_STEPS = ["Tell me what you need", "We talk it through", "Pick what fits"];
+const QUOTE_STEPS = [
+  { n: "01", title: "Tell me what you need", say: "Three quick questions: what you're trying to do, where it'll show up, and how often." },
+  { n: "02", title: "We talk it through", say: "I read it and get back to you about what fits your business." },
+  { n: "03", title: "Pick what fits", say: "Your options show up in your client portal. Pick one, sign and pay there." },
+];
 
 const RE_QUOTE = "/quote?for=realestate";
 
@@ -72,8 +68,7 @@ const PERSONAL = [
   {
     id: "weddings", name: "Weddings",
     say: "A wedding film or full-day photography. The engagement session is free with your wedding.",
-    // photos/24 with the pale blurred strip along its bottom edge cropped off
-    img: "/weddings-card.jpg", alt: "A bride and groom standing together in an open field", pos: "50% 62%",
+    img: "/photos/24-wedding-a-world-of-their-own.jpg", alt: "A bride and groom standing together in an open field", pos: "50% 62%",
     cta: "Send my inquiry", href: "/quote?for=wedding", more: { text: "See weddings", href: "/weddings" },
   },
   {
@@ -97,7 +92,7 @@ function Arrow() {
 
 export default function CinemaHome() {
   return (
-    <div className={`rm-cinema rm-cozy ${caprasimo.variable} ${gochi.variable}`}>
+    <div className="rm-cinema">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
@@ -118,60 +113,72 @@ export default function CinemaHome() {
       </header>
 
       <main>
-        {/* ── 1 · Opening: Brandon at the door, what this is, the two buttons ── */}
-        <section className="cz-hero" id="top">
-          <div className="cz-hero-in">
-            <h1>
-              <span>Hey, I’m Brandon.</span>{" "}
-              <span>I probably walked in.</span>
-            </h1>
+        {/* ── 1 · Opening: what this is, who it's for, the two buttons ── */}
+        <section className="cin-hero" id="top">
+          <div className="cin-hero-media">
+            {/* 2026-12-11, Brandon: a moving film here instead of the still gym
+                photo (/photos/41-gym-mid-set-laughter.jpg). Silent loop cut
+                from the Croft event, the powerlifting club and the Corning
+                listing; see components/home/HeroLoop.js. */}
+            <HeroLoop src={videoUrl("/home-loop.mp4")} poster="/home-loop-poster.jpg" />
+          </div>
+          <div className="cin-hero-shade" aria-hidden="true" />
 
-            {/* The door: his photo in the glass, leaning in to say hi. */}
-            <div className="cz-door">
-              <div className="cz-door-glass">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/about-brandon.png" alt="Brandon Roth, smiling, leaning in to say hello" fetchPriority="high" />
-              </div>
-              <span className="cz-sign" aria-hidden="true">Got a minute?</span>
-              <span className="cz-door-knob" aria-hidden="true" />
-              <span className="cz-door-panel" aria-hidden="true" />
-            </div>
-
-            <div className="cz-hero-say">
-              <p className="cz-hero-pitch">
+          <div className="cin-hero-grid">
+            <div className="cin-hero-title">
+              {/* 2026-12-05, Brandon: take "and ads" off the line above the headline too. */}
+              <p className="cin-kick">Media for local businesses · Twin Tiers</p>
+              <h1>
+                <span className="cin-mask"><span>Hey, I’m Brandon.</span></span>
+                <span className="cin-mask"><span>I probably walked in.</span></span>
+              </h1>
+              <p className="cin-hero-pitch">
+                {/* 2026-12-05, Brandon: "I make the content. Make sure you never touch the camera. I don't really like the ads part." */}
                 I stop by local shops, say hi, and ask what you’re working on.
                 Then I make the videos and photos that bring more people
                 through your door. You never touch a camera.
               </p>
-              <div className="cz-hero-cta">
+              <div className="cin-hero-cta">
                 <Link href={BIZ_QUOTE} className="cin-btn cin-btn--light cin-btn--lg">Tell me what you need <Arrow /></Link>
                 <a href={CALENDLY} target="_blank" rel="noopener noreferrer" className="cin-btn cin-btn--ghost cin-btn--lg">Book a call</a>
               </div>
-              <p className="cz-hero-where">
+              <p className="cin-hero-where">
                 Haven’t met yet? I’m in Waverly, NY, and I work with shops, gyms,
-                restaurants, builders, makers and real estate agents across
-                the Twin Tiers &amp; Finger Lakes.
+                restaurants, builders, makers and real estate agents across the{" "}
+                <strong>Twin Tiers &amp; Finger Lakes</strong>.
               </p>
+            </div>
+            {/* Watch + how it works: the ad on the left, the three steps beside it. */}
+            {/* 2026-12-05, Brandon: "We have to get rid of this video here as well."
+                The 30-second talking ad (/reels/roth-ad.mp4) is off the homepage;
+                the box is just the three steps. The ad landing page /go/business
+                still plays it. */}
+            <div className="cin-hero-offer cin-hero-offer--solo">
+              <div className="cin-hero-how">
+                <p className="cin-lead-kick">How it works</p>
+                <ol className="cin-hero-steps">
+                  {QUOTE_STEPS.map((st) => (
+                    <li key={st.n}>
+                      <span aria-hidden="true">{st.n}</span>
+                      <strong>{st.title}</strong>
+                      {/* 2026-12-11: titles only. The sentence under each step
+                          (st.say) is off the page: fewer words up top. */}
+                    </li>
+                  ))}
+                </ol>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* ── 2 · The work: the moving film, three films, one Google review, the locals ── */}
+        {/* ── 2 · The work: three films, one Google review, the locals ── */}
         <section className="cin-chapter cin-work" id="business">
-          <div className="cin-sec-head cz-work-head">
-            <div>
-              <h2 className="cin-card-title">
-                <span className="cin-mask"><span>Your people, your work.</span></span>
-                <span className="cin-mask"><span>Not stock footage.</span></span>
-              </h2>
-              <p className="cz-work-say">Content that converts, not just views. Tap one to watch.</p>
-            </div>
-            {/* 2026-12-11, Brandon: a moving film, not a still. Silent loop cut
-                from the Croft event, the powerlifting club and the Corning
-                listing; see components/home/HeroLoop.js. */}
-            <div className="cz-loop">
-              <HeroLoop src={videoUrl("/home-loop.mp4")} poster="/home-loop-poster.jpg" />
-            </div>
+          <div className="cin-sec-head">
+            <p className="cin-kick cin-rise">The work · tap to play</p>
+            <h2 className="cin-card-title">
+              <span className="cin-mask"><span>Your people, your work.</span></span>
+              <span className="cin-mask"><span>Not stock footage.</span></span>
+            </h2>
           </div>
 
           <div className="cin-bento">
@@ -240,19 +247,16 @@ export default function CinemaHome() {
           <div className="cin-start-me cin-rise">
             <div className="cin-start-photo">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/reels/croft-lumber-flash-film-poster.jpg" alt="The painted Croft Lumber Co. wall in Sayre at golden hour" loading="lazy" />
+              <img src="/about-brandon.png" alt="Brandon Roth" loading="lazy" />
             </div>
             <h2 className="cin-h2">Let’s just talk.</h2>
             <p>
               I keep it family style, friend to friend, and the work is
-              professional. I’m local to the Valley, most of my work comes by
-              word of mouth, and I’d love to work with you.
+              professional. I’ll guide you when you need it, and we keep it
+              easy and relaxed.
             </p>
-            <ol className="cz-steps" aria-label="How it works">
-              {QUOTE_STEPS.map((t) => <li key={t}>{t}</li>)}
-            </ol>
-            <p className="cz-signoff">Brandon</p>
-            <a href={SMS_HREF} className="cin-link">or text me, {PHONE} <Arrow /></a>
+            <p>Most of my work comes by word of mouth. I’m local to the Valley, and I’d love to work with you.</p>
+            <a href={SMS_HREF} className="cin-link">or text {PHONE} <Arrow /></a>
           </div>
           <div className="cin-start-form cin-rise">
             <HomeLead />
@@ -262,6 +266,7 @@ export default function CinemaHome() {
         {/* ── 4 · Personal: weddings + portraits. /personal lands here; /weddings is the one deeper page. ── */}
         <section className="cin-chapter cin-pers" id="personal">
           <div className="cin-sec-head">
+            <p className="cin-kick cin-rise">Personal · Twin Tiers</p>
             <h2 className="cin-card-title">
               <span className="cin-mask"><span>Weddings &amp; portraits, too.</span></span>
             </h2>
