@@ -120,7 +120,8 @@ export default function CinemaHome() {
                 photo (/photos/41-gym-mid-set-laughter.jpg). Silent loop cut
                 from the Croft event, the powerlifting club and the Corning
                 listing; see components/home/HeroLoop.js. */}
-            <HeroLoop src={videoUrl("/home-loop.mp4")} poster="/home-loop-poster.jpg" />
+            {/* #t=0.2 starts past the film's damaged first frame (blue-green blocks) */}
+            <HeroLoop src={`${videoUrl("/home-loop.mp4")}#t=0.2`} poster="/home-loop-poster.jpg" />
           </div>
           <div className="cin-hero-shade" aria-hidden="true" />
 

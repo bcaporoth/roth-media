@@ -666,6 +666,8 @@
 @media (min-width: 1100px) {
   .rm-cinema .cin-hero-grid { grid-template-columns: minmax(0, 1.15fr) minmax(22rem, 30rem); align-items: start; column-gap: 2.5rem; padding-right: var(--gut); }
   .rm-cinema .cin-hero-grid .cin-hero-title { padding-top: 2.2rem; }
+  /* beside the How it works box: sized to the column so "I probably walked in." stays on one line */
+  .rm-cinema .cin-hero h1 { font-size: min(5.2vw, 5.2rem, calc((100vw - 640px) / 10)); }
   .rm-cinema .cin-hero-offer { margin: 0 0 2rem; }
 }
 
