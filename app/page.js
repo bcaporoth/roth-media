@@ -13,6 +13,9 @@
 // people through the door and make more sales, for a business trying to grow,
 // keep its customers coming back, or reach more people. Friend to friend,
 // professional work.
+// 2026-12-25, Brandon: the words should feel like "I probably walked in", a
+// local who stopped by. The look stays this sleek and dark, only warmer; a barn
+// red and cream version was tried the same day and he turned it down.
 // No "chapters", no timecode, no rail. No prices and no tiers on the page:
 // every button goes to an inquiry; plans live in the client's portal.
 // /business and /personal redirect to /#business and /#personal; /weddings is
@@ -23,9 +26,10 @@ import BrandLogo from "../components/BrandLogo";
 import { BrandHomeLink, PortalLoginLink } from "../components/SignedInLinks";
 import CinemaMotion from "../components/home/CinemaMotion";
 import Player from "../components/home/Player";
+import WarmLight from "../components/home/WarmLight";
 import HeroLoop from "../components/home/HeroLoop";
 import HomeLead from "../components/home/HomeLead";
-import { EMAIL, SOCIAL, CALENDLY, PHONE, OWNER_NAME } from "../lib/site";
+import { EMAIL, SOCIAL, CALENDLY, PHONE } from "../lib/site";
 import { REVIEWS, GOOGLE_RATING } from "../lib/reviews";
 import { videoUrl } from "../lib/media";
 import { businessLd } from "../lib/schema";
@@ -95,6 +99,7 @@ export default function CinemaHome() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
       />
       <CinemaMotion />
+      <WarmLight />
 
       {/* ── Header: logo, Get started, Client login. Nothing else (Brandon, 2026-12-23).
           On phones Get started, Text and Call live in the dock at the bottom. ── */}
@@ -117,7 +122,8 @@ export default function CinemaHome() {
                 photo (/photos/41-gym-mid-set-laughter.jpg). Silent loop cut
                 from the Croft event, the powerlifting club and the Corning
                 listing; see components/home/HeroLoop.js. */}
-            <HeroLoop src={videoUrl("/home-loop.mp4")} poster="/home-loop-poster.jpg" />
+            {/* #t=0.2 starts past the film's damaged first frame (blue-green blocks) */}
+            <HeroLoop src={`${videoUrl("/home-loop.mp4")}#t=0.2`} poster="/home-loop-poster.jpg" />
           </div>
           <div className="cin-hero-shade" aria-hidden="true" />
 
@@ -126,21 +132,22 @@ export default function CinemaHome() {
               {/* 2026-12-05, Brandon: take "and ads" off the line above the headline too. */}
               <p className="cin-kick">Media for local businesses · Twin Tiers</p>
               <h1>
-                <span className="cin-mask"><span>Content that converts.</span></span>
-                <span className="cin-mask"><span>Not just views.</span></span>
+                <span className="cin-mask"><span>Hey, I’m Brandon.</span></span>
+                <span className="cin-mask"><span>I probably walked in.</span></span>
               </h1>
               <p className="cin-hero-pitch">
-                <strong>More people through the door. More sales.</strong>{" "}
                 {/* 2026-12-05, Brandon: "I make the content. Make sure you never touch the camera. I don't really like the ads part." */}
-                Trying to grow, keep your customers coming back, or reach more
-                people nearby? I make the content. You never touch a camera.
+                I stop by local shops, say hi, and ask what you’re working on.
+                Then I make the videos and photos that bring more people
+                through your door. You never touch a camera.
               </p>
               <div className="cin-hero-cta">
                 <Link href={BIZ_QUOTE} className="cin-btn cin-btn--light cin-btn--lg">Tell me what you need <Arrow /></Link>
-                <a href={CALENDLY} target="_blank" rel="noopener noreferrer" className="cin-btn cin-btn--ghost cin-btn--lg">Book a 15-min call</a>
+                <a href={CALENDLY} target="_blank" rel="noopener noreferrer" className="cin-btn cin-btn--ghost cin-btn--lg">Book a call</a>
               </div>
               <p className="cin-hero-where">
-                {OWNER_NAME}, Waverly NY — shops, gyms, restaurants, builders, makers and real estate agents across the{" "}
+                Haven’t met yet? I’m in Waverly, NY, and I work with shops, gyms,
+                restaurants, builders, makers and real estate agents across the{" "}
                 <strong>Twin Tiers &amp; Finger Lakes</strong>.
               </p>
             </div>
@@ -151,6 +158,11 @@ export default function CinemaHome() {
                 still plays it. */}
             <div className="cin-hero-offer cin-hero-offer--solo">
               <div className="cin-hero-how">
+                <div className="cin-hero-host">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/card-avatar.jpg" alt="Brandon Roth, smiling" width="84" height="84" />
+                  <p><strong>Good to meet you.</strong><span>Brandon Roth, Waverly, NY</span></p>
+                </div>
                 <p className="cin-lead-kick">How it works</p>
                 <ol className="cin-hero-steps">
                   {QUOTE_STEPS.map((st) => (
@@ -222,7 +234,7 @@ export default function CinemaHome() {
 
           {/* Locals worked with: one line that drifts sideways (still for reduced motion). */}
           <div className="cin-locals cin-rise">
-            <p className="cin-locals-kick">Locals I&apos;ve worked with</p>
+            <p className="cin-locals-kick">Neighbors I&apos;ve worked with</p>
             <div className="cin-locals-view">
               <ul className="cin-locals-track">
                 {LOCALS.map((n) => <li key={n}>{n}</li>)}
@@ -245,7 +257,7 @@ export default function CinemaHome() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/about-brandon.png" alt="Brandon Roth" loading="lazy" />
             </div>
-            <h2 className="cin-h2">Hi, I’m Brandon.</h2>
+            <h2 className="cin-h2">Let’s just talk.</h2>
             <p>
               I keep it family style, friend to friend, and the work is
               professional. I’ll guide you when you need it, and we keep it
@@ -264,7 +276,7 @@ export default function CinemaHome() {
           <div className="cin-sec-head">
             <p className="cin-kick cin-rise">Personal · Twin Tiers</p>
             <h2 className="cin-card-title">
-              <span className="cin-mask"><span>Weddings &amp; portraits.</span></span>
+              <span className="cin-mask"><span>Weddings &amp; portraits, too.</span></span>
             </h2>
           </div>
           <div className="cin-pers-grid">
