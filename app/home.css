@@ -772,7 +772,7 @@
 .rm-cinema .cin-btn { border-radius: 10px; text-transform: none; letter-spacing: 0.01em; font-size: 0.98rem; }
 .rm-cinema .cin-nav-login { font-size: 0.92rem; }
 .rm-cinema .cin-dock a { text-transform: none; letter-spacing: 0.01em; font-size: 0.92rem; }
-.rm-cinema .cin-hero-vid { filter: brightness(0.86) sepia(0.22) saturate(1.12); }
+.rm-cinema .cin-hero-vid { filter: brightness(0.98) sepia(0.18) saturate(1.12); }
 .rm-cinema .cin-hero-offer { border-radius: 16px; background: linear-gradient(155deg, rgba(66, 45, 30, 0.86), rgba(29, 20, 14, 0.93)); border-color: rgba(236, 190, 130, 0.24); }
 /* Brandon's face on the first screen, over the three steps */
 .rm-cinema .cin-hero-host { display: flex; align-items: center; gap: 0.9rem; padding-bottom: 0.95rem; border-bottom: 1px solid var(--line); }
@@ -784,12 +784,21 @@
 .rm-cinema .cin-start-photo, .rm-cinema .cin-pers-card, .rm-cinema .cin-player-frame { border-radius: 14px; }
 .rm-cinema .cin-lead { border-radius: 16px; background: rgba(41, 29, 21, 0.92); }
 .rm-cinema .cin-lead input, .rm-cinema .cin-lead textarea, .rm-cinema .cin-lead-pill { border-radius: 9px; }
-/* lamplight: a soft amber pool behind the work and behind Brandon */
-.rm-cinema .cin-work { background: radial-gradient(ellipse 60rem 32rem at 82% 52%, rgba(222, 140, 66, 0.17), rgba(222, 140, 66, 0)); }
-.rm-cinema .cin-start { max-width: none; padding-left: max(var(--gut), calc((100% - 1240px) / 2)); padding-right: max(var(--gut), calc((100% - 1240px) / 2)); background: radial-gradient(ellipse 48rem 28rem at 22% 50%, rgba(232, 150, 72, 0.27), rgba(232, 150, 72, 0)); }
-.rm-cinema .cin-pers { background: linear-gradient(var(--bg), var(--bg-2) 14rem); }
+.rm-cinema .cin-start { max-width: none; padding-left: max(var(--gut), calc((100% - 1240px) / 2)); padding-right: max(var(--gut), calc((100% - 1240px) / 2)); }
+/* Waves of amber light behind the whole page (components/home/WarmLight.js).
+   The sections are see-through so they carry from top to bottom, and the hero
+   film fades out into them. */
+.rm-cinema .cin-light { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; z-index: -1; pointer-events: none; }
+.rm-cinema .cin-hero-offer { box-shadow: 0 10px 20px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.07); }
+/* ends early because the film grows and slides down a little as you scroll */
+.rm-cinema .cin-hero-media { -webkit-mask-image: linear-gradient(#000 50%, transparent 82%); mask-image: linear-gradient(#000 50%, transparent 82%); }
+.rm-cinema .cin-hero-shade { -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent); }
+.rm-cinema .cin-pers { background: linear-gradient(rgba(23, 16, 11, 0), rgba(41, 29, 21, 0.45) 14rem); }
 .rm-cinema .cin-footer { background: #100a07; }
+@media (max-width: 799.98px) {
+  .rm-cinema .cin-hero-shade { background: none; }
+}
 @media (min-width: 800px) {
-  .rm-cinema .cin-hero-vid { filter: brightness(0.7) sepia(0.24) saturate(1.15) contrast(1.03); }
+  .rm-cinema .cin-hero-vid { filter: brightness(0.9) sepia(0.2) saturate(1.15); }
   .rm-cinema .cin-hero-host img { width: 84px; height: 84px; }
 }

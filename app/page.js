@@ -26,6 +26,7 @@ import BrandLogo from "../components/BrandLogo";
 import { BrandHomeLink, PortalLoginLink } from "../components/SignedInLinks";
 import CinemaMotion from "../components/home/CinemaMotion";
 import Player from "../components/home/Player";
+import WarmLight from "../components/home/WarmLight";
 import HeroLoop from "../components/home/HeroLoop";
 import HomeLead from "../components/home/HomeLead";
 import { EMAIL, SOCIAL, CALENDLY, PHONE } from "../lib/site";
@@ -98,6 +99,7 @@ export default function CinemaHome() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }}
       />
       <CinemaMotion />
+      <WarmLight />
 
       {/* ── Header: logo, Get started, Client login. Nothing else (Brandon, 2026-12-23).
           On phones Get started, Text and Call live in the dock at the bottom. ── */}
