@@ -18,7 +18,7 @@ export default function SafelistGo({ url, className = "" }) {
   }
   return (
     <button type="button" className={"sl-go" + (done ? " is-done" : "") + (className ? ` ${className}` : "")} onClick={go} title="Copy the link and open Epidemic's Safelist page" aria-label="Copy the link and open Epidemic's Safelist page">
-      <span aria-hidden="true">{done ? "📋 ✓" : "📋 ➜"}</span> {done ? "Copied. Paste on Epidemic" : "Copy + open Epidemic"}
+      {done ? "Copied ✓" : "Copy + open ↗"}
     </button>
   );
 }

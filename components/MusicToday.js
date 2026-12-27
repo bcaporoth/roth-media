@@ -73,17 +73,12 @@ export default function MusicToday({ music }) {
       <header className="tcard-head">
         <span className="kick-sm">🎵 Music{left ? ` · ${left} to do` : ""}</span>
       </header>
-      <p className="mt-why">So Facebook, Instagram and YouTube don&rsquo;t flag the music in your videos, Epidemic needs the link to each client post. Anything below needs you.</p>
+      <p className="mt-why">Client posts to clear so the music isn&rsquo;t flagged.</p>
 
       {jobs.length === 0 ? (
         <p className="mt-clear">✓ Nothing to add right now.</p>
       ) : (
         <>
-          <ol className="mt-how">
-            <li>Tap the orange button. The link is copied and Epidemic opens.</li>
-            <li>On Epidemic, paste it and save.</li>
-            <li>Come back, tap ✓.</li>
-          </ol>
           <ul className="sl-list">
             {jobs.map((j) => (
               <li key={j.key} className={"sl-row" + (done[j.key] ? " is-on" : "")}>
@@ -98,6 +93,7 @@ export default function MusicToday({ music }) {
               </li>
             ))}
           </ul>
+          <p className="mt-how1">Copy + open → paste on Epidemic → ✓</p>
         </>
       )}
       {msg && <p className="cform-error" role="alert">{msg}</p>}
@@ -105,22 +101,14 @@ export default function MusicToday({ music }) {
       {/* The self-clear link: clients clear their own videos, no work for Brandon. */}
       <div className={"mt-self" + (linkOk ? "" : " is-warn")}>
         <p className="mt-self-top">
-          <strong>Self-clear link</strong>
+          <span title="Lets clients clear their own videos. Lasts 30 days or 5 videos.">Self-clear link</span>
           <span className={"mt-pill" + (linkOk ? " is-ok" : " is-bad")}>
-            {shared.live ? (soon ? `⚠ Ends ${shared.ends}` : `✓ Working${shared.ends ? ` until ${shared.ends}` : ""}`) : shared.link ? "⚠ Ran out" : "✕ Off"}
+            {shared.live ? (soon ? `Ends ${shared.ends}` : "Working") : shared.link ? "Ran out" : "Off"}
           </span>
+          <button type="button" className="mt-link" onClick={pasteShared} disabled={busy === "shared"}>{busy === "shared" ? "Saving…" : linkOk ? "Replace" : "Paste new link"}</button>
+          {!edit && <button type="button" className="mt-link" onClick={() => setEdit(true)}>Type it</button>}
         </p>
-        <p className="mt-why">Lets clients clear their own videos with no work from you. It lasts 30 days or 5 videos, then make a new one.</p>
-        {(!linkOk || edit) && (
-          <ol className="mt-how">
-            <li><a href={SAFELIST_URL} target="_blank" rel="noopener noreferrer">Open Epidemic ↗</a> → Invites → Create invite link → Copy.</li>
-            <li>Come back and tap Paste.</li>
-          </ol>
-        )}
-        <span className="sl-acts">
-          <button type="button" className={linkOk ? "towed-btn" : "sl-go"} onClick={pasteShared} disabled={busy === "shared"}>{busy === "shared" ? "Saving…" : linkOk ? "Paste a new link" : "📋 Paste"}</button>
-          {!edit && <button type="button" className="towed-btn" onClick={() => setEdit(true)}>Type it</button>}
-        </span>
+        {!linkOk && <p className="mt-how1"><a href={SAFELIST_URL} target="_blank" rel="noopener noreferrer">Epidemic ↗</a> → Invites → Create invite link → Copy → Paste new link</p>}
         {edit && (
           <form className="tmusic-form" onSubmit={(e) => { e.preventDefault(); saveShared(typed.trim()); }}>
             <input type="text" inputMode="url" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="https://www.epidemicsound.com/client-clearing/…" aria-label="Epidemic invite link for every client" />
