@@ -4,6 +4,7 @@
 // on file with Brandon (a client record). The page is open to anyone, so it
 // never signs anybody in by itself: the sign-in code goes to the email.
 
+import FocusHere from "./FocusHere";
 import { useState } from "react";
 import SaveCardButton from "./SaveCardButton";
 import { track } from "../lib/track";
@@ -28,7 +29,7 @@ export default function CardProfileForm() {
 
   if (status === "sent" || status === "signin") {
     return (
-      <div className="mx-done" role="status">
+      <div className="mx-done" role="status"><FocusHere />
         <p className="mx-done-title">{status === "sent" ? "Check your email." : "Brandon has your details."}</p>
         {status === "sent"
           ? <p>Brandon has your details. A sign-in code is on its way to {email}. Type the code on the sign-in page and you&apos;re in.</p>

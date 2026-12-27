@@ -1,5 +1,6 @@
 import "../../theme/weddings.css";
 import AdLeadForm from "../../../components/AdLeadForm";
+import LoopVideo from "../../../components/LoopVideo";
 import DealPrice from "../../../components/DealPrice";
 import { PACKAGES } from "../../../lib/packages";
 import { videoUrl } from "../../../lib/media";
@@ -11,10 +12,10 @@ export const revalidate = 3600;
 export default function WeddingAdPage() {
   const [photo, film] = PACKAGES.wedding;
   return (
-    <main className="cx-page cx-page--hero wd-page wd-go">
+    <main id="main" className="cx-page cx-page--hero wd-page wd-go">
       <div className="wd-go-grid">
         <div className="wd-go-media">
-          <video src={videoUrl("/matt-april-loop.mp4")} poster="/matt-april-cover.jpg" autoPlay muted loop playsInline />
+          <LoopVideo wrapClass="wd-go-loop" src={videoUrl("/matt-april-loop.mp4")} poster="/matt-april-cover.jpg" label="Silent clips from Matt and April's wedding" />
         </div>
         <div className="wd-go-body">
           <p className="cx-kick">Roth Media · Twin Tiers weddings</p>

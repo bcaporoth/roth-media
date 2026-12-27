@@ -4,6 +4,7 @@
 // the client says what they want, it lands in the Studio Inbox, and Brandon
 // builds a quote with three options (Studio → Money → Quotes).
 
+import FocusHere from "./FocusHere";
 import { useEffect, useRef, useState } from "react";
 import { submitLead } from "../lib/submit-lead";
 import BookCall from "./BookCall";
@@ -103,7 +104,7 @@ export default function BusinessAsk({ plan = "", flash = "" }) {
 
   if (status === "sent") {
     return (
-      <div className="qt-sent ba-sent" role="status" ref={topRef}>
+      <div className="qt-sent ba-sent" role="status" ref={topRef}><FocusHere />
         <p className="cx-kick">Request sent</p>
         <h2 className="cx-h2">Welcome{sentName ? `, ${sentName}` : ""}.</h2>
         <p className="cx-lede">I have your form and I'm looking at it now. The next step is a quick call so I can hear about {who.business || "your business"}.</p>
@@ -197,7 +198,7 @@ export default function BusinessAsk({ plan = "", flash = "" }) {
 function ReachPills() {
   const [v, setV] = useState("Text me");
   return (
-    <div className="cx-pills" role="radiogroup" aria-label="Best way to reach you">
+    <div className="cx-pills" role="group" aria-label="Best way to reach you">
       <input type="hidden" name="reach" value={v} />
       {["Text me", "Call me", "Email me"].map((o) => (
         <button type="button" key={o} className={`cx-pill${v === o ? " is-on" : ""}`} aria-pressed={v === o} onClick={() => setV(o)}>{o}</button>

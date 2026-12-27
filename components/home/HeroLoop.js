@@ -5,10 +5,12 @@
 // Club, the Corning listing. No sound in the file. The first frame is the
 // poster, so the page paints at once and the film takes over when it can play.
 // People who ask their device for less motion get the still frame only.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import MotionButton from "../MotionButton";
 
 export default function HeroLoop({ src, poster }) {
   const ref = useRef(null);
+  const [paused, setPaused] = useState(false);
   useEffect(() => {
     const v = ref.current;
     if (!v) return;
@@ -22,7 +24,15 @@ export default function HeroLoop({ src, poster }) {
     const p = v.play();
     if (p && p.catch) p.catch(() => {});
   }, []);
+  function toggle() {
+    const v = ref.current;
+    if (!v) return;
+    if (paused) v.play().catch(() => {});
+    else v.pause();
+    setPaused(!paused);
+  }
   return (
+    <>
     <video
       ref={ref}
       className="cin-hero-vid"
@@ -37,5 +47,7 @@ export default function HeroLoop({ src, poster }) {
       tabIndex={-1}
       disablePictureInPicture
     />
+    <MotionButton paused={paused} onToggle={toggle} className="motion-btn--film" />
+    </>
   );
 }

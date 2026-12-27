@@ -114,7 +114,7 @@ export default function BusinessPage() {
 
       <SiteNav active="business" overHero cta={{ href: QUOTE, label: "Get a quote" }} />
 
-      <main className="cx-page cx-page--hero bz-page">
+      <main id="main" className="cx-page cx-page--hero bz-page">
         <Reveal />
 
         {/* ── Hero ── */}

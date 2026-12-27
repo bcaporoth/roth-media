@@ -6,6 +6,7 @@
 // Businesses still go to their own form (components/BusinessAsk.js).
 // To bring the priced quote builder back, flip SHOW_PRICES in lib/packages.js.
 
+import FocusHere from "./FocusHere";
 import { useEffect, useRef, useState } from "react";
 import { track } from "../lib/track";
 import { submitLead } from "../lib/submit-lead";
@@ -71,7 +72,8 @@ export default function InquiryFlow({ initialCategory = "", initialDate = "" }) 
 
   const started = useRef(false);
   const touch = (id) => { if (!started.current) { started.current = true; track("quote_started", { category: id }); } };
-  function pick(id) { touch(id); setCategory(id); setNeeds([]); topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }
+  const moved = useRef(false); // picked here, not arrived by link: the next step takes focus
+  function pick(id) { touch(id); moved.current = true; setCategory(id); setNeeds([]); topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }
   const tap = (o) => setNeeds((cur) => (k.many ? (cur.includes(o) ? cur.filter((x) => x !== o) : [...cur, o]) : [o]));
 
   async function submit(e) {
@@ -111,7 +113,7 @@ export default function InquiryFlow({ initialCategory = "", initialDate = "" }) 
 
   if (status === "sent") {
     return (
-      <div className="qt-sent" role="status" ref={topRef}>
+      <div className="qt-sent" role="status" ref={topRef}><FocusHere />
         <p className="cx-kick">Inquiry sent</p>
         <h2 className="cx-h2">Got it{who.first ? `, ${who.first}` : ""}.</h2>
         <p className="cx-lede">I have your details and I&apos;ll be in touch soon. Want to talk it through sooner? Pick a time for a quick call.</p>
@@ -169,7 +171,7 @@ export default function InquiryFlow({ initialCategory = "", initialDate = "" }) 
 
       <section className="ba-step">
         <p className="ba-num">{k.title}</p>
-        <h2 className="cx-h2 qt-q">{k.ask}</h2>
+        <h2 className="cx-h2 qt-q">{k.ask}{moved.current && <FocusHere />}</h2>
         {k.many && <p className="cx-fine ba-hint">Pick as many as fit.</p>}
         <div className="ba-q" role="group" aria-label={k.ask}>
           <div className="cx-pills ba-pills">
@@ -194,7 +196,7 @@ export default function InquiryFlow({ initialCategory = "", initialDate = "" }) 
         </div>
         <div className="qt-reach">
           <span className="cx-label">Best way to reach you</span>
-          <div className="cx-pills" role="radiogroup" aria-label="Best way to reach you">
+          <div className="cx-pills" role="group" aria-label="Best way to reach you">
             {["Text me", "Call me", "Email me"].map((o) => (
               <button type="button" key={o} className={`cx-pill${reach === o ? " is-on" : ""}`} aria-pressed={reach === o} onClick={() => setReach(o)}>{o}</button>
             ))}

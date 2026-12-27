@@ -210,7 +210,7 @@ export default function ClientCalendar({ mode = "client", clientId = "", clientN
 
   return (
     <div className={`ccal ${studio ? "ccal--studio" : ""}`}>
-      {loadErr && <p className="cform-error">{loadErr}</p>}
+      {loadErr && <p className="cform-error" role="alert">{loadErr}</p>}
       <div className="scal-head">
         <button type="button" className="achip" onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))} aria-label="Previous month">‹</button>
         <h3>{monthLabel}</h3>
@@ -270,7 +270,7 @@ export default function ClientCalendar({ mode = "client", clientId = "", clientN
           {!studio && <label className="ccal-check"><input type="checkbox" name="wants" value="1" /> <span>I&rsquo;d like Brandon to film or photograph this</span></label>}
           <label className="wide"><span>Details <small>optional</small></span><input name="note" placeholder={studio ? "Who's there, what to remember" : "What it is, who's involved, what you'd love content of"} /></label>
           <button type="submit" className="abtn" disabled={busy}>{busy ? "Adding…" : `Put it on ${longDay(day).split(",")[0]}`}</button>
-          {err && <p className="cform-error">{err}</p>}
+          {err && <p className="cform-error" role="alert">{err}</p>}
         </form>
         </>) : day < today ? <p className="inbox-hint">This day has passed. Pick today or a later day to suggest it.</p> : (<>
         <p className="ccal-opt"><strong>Suggest this day for a shoot</strong></p>
@@ -282,7 +282,7 @@ export default function ClientCalendar({ mode = "client", clientId = "", clientN
           <label className="wide"><span>Anything else Brandon should know? <small>optional</small></span><input name="note" placeholder="Who will be there, what matters most" /></label>
           <button type="submit" className="abtn" disabled={busy}>{busy ? "Sending…" : `Suggest ${longDay(day).split(",").slice(0, 2).join(",")}`}</button>
           {sent === day && !busy && <p className="ccal-sent" role="status">Sent. Brandon can see it now.</p>}
-          {err && <p className="cform-error">{err}</p>}
+          {err && <p className="cform-error" role="alert">{err}</p>}
         </form>
         </>)}
         {days !== null && (

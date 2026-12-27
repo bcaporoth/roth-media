@@ -29,7 +29,7 @@ export default async function CallPage({ searchParams }) {
   return (
     <>
       <SiteNav cta={{ href: `sms:+1${tel}`, label: `Text ${PHONE}` }} />
-      <main className="cx-page cx-page--hero mx-page mx-intake">
+      <main id="main" className="cx-page cx-page--hero mx-page mx-intake">
         <header className="cx-hero cx-hero--plain mx-intake-head">
           <div className="cx-wrap cx-wrap--narrow cx-hero-body">
             <p className="cx-kick">{biz ? "Welcome" : "The next step"}</p>

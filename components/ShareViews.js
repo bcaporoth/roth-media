@@ -90,7 +90,7 @@ export function SharedAlbum({
     <>
       <SiteNav overHero={hasHero} cta={QUOTE_CTA} />
       <Skin skin={skin}>
-        <main className="cx-page cx-page--hero sh-page sh-album">
+        <main id="main" className="cx-page cx-page--hero sh-page sh-album">
           <Reveal />
           <header className={"cx-hero sh-hero" + (hasHero ? "" : " sh-hero--bare")}>
             <HeroMedia coverUrl={coverUrl} film={heroFilm} />
@@ -219,7 +219,7 @@ function GuestBar({ label }) {
 // ── /guest/[slug]: used one-handed, on a phone, in a dark room. ──
 export function GuestUploadView({ ev, open, closesAt }) {
   return (
-    <main className="cx-page sh-page sh-guest">
+    <main id="main" className="cx-page sh-page sh-guest">
       <GuestBar label="No app · no account" />
       <div className="sh-guest-col">
         <div className="sh-guest-head">
@@ -246,7 +246,7 @@ export function GuestGalleryView({ ev, items = [], stillOpen = false, when }) {
   const media = items.filter((i) => i.kind !== "message");
   const guests = new Set(items.map((i) => i.guest_name).filter(Boolean)).size;
   return (
-    <main className="cx-page sh-page sh-guest sh-guestgal">
+    <main id="main" className="cx-page sh-page sh-guest sh-guestgal">
       <GuestBar label="Private link" />
       <div className="cx-wrap">
         <header className="sh-gg-head">
@@ -268,7 +268,7 @@ export function GuestGalleryView({ ev, items = [], stillOpen = false, when }) {
             <div className="sh-msgs">
               {messages.map((m) => (
                 <figure key={m.id} className="sh-msg">
-                  <video src={m.viewUrl} controls playsInline preload="metadata" />
+                  <video src={m.viewUrl} controls playsInline preload="metadata" aria-label={`Video message from ${m.guest_name || "a guest"}`} />
                   <figcaption>
                     <strong>{m.guest_name || "A guest"}</strong>{" "}
                     <span>· {when(m.created_at)} · <a href={m.downloadUrl}>Download</a></span>
@@ -289,12 +289,12 @@ export function GuestGalleryView({ ev, items = [], stillOpen = false, when }) {
             {media.map((m) => (
               <a key={m.id} href={m.downloadUrl} className="sh-cell" title={`${m.guest_name || "A guest"} · ${when(m.created_at)}`}>
                 {m.kind === "video" ? (
-                  <video src={m.viewUrl} muted playsInline preload="metadata" />
+                  <video src={m.viewUrl} muted playsInline preload="metadata" aria-hidden="true" tabIndex={-1} />
                 ) : (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img src={m.viewUrl} alt="" loading="lazy" />
                 )}
-                <span className="sh-cell-name">{m.guest_name || "A guest"}{m.kind === "video" ? " · ▶" : ""}</span>
+                <span className="sh-cell-name"><span className="sr-only">Download {m.kind === "video" ? "video" : "photo"} from </span>{m.guest_name || "A guest"}{m.kind === "video" ? <span aria-hidden="true"> · ▶</span> : null}</span>
               </a>
             ))}
           </div>
@@ -311,7 +311,7 @@ export function GuestGalleryView({ ev, items = [], stillOpen = false, when }) {
 //    always ink on white — on screen it sits on the dark page as a proof. ──
 export function GuestSignView({ ev, qr, url, big = false }) {
   return (
-    <div className={"gsign sh-sign" + (big ? " gsign-big sh-sign--big" : "")}>
+    <main id="main" className={"gsign sh-sign" + (big ? " gsign-big sh-sign--big" : "")}>
       <div className="sh-sign-stage">
         <div className="gsign-card">
           <div className="gsign-kick">Got a great shot?</div>
@@ -326,6 +326,6 @@ export function GuestSignView({ ev, qr, url, big = false }) {
       <p className="gsign-print no-print">
         Print this page — it&apos;s sized 4×6. <a href={`/guest/${ev.slug}/sign?big=1`}>Full-page version</a> · Press ⌘P / Ctrl+P.
       </p>
-    </div>
+    </main>
   );
 }

@@ -242,7 +242,7 @@ export default function StudioShell({ active, newCount = 0, kick, title, childre
 
   return (
     <div className={"admin-shell" + (look.mode === "dark" ? " is-dark" : "")} style={style}>
-      <main className={"admin-wrap" + (wide ? " admin-wrap-wide" : "")}>
+      <main id="main" className={"admin-wrap" + (wide ? " admin-wrap-wide" : "")}>
         <StudioTabs active={active} newCount={newCount} lookOpen={lookOpen} onLook={() => setLookOpen((v) => !v)} />
         {lookOpen && <LookPanel look={look} onChange={setLookPart} />}
         {kick && <div className="kick">{kick}</div>}

@@ -98,6 +98,8 @@ a.wd-pkg:hover .wd-pkg-go { background-image: linear-gradient(var(--fg), var(--f
 .wd-page.wd-go { display: block; }
 .wd-page .wd-go-grid { display: grid; min-height: 100svh; }
 .wd-page .wd-go-media { position: relative; aspect-ratio: 16 / 9; background: #000; }
+.wd-page .wd-go-loop { position: absolute; inset: 0; }
+.wd-page .wd-go-loop .motion-btn { top: 12px; bottom: auto; }
 .wd-page .wd-go-media video { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; display: block; }
 .wd-page .wd-go-media::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(11, 10, 9, 0) 60%, var(--bg)); }
 .wd-page .wd-go-body { display: grid; gap: 1.1rem; align-content: start; justify-items: start; padding: 0.4rem var(--gut) 3rem; width: 100%; max-width: 560px; margin-inline: auto; }

@@ -18,7 +18,7 @@ export default async function CrewPage({ params }) {
   const checklist = await signItemPhotos(Array.isArray(s.checklist) ? s.checklist : []);
   const shoot = { id: s.id, title: s.title, kind: s.kind, date: s.date, start_time: s.start_time, time_note: s.time_note, address: s.address, lat: s.lat, lng: s.lng, client_name: s.client_name, notes: s.notes, status: s.status };
   return (
-    <main className="crew-page">
+    <main id="main" className="crew-page">
       <CrewDay token={token} initial={{ shoot, checklist }} />
     </main>
   );

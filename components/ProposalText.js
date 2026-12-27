@@ -9,7 +9,7 @@ export default function ProposalText({ text }) {
   return (
     <div className="pf-words">
       {proposalBlocks(text).map((b, i) => {
-        if (b.type === "h") { const H = b.level === 3 ? "h4" : "h3"; return <H key={i}>{b.text}</H>; }
+        if (b.type === "h") { const H = b.level === 3 ? "h3" : "h2"; return <H key={i}>{b.text}</H>; }
         if (b.type === "ul") return <ul key={i}>{b.items.map((x, k) => <li key={k}>{bold(x)}</li>)}</ul>;
         if (b.type === "table") {
           const [head, ...rows] = b.rows;

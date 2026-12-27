@@ -71,8 +71,8 @@ export default function DiscoveryForm({ email, name: name0 = "", phone: phone0 =
     if (it.addons) return <AddonPicker category={it.addons} id={`dq${i}`} value={v} onChange={(x) => set(it.q, x)} />;
     if (it.choices) return (
       <>
-        <div className="cx-pills mx-picks" role="radiogroup" aria-label={it.q} id={`dq${i}`}>
-          {it.choices.map((c) => <button key={c} type="button" role="radio" aria-checked={v === c} className={"cx-pill" + (v === c ? " is-on" : "")} onClick={() => set(it.q, (cur) => (cur === c ? "" : c))}>{c}</button>)}
+        <div className="cx-pills mx-picks" role="group" aria-label={it.q} id={`dq${i}`}>
+          {it.choices.map((c) => <button key={c} type="button" aria-pressed={v === c} className={"cx-pill" + (v === c ? " is-on" : "")} onClick={() => set(it.q, (cur) => (cur === c ? "" : c))}>{c}</button>)}
         </div>
         {v && !it.choices.includes(v) && <p className="cx-help">Earlier answer: {v}</p>}
       </>

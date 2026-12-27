@@ -121,7 +121,7 @@ a:hover > .cx-arrow, button:hover > .cx-arrow, a:hover > * > .cx-arrow { transfo
 .cx-hero-shade {
   position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background:
-    linear-gradient(rgba(11, 10, 9, 0.55), rgba(11, 10, 9, 0) calc(var(--nav-h) + 40px)),
+    linear-gradient(rgba(11, 10, 9, 0.78), rgba(11, 10, 9, 0.55) var(--nav-h), rgba(11, 10, 9, 0) calc(var(--nav-h) + 50px)),
     linear-gradient(rgba(11, 10, 9, 0) calc(var(--shot) * 0.5), var(--bg) calc(var(--shot) * 0.99));
 }
 .cx-hero-body { display: grid; gap: 0.8rem; justify-items: start; }
@@ -152,7 +152,7 @@ a.cx-card:hover, button.cx-card:hover { border-color: var(--line-strong); backgr
 .cx-frame--film { aspect-ratio: 16 / 9; }
 .cx-frame--square { aspect-ratio: 1; }
 .cx-frame > img, .cx-frame > video, .cx-frame > picture > img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; display: block; }
-.cx-frame figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 2.4rem 1rem 0.85rem; background: linear-gradient(rgba(11, 10, 9, 0), rgba(11, 10, 9, 0.85)); font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 700; color: var(--fg); }
+.cx-frame figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 2.4rem 1rem 0.85rem; background: linear-gradient(rgba(11, 10, 9, 0), rgba(11, 10, 9, 0.72) 55%, rgba(11, 10, 9, 0.88)); font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 700; color: var(--fg); }
 
 /* Rows with hairlines: name on the left, price / action on the right */
 .cx-rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
@@ -327,8 +327,8 @@ a.cx-card:hover, button.cx-card:hover { border-color: var(--line-strong); backgr
   .cx-hero-media { inset: 0; height: auto; }
   .cx-hero-shade {
     background:
-      linear-gradient(rgba(11, 10, 9, 0.5), rgba(11, 10, 9, 0) 22%),
-      linear-gradient(90deg, rgba(11, 10, 9, 0.62), rgba(11, 10, 9, 0) 62%),
+      linear-gradient(rgba(11, 10, 9, 0.6), rgba(11, 10, 9, 0) 22%),
+      linear-gradient(90deg, rgba(11, 10, 9, 0.72), rgba(11, 10, 9, 0) 62%),
       linear-gradient(rgba(11, 10, 9, 0) 38%, rgba(11, 10, 9, 0.82) 82%, var(--bg));
   }
   .cx-hero-body { gap: 1.1rem; }

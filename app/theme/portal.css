@@ -210,7 +210,7 @@
   min-height: 60px; text-align: center; font-family: var(--font-display), "Syne", sans-serif; font-weight: 600; font-size: 1.7rem;
   letter-spacing: 0.42em; padding-left: calc(0.8rem + 0.42em); font-variant-numeric: tabular-nums;
 }
-.pt-page .pt-code::placeholder { color: rgba(246, 241, 232, 0.28); }
+.pt-page .pt-code::placeholder { color: rgba(246, 241, 232, 0.62); }
 
 /* ── 5. Client home: galleries as posters ── */
 .pt-page .pt-shelf { display: grid; gap: 1rem; padding-bottom: 3rem; }
@@ -975,8 +975,8 @@ body:has(.pt-gal .lightbox) .pnav-bottom, body:has(.pt-gal .lightbox) .studio-re
 .ntc-starts button:hover { background: #f4f4f2; color: #161412; border-color: #f4f4f2; }
 .ntc-form { display: flex; align-items: flex-end; gap: 0.6rem; padding: 0.75rem 0.8rem 0.8rem; border-top: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.25); }
 .ntc-form textarea { flex: 1; min-width: 0; min-height: 46px; max-height: 160px; padding: 0.7rem 1rem; border-radius: 23px; border: 1px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.05); color: var(--fg); font: inherit; font-size: 16px; line-height: 1.4; resize: none; }
-.ntc-form textarea:focus { outline: none; border-color: #f4f4f2; }
-.ntc-form textarea::placeholder { color: rgba(246,241,232,0.45); }
+.ntc-form textarea:focus { outline: 2px solid var(--gold); outline-offset: 2px; border-color: #f4f4f2; }
+.ntc-form textarea::placeholder { color: rgba(246,241,232,0.62); }
 .ntc-send { flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; border: 0; background: #f57920; color: #161412; cursor: pointer; transition: transform 0.15s, opacity 0.2s; }
 .ntc-send:hover:not(:disabled) { transform: scale(1.06); }
 .ntc-send:disabled { opacity: 0.35; cursor: default; }

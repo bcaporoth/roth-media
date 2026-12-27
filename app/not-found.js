@@ -20,7 +20,7 @@ export default function NotFound() {
   return (
     <>
       <SiteNav overHero />
-      <main className="cx-page cx-page--hero mx-page mx-404">
+      <main id="main" className="cx-page cx-page--hero mx-page mx-404">
         <header className="cx-hero cx-hero--short mx-404-hero">
           <div className="cx-hero-media">
             {/* eslint-disable-next-line @next/next/no-img-element */}

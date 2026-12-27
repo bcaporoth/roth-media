@@ -28,7 +28,7 @@ export default function ShotList({ scripts, onTick, onOpenCard }) {
         </div>
         <p className="shotlist-count"><strong>{done}</strong> of {total} shot</p>
       </div>
-      <div className="shotlist-bar" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}><span style={{ width: `${pct}%` }} /></div>
+      <div className="shotlist-bar" role="progressbar" aria-label="Shots done" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}><span style={{ width: `${pct}%` }} /></div>
       {done > 0 && done < total && (
         <button type="button" className="achip shotlist-toggle" onClick={() => setHideDone((v) => !v)}>{hideDone ? `Show the ${done} I have` : "Hide the ones I have"}</button>
       )}

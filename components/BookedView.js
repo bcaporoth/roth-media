@@ -18,7 +18,7 @@ function Shell({ kick, title, children }) {
   return (
     <>
       <SiteNav />
-      <main className="cx-page cx-page--hero qt-page qt-booked">
+      <main id="main" className="cx-page cx-page--hero qt-page qt-booked">
         <header className="cx-hero cx-hero--plain qt-head">
           <div className="cx-wrap cx-hero-body">
             <p className="cx-kick">{kick}</p>

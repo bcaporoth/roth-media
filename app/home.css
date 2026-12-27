@@ -647,7 +647,7 @@
   border: 1px solid rgba(246, 241, 232, 0.4); border-radius: 2px; font: 500 1rem var(--font-body), sans-serif; line-height: 1.4; resize: vertical;
 }
 .rm-cinema .cin-lead input:focus-visible, .rm-cinema .cin-lead textarea:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-color: var(--gold); }
-.rm-cinema .cin-lead textarea::placeholder, .rm-cinema .cin-lead input::placeholder { color: rgba(246, 241, 232, 0.4); }
+.rm-cinema .cin-lead textarea::placeholder, .rm-cinema .cin-lead input::placeholder { color: var(--faint); }
 .rm-cinema .cin-lead-grid { display: grid; gap: 0.75rem; }
 .rm-cinema .cin-lead-go { width: 100%; }
 .rm-cinema .cin-lead-fine { font-size: 0.78rem; color: var(--dim); text-align: center; margin-top: -0.3rem; }
@@ -707,7 +707,7 @@
 .rm-cinema .cin-bento-say cite { font-size: 0.8rem; line-height: 1.5; }
 /* Locals worked with: one line that drifts sideways */
 .rm-cinema .cin-locals { display: grid; gap: 0.7rem; margin: 2.6rem auto 0; padding: 1.3rem var(--gut); max-width: 1320px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.rm-cinema .cin-locals-kick { font-size: 0.66rem; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 700; color: var(--gold); white-space: nowrap; }
+.rm-cinema .cin-locals-kick { font-size: 0.66rem; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 700; color: var(--gold); white-space: nowrap; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .rm-cinema .cin-locals-view { overflow: hidden; min-width: 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
 .rm-cinema .cin-locals-track { display: flex; width: max-content; }
 .rm-cinema .cin-locals-track li { display: flex; align-items: center; white-space: nowrap; font-family: var(--font-display), sans-serif; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; }
@@ -715,7 +715,7 @@
 @keyframes cin-locals { to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: no-preference) {
   .rm-cinema .cin-locals-track { animation: cin-locals 32s linear infinite; }
-  .rm-cinema .cin-locals-view:hover .cin-locals-track { animation-play-state: paused; }
+  .rm-cinema .cin-locals.is-paused .cin-locals-track, .rm-cinema .cin-locals-view:hover .cin-locals-track { animation-play-state: paused; }
 }
 @media (prefers-reduced-motion: reduce) {
   .rm-cinema .cin-locals-view { -webkit-mask-image: none; mask-image: none; }

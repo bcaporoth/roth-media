@@ -58,7 +58,7 @@ export default function CrewDay({ token, initial }) {
         <span className="kick-sm">Roth Media · crew</span>
         <h1>{shoot.title}</h1>
         <p className="crew-meta">{fmtDate(shoot.date)} · {KIND_LABEL[shoot.kind] || "Shoot"}{shoot.client_name ? ` · ${shoot.client_name}` : ""}</p>
-        <div className="crew-progress" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${pct}%` }} /><em>{pct}%</em></div>
+        <div className="crew-progress" role="progressbar" aria-label="Shots done" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${pct}%` }} /><em>{pct}%</em></div>
         <div className="sday-strip">
           <div><span className="kick-sm">Start</span><strong>{t.start ? fmt12(t.start) : shoot.time_note || "TBD"}</strong></div>
           {usesSun(shoot.kind) && <div><span className="kick-sm">Sunset</span><strong>{t.sunset ? fmt12(t.sunset) : "—"}</strong><em>golden {t.golden ? fmt12(t.golden) : "—"}</em></div>}
@@ -68,7 +68,7 @@ export default function CrewDay({ token, initial }) {
           <a className="achip" href={`/call/${token}`}>Call sheet</a>
         </div>
       </header>
-      {err && <p className="cform-error">{err}</p>}
+      {err && <p className="cform-error" role="alert">{err}</p>}
 
       <div className="rollgate" role="note" aria-label="Before you roll">
         <div className="rollgate-chips">

@@ -104,9 +104,9 @@ export default function WelcomeForm({ name: name0 = "", phone: phone0 = "", serv
           {it.hint && <p className="cx-help">{it.hint}</p>}
           {it.choices ? (
             <>
-            <div className="cx-pills" role="radiogroup" aria-labelledby={`wf-q${i}-l`} id={`wf-q${i}`}>
+            <div className="cx-pills" role="group" aria-labelledby={`wf-q${i}-l`} id={`wf-q${i}`}>
               {it.choices.map((c) => (
-                <button key={c} type="button" role="radio" aria-checked={answers[it.q] === c} className={"cx-pill" + (answers[it.q] === c ? " is-on" : "")} onClick={() => setAnswers({ ...answers, [it.q]: c })}>
+                <button key={c} type="button" aria-pressed={answers[it.q] === c} className={"cx-pill" + (answers[it.q] === c ? " is-on" : "")} onClick={() => setAnswers({ ...answers, [it.q]: c })}>
                   {c}
                 </button>
               ))}

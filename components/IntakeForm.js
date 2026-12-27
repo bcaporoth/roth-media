@@ -105,8 +105,8 @@ export default function IntakeForm({ email: email0 = "", name: name0 = "", phone
     it.choices
       ? (
         <>
-          <div className="cx-pills mx-picks" role="radiogroup" aria-label={it.q} id={`in-q${i}`}>
-            {it.choices.map((c) => <button key={c} type="button" role="radio" aria-checked={answers[it.q] === c} className={"cx-pill" + (answers[it.q] === c ? " is-on" : "")} onClick={() => setOne(it.q, (v) => (v === c ? "" : c))}>{c}</button>)}
+          <div className="cx-pills mx-picks" role="group" aria-label={it.q} id={`in-q${i}`}>
+            {it.choices.map((c) => <button key={c} type="button" aria-pressed={answers[it.q] === c} className={"cx-pill" + (answers[it.q] === c ? " is-on" : "")} onClick={() => setOne(it.q, (v) => (v === c ? "" : c))}>{c}</button>)}
           </div>
           {answers[it.q] && !it.choices.includes(answers[it.q]) && <p className="cx-help">Earlier answer: {answers[it.q]}</p>}
         </>

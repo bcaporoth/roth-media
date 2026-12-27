@@ -53,7 +53,7 @@ export function EmailChoice({ on: on0 = true }) {
   }
   return (
     <div className="st-switchrow">
-      <button type="button" role="switch" aria-checked={on} className={"st-switch" + (on ? " is-on" : "")} onClick={flip} disabled={busy}>
+      <button type="button" role="switch" aria-label="Offers and check-ins from Brandon by email" aria-checked={on} className={"st-switch" + (on ? " is-on" : "")} onClick={flip} disabled={busy}>
         <span className="st-knob" aria-hidden="true" />
       </button>
       <div>

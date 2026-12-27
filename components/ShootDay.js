@@ -14,6 +14,7 @@
 //   script       — the detailed editor (steps: Say / Do / Camera / secs), notes
 //   + Add        — a kind picker; Brandon can ask Claude to draft it
 
+import { useDialog } from "../lib/use-dialog";
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { DAY_BRIEF, cleanDayBrief, KINDS, KIND_LABEL, STYLE_LABEL, toTchart, STATUSES, STATUS_LABEL, DAY_STATUSES, DAY_STATUS_LABEL, NEEDS_LABEL, SEE_LABEL, isCard, cleanBody, blankStep, runningOrder, totalMinutes, dayWindow, fmt12, fmtMins, stepSecs, progressOf, versionOf, vLabel, historyOf, linksIn } from "../lib/scripts";
@@ -369,7 +370,7 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
       {prog && (
         <div className="sday-progress" role="status" aria-live="polite">
           <p className="sday-progress-msg"><strong>{writing || "Working…"}</strong><span>Step {Math.min(prog.at + 1, prog.of)} of {prog.of}</span></p>
-          <div className="sday-progress-bar" role="progressbar" aria-valuemin={0} aria-valuemax={prog.of} aria-valuenow={prog.at}><span style={{ width: `${Math.max(6, Math.round((prog.at / prog.of) * 100))}%` }} /></div>
+          <div className="sday-progress-bar" role="progressbar" aria-label="Writing progress" aria-valuemin={0} aria-valuemax={prog.of} aria-valuenow={prog.at}><span style={{ width: `${Math.max(6, Math.round((prog.at / prog.of) * 100))}%` }} /></div>
           <p className="gcard-meta">Claude is writing. Each card takes about half a minute. Keep this page open.</p>
         </div>
       )}
@@ -1179,6 +1180,7 @@ function FilmMode({ order, index, who, onJump, onClose, onTick, onStatus, remind
   const next = index + 1 < order.length ? index + 1 : null;
   const [prompting, setPrompting] = useState(false);
   const items = promptItems(s.kind, b);
+  const box = useDialog();
   useEffect(() => {
     const onKey = (e) => { if (prompting) return; if (e.key === "Escape") onClose(); if (e.key === "ArrowRight" && next !== null) onJump(next); if (e.key === "ArrowLeft" && index > 0) onJump(index - 1); };
     window.addEventListener("keydown", onKey);
@@ -1186,7 +1188,7 @@ function FilmMode({ order, index, who, onJump, onClose, onTick, onStatus, remind
     return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
   }, [index, next, onClose, onJump, prompting]);
   return (
-    <div className="film" role="dialog" aria-modal="true" aria-label="Film mode">
+    <div ref={box} className="film" role="dialog" aria-modal="true" aria-label="Film mode">
       <div className="film-bar">
         <button type="button" className="achip" onClick={onClose}>✕ Close</button>
         <span className="film-pos">{index + 1} / {order.length}{s.at ? ` · ${fmt12(s.at)}` : ""}</span>

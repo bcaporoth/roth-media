@@ -15,7 +15,7 @@ export default function GoogleReviews({ kind = "", title = `${GOOGLE_RATING} on 
         <ul className="cx-reviews-list">
           {items.map((r) => (
             <li key={r.id} className="cx-card cx-reveal">
-              <span className="cx-stars" aria-label="5 out of 5 stars">★★★★★</span>
+              <span className="cx-stars" role="img" aria-label="5 out of 5 stars">★★★★★</span>
               <blockquote>“{r.quote}”</blockquote>
               <cite>{r.name} · {r.who}</cite>
             </li>

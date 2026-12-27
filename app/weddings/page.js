@@ -98,7 +98,7 @@ export default function WeddingsPage() {
 
       <SiteNav active="weddings" overHero cta={{ href: "/quote?for=wedding", label: "Build my quote" }} />
 
-      <main className="cx-page cx-page--hero wd-page">
+      <main id="main" className="cx-page cx-page--hero wd-page">
         <Reveal />
 
         <header className="cx-hero cx-hero--full wd-hero">
@@ -136,6 +136,7 @@ export default function WeddingsPage() {
                 poster="/matt-april-wedding-poster.jpg"
                 title="Matt & April"
                 sub="Wedding sneak peek"
+                about="Music only, no talking. A red brick church from above, the groom getting ready, the bride walking down the aisle, the ceremony, then a farm reception with a first dance, cake and a sunset portrait with their dog."
               />
             </div>
           </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import FocusHere from "../FocusHere";
 import { useState } from "react";
 import { submitLead } from "../../lib/submit-lead";
 import { track } from "../../lib/track";
@@ -47,7 +48,7 @@ export default function HomeLead() {
   if (status === "sent" && sent) {
     const q = new URLSearchParams({ name: sent.name, email: sent.email, phone: sent.phone, type: sent.cat, goal: sent.goal || "", struggle: sent.struggle || "" });
     return (
-      <div className="cin-lead cin-lead--done" role="status">
+      <div className="cin-lead cin-lead--done" role="status"><FocusHere />
         <p className="cin-lead-kick">Got it, {String(sent.name).split(/\s+/)[0]}</p>
         <h2>I&apos;ll {pref === "email" ? "email" : pref} you today.</h2>
         <p className="cin-lead-sub">Want to skip a call&apos;s worth of questions? Five minutes now and our first conversation is all about you — dates, what it&apos;s for, the one shot you can&apos;t miss.</p>

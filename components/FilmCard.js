@@ -5,12 +5,14 @@
 // Only one card plays at a time.
 // Without JS the video keeps its native controls, so the film still plays.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 const EVT = "rm:film-play";
 
-export default function FilmCard({ src, poster, title, sub, label, vertical = false, feature = false, preload = "metadata" }) {
+export default function FilmCard({ src, poster, title, sub, label, about = "", vertical = false, feature = false, preload = "metadata" }) {
   const ref = useRef(null);
+  const hit = useRef(null);
+  const aboutId = useId();
   const [playing, setPlaying] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const [ready, setReady] = useState(false); // hydrated: swap native controls for the play button
@@ -37,6 +39,7 @@ export default function FilmCard({ src, poster, title, sub, label, vertical = fa
     v.muted = false;
     v.currentTime = 0;
     v.play().catch(() => {});
+    v.focus({ preventScroll: true }); // the button is gone; keep the keyboard on the film
     setPlaying(true);
     setPreviewing(false);
   }
@@ -58,7 +61,7 @@ export default function FilmCard({ src, poster, title, sub, label, vertical = fa
 
   function stopped() {
     const v = ref.current;
-    if (v) { v.muted = true; v.currentTime = 0; }
+    if (v) { if (document.activeElement === v) setTimeout(() => hit.current?.focus({ preventScroll: true }), 0); v.muted = true; v.currentTime = 0; }
     setPlaying(false);
     setPreviewing(false);
   }
@@ -75,11 +78,13 @@ export default function FilmCard({ src, poster, title, sub, label, vertical = fa
           playsInline
           preload={preload}
           controls={playing || !ready}
+          aria-label={`${title}${sub ? `, ${sub}` : ""}`}
+          tabIndex={ready && !playing ? -1 : 0}
           onEnded={stopped}
           onPause={() => { if (playing && ref.current?.ended) stopped(); }}
         />
         {ready && !playing && (
-          <button type="button" className="fc-hit" onClick={play} aria-label={`Play ${title}`}>
+          <button type="button" className="fc-hit" ref={hit} onClick={play} aria-label={`Play film: ${title}`} aria-describedby={about ? aboutId : undefined}>
             <span className="fc-play" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>
             </span>
@@ -93,6 +98,7 @@ export default function FilmCard({ src, poster, title, sub, label, vertical = fa
           </figcaption>
         )}
       </div>
+      {about && <p id={aboutId} className="sr-only">{about}</p>}
     </figure>
   );
 }

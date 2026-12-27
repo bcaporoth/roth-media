@@ -1,5 +1,6 @@
 "use client";
 
+import FocusHere from "./FocusHere";
 import { useEffect, useState } from "react";
 import { money } from "../lib/packages";
 import { submitLead } from "../lib/submit-lead";
@@ -45,7 +46,7 @@ export default function AdLeadForm({ category, label, cta, extra, plans = [], em
   }
   if (status === "sent") {
     return (
-      <div className="golead-done" role="status">
+      <div className="golead-done" role="status"><FocusHere />
         <p>{who.email && who.quoted ? "Done — your quote, what you get, and your pay link are in your inbox. I’ll text you today." : "Got it! I’ll text you today."} Want to skip the back-and-forth? Grab a 15-minute call:</p>
         <BookCall name={who.name} email={who.email} from={`go-${category}`} sid={who.sid} />
       </div>
@@ -76,7 +77,7 @@ export default function AdLeadForm({ category, label, cta, extra, plans = [], em
       <label><span>{extra.label}</span><input id="al-extra" name="extra" placeholder={extra.placeholder} /></label>
       <label><span>{emailRequired ? "Email" : "Email (optional)"}</span><input id="al-email" name="email" type="email" required={emailRequired} autoComplete="email" /></label>
       <button type="submit" className="qprimary" disabled={status === "sending"}>{status === "sending" ? "Sending…" : cta}</button>
-      {status === "error" && <p className="cform-error">That didn’t send. Text 845-549-4425 instead.</p>}
+      {status === "error" && <p className="cform-error" role="alert">That didn’t send. Text 845-549-4425 instead.</p>}
       {picked && <p className="golead-instant">Your price, what you get, and a link to book your call land in your inbox the second you hit send.</p>}
       <p className="golead-consent">Brandon from Roth Media will text or call you about your request. No spam, no list. Reply STOP anytime.</p>
     </form>

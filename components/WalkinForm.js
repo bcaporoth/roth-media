@@ -3,6 +3,7 @@
 // /walkin: name, business, email, one button. A new email goes straight
 // into the portal; an email we already know gets the usual sign-in code.
 
+import FocusHere from "./FocusHere";
 import { useState } from "react";
 import SaveCardButton from "./SaveCardButton";
 
@@ -26,7 +27,7 @@ export default function WalkinForm({ k = "" }) {
 
   if (status === "sent" || status === "signin") {
     return (
-      <div className="mx-done" role="status">
+      <div className="mx-done" role="status"><FocusHere />
         <p className="mx-done-title">{status === "sent" ? "Check your email." : "You're on the list."}</p>
         {status === "sent"
           ? <p>You already have an account with {email}, so a sign-in code is on its way there. Type the code on the sign-in page and you&apos;re in.</p>

@@ -1,0 +1,35 @@
+/* Shared accessibility pieces: words only a screen reader hears, the skip
+   link, the pause button on moving pictures, and room around the fixed bars. */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+
+/* First Tab press on any page. Off screen until it has focus. */
+.skip-link {
+  position: fixed; left: 12px; top: 8px; z-index: 1000; padding: 0.8rem 1.1rem; border-radius: 2px;
+  background: #f6f1e8; color: #14110e; font-family: var(--font-body), "Manrope", sans-serif; font-weight: 700; font-size: 0.95rem;
+  text-decoration: none; transform: translateY(-200%);
+}
+.skip-link:focus { transform: none; outline: 2px solid #dcbd7a; outline-offset: 3px; }
+@media print { .skip-link { display: none; } }
+
+/* Things focused from script (a page's main part, a thank-you) aren't buttons. */
+main:focus, [data-focus-here]:focus { outline: none; }
+
+/* A tabbed-to link never hides under the header or the phone's bottom bar. */
+html:has(.cx-nav, .cin-nav, .portal-nav) { scroll-padding-top: calc(var(--nav-h, 64px) + 12px); }
+@media (max-width: 899px) {
+  html:has(.cin-dock, .pnav-bottom, .bz-go-sticky) { scroll-padding-bottom: 96px; }
+}
+
+/* Pause / play for anything that moves on its own */
+.motion-btn {
+  display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; cursor: pointer;
+  border: 1px solid rgba(246, 241, 232, 0.45); border-radius: 50%; background: rgba(11, 10, 9, 0.6); color: #f6f1e8;
+}
+.motion-btn:hover { background: rgba(11, 10, 9, 0.85); border-color: #f6f1e8; }
+.motion-btn--film { position: absolute; right: 14px; top: calc(var(--nav-h, 64px) + 10px); z-index: 3; }
+.motion-btn--corner { position: absolute; right: 12px; bottom: 12px; z-index: 3; }
+.loop-video { position: relative; }
+@media (prefers-reduced-motion: reduce) { .motion-btn { display: none; } }

@@ -44,7 +44,7 @@ export default function PersonalPage() {
   return (
     <>
       <SiteNav active="personal" overHero cta={{ href: "/quote?for=wedding", label: "Build my quote" }} />
-      <main className="cx-page cx-page--hero">
+      <main id="main" className="cx-page cx-page--hero">
         <header className="cx-hero cx-hero--full">
           <div className="cx-hero-media">
             {/* eslint-disable-next-line @next/next/no-img-element */}

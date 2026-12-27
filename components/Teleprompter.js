@@ -13,6 +13,7 @@
 // controls tuck away the moment play is pressed. Keys: space play/pause · ↑↓ speed ·
 // + − size · ←→ line back/forward · M mirror · Esc close.
 
+import { useDialog } from "../lib/use-dialog";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SEE_LABEL, saysSame } from "../lib/scripts";
 import Emph from "./Emph";
@@ -153,8 +154,9 @@ export default function Teleprompter({ title, items, onClose }) {
   };
 
   const rolling = playing || count > 0;
+  const dialog = useDialog();
   return (
-    <div className={"tp" + (rolling && !panel ? " is-rolling" : "")} role="dialog" aria-modal="true" aria-label="Teleprompter">
+    <div ref={dialog} className={"tp" + (rolling && !panel ? " is-rolling" : "")} role="dialog" aria-modal="true" aria-label="Teleprompter">
       <div className="tp-progress"><span style={{ width: `${Math.round(progress * 100)}%` }} /></div>
       <div className="tp-read" style={{ top: `${READ_AT * 100}%` }} aria-hidden="true" />
       <div ref={box} className="tp-scroll" onScroll={onScroll} onClick={() => (rolling ? stop() : setPanel(!panel))}>
