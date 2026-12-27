@@ -1,10 +1,10 @@
+import { RETAINER_NOTE } from "../lib/retainer-note";
 import SiteNav from "./SiteNav";
 import PurchasePing from "./PurchasePing";
 import SiteFooter from "./SiteFooter";
 import { money } from "../lib/packages";
 import { bookingLabel } from "../lib/booking";
 import { CALENDLY, EMAIL, PHONE } from "../lib/site";
-import { RETAINER_NOTE } from "../lib/retainer-note";
 
 // What /booked shows once app/booked/page.js has checked the Stripe session.
 // Pure display: every value is worked out by the page and passed in.
