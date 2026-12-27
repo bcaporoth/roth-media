@@ -7,12 +7,13 @@ export const metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalPage kick="Terms" title="The short version of how we work." updated="November 7, 2026" toc>
+    <LegalPage kick="Terms" title="The short version of how we work." updated="December 27, 2026" toc>
       <aside className="terms-glance" aria-label="The terms at a glance">
         <p className="cx-kick">At a glance</p>
         <ul>
-          <li><strong>Your date is held</strong> once the agreement is signed and you&apos;ve paid: a 50% retainer for weddings and portraits (non-refundable), or the full amount for business work. <a href="#booking-and-payment">More</a></li>
+          <li><strong>Your date is held</strong> once the agreement is signed and you&apos;ve paid: a 50% retainer for weddings and portraits (it holds your date, so it isn&apos;t refundable), or the full amount for business work. <a href="#booking-and-payment">More</a></li>
           <li><strong>Move your date once, free,</strong> with at least 30 days&apos; notice. <a href="#rescheduling">More</a></li>
+          <li><strong>Plans change?</strong> Call or text us. Talking it through is always an option. <a href="#if-plans-change">More</a></li>
           <li><strong>Delivery:</strong> wedding sneak peek in 48 hours; wedding photos and film in 12 weeks; portrait photos in 4; business content in 2. <a href="#delivery">More</a></li>
           <li><strong>Your gallery is online for 12 months.</strong> Download everything. $35 keeps it up another year. <a href="#client-galleries">More</a></li>
           <li><strong>You can use your photos and videos forever.</strong> Roth Media keeps the copyright. <a href="#copyright-and-how-you-can-use-the-work">More</a></li>
@@ -27,13 +28,16 @@ export default function TermsPage() {
       <p>Prices on this site are real starting prices. The instant quote is an estimate; we confirm the final number in writing before anything is booked. Prices can change, but a number we&apos;ve confirmed to you in writing is locked.</p>
 
       <h2>Booking and payment</h2>
-      <p>A date is held once we&apos;ve both signed the agreement and the retainer is paid — until then it&apos;s open, even if we&apos;ve talked about it. The retainer is 50% of the package. It&apos;s non-refundable: paying it takes your date off the calendar and we turn away other bookings for it, so we both agree the retainer is a fair estimate of what that costs us — not a penalty. For weddings, the balance is due 14 days before the day. For family sessions, the balance is due on the day of the shoot. Business work is paid in full when you book — the pay link charges the whole package — and nothing is scheduled until it&apos;s paid. Balances more than 14 days late carry a 1% monthly late charge, and unpaid balances can pause delivery.</p>
+      <p>A date is held once we&apos;ve both signed the agreement and the retainer is paid — until then it&apos;s open, even if we&apos;ve talked about it. The retainer is 50% of the package. It isn&apos;t refundable, and here&apos;s why: once you pay it, the day is yours and we turn away other bookings for it. We both agree it&apos;s a fair estimate of what holding the date costs us, not a penalty. For weddings, the balance is due 14 days before the day. For family sessions, the balance is due on the day of the shoot. Business work is paid in full when you book — the pay link charges the whole package — and nothing is scheduled until it&apos;s paid. Balances more than 14 days late carry a 1% monthly late charge, and unpaid balances can pause delivery.</p>
+
+      <h2>If plans change</h2>
+      <p>Call or text us first. Talking it through is always an option, and we&apos;d much rather find something that works for both of us than point at a page of terms. The next two sections are what applies if we don&apos;t agree on something else. If we do, we&apos;ll put it in writing (a text is fine) so everyone has it.</p>
 
       <h2>Rescheduling</h2>
-      <p>Life happens. You can move your date once, free, to any open date within twelve months of the original, as long as you tell us at least 30 days out. Your retainer and any payments carry over. A second move, or a move inside 30 days, is treated as a new booking with a new retainer. If the new date is one we can&apos;t make, the cancellation terms below apply.</p>
+      <p>You can move your date once, free, to any open date within twelve months of the original, as long as you tell us at least 30 days out. Your retainer and any payments carry over. A second move, or a move inside 30 days, is treated as a new booking with a new retainer. If the new date is one we can&apos;t make, the cancellation terms below apply.</p>
 
       <h2>Cancelling</h2>
-      <p>If you cancel, the retainer stays with us. Cancel more than 60 days before the date and anything you&apos;ve paid beyond the retainer comes back to you. Cancel inside 60 days and the full balance is still due — by then the date can&apos;t be rebooked, and we both agree that amount is a fair estimate of the lost booking, not a penalty. Cancellations need to be in writing (email or text is fine).</p>
+      <p>We hope you never need this part. If you do have to cancel, the retainer stays with us for the date we held. With more than 60 days to go, anything you&apos;ve paid beyond the retainer comes back to you. Inside 60 days, the full balance is still due, because by then the date can&apos;t be rebooked. We both agree that amount is a fair estimate of the lost booking, not a penalty. Cancellations need to be in writing (email or text is fine).</p>
       <p>If <em>we</em> have to cancel — illness, injury, a family emergency — we&apos;ll first try to place a photographer or videographer of comparable quality to shoot your day under these same terms. If we can&apos;t, everything you&apos;ve paid, retainer included, comes back in full. That refund is the full extent of our responsibility.</p>
 
       <h2>Coverage hours and overtime</h2>

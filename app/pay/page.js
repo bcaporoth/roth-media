@@ -7,6 +7,7 @@ import CardLink from "../../components/CardLink";
 import { EMAIL, PHONE } from "../../lib/site";
 import { OPEN_AMOUNT_LINK, RETAINER_RATE, payablePackages } from "../../lib/payments";
 import { money, SHOW_PRICES } from "../../lib/packages";
+import { RETAINER_NOTE } from "../../lib/retainer-note";
 
 export const metadata = {
   title: "Pay — book your date",
@@ -117,8 +118,8 @@ export default function PayPage() {
               </p>
             )}
             <p className="cx-fine qt-pay-fine">
-              Add-ons and custom work are invoiced after we confirm details. Retainers are
-              non-refundable once your date is held — see the <Link href="/terms">terms</Link>.
+              Add-ons and custom work are invoiced after we confirm details. {RETAINER_NOTE} The details
+              are in the <Link href="/terms">terms</Link>.
             </p>
           </div>
         </section>

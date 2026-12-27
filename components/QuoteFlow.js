@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { CATEGORIES, PACKAGES, DETAIL, TRAVEL, SHOW_PRICES, addonsFor, money } from "../lib/packages";
 import InquiryFlow from "./InquiryFlow";
 import { bestDeal, applyDeal, codeDeal, upcomingCode, dealTotal, freebie, isFreebieCode, dealOff } from "../lib/deals";
+import { RETAINER_NOTE } from "../lib/retainer-note";
 
 // ── Three screens. One way in, one way out. ─────────────────────────
 // 1. What's it for  →  2. Pick a package (+ a couple of add-ons)  →
@@ -395,7 +396,7 @@ function PricedQuoteFlow({ initialCategory = "", checkout = false, code: initial
                   <button type="submit" className={`cx-btn cx-btn--block ${buyable ? "cx-btn--ghost cx-btn--lg" : "cx-btn--light cx-btn--xl"}`} disabled={status === "sending" || status === "booking"}>{status === "sending" ? "Sending…" : buyable ? "Just send me the quote" : "Send my quote"}</button>
                 </div>
                 <p className="qt-consent">
-                  {buyable ? <>Booking means you agree to the <a href="/terms" target="_blank" rel="noopener noreferrer">terms</a>{retainer ? " (the retainer is non-refundable; one free reschedule with 30 days' notice)" : ""}. </> : null}
+                  {buyable ? <>Booking means you agree to the <a href="/terms" target="_blank" rel="noopener noreferrer">terms</a>{retainer ? `. ${RETAINER_NOTE}` : "."} </> : null}
                   By sending this you&apos;re okay with Roth Media texting or emailing you about your quote. No spam, no list — just me getting back to you. <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy</a>
                 </p>
                 <button type="button" className="cx-btn cx-btn--ghost cx-btn--sm qt-back qt-back--final" onClick={() => jump(1)}><Arrow back /><span>Back</span></button>
@@ -562,7 +563,7 @@ function PricedQuoteFlow({ initialCategory = "", checkout = false, code: initial
           <div className="qnav-row">
             <button type="button" className="qsecondary" onClick={() => jump(1)}>Back</button>
             <p className="consent">
-              {buyable ? <>Booking means you agree to the <a href="/terms" target="_blank" rel="noopener noreferrer">terms</a>{retainer ? " (the retainer is non-refundable; one free reschedule with 30 days' notice)" : ""}. </> : null}
+              {buyable ? <>Booking means you agree to the <a href="/terms" target="_blank" rel="noopener noreferrer">terms</a>{retainer ? `. ${RETAINER_NOTE}` : "."} </> : null}
               By sending this you&apos;re okay with Roth Media texting or emailing you about your quote. No spam, no list — just me getting back to you. <a href="/privacy" target="_blank" rel="noopener noreferrer">Privacy</a>
             </p>
             <div className="qflow-go qflow-buy">
