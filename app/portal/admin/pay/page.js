@@ -30,7 +30,7 @@ async function planLive(subId) {
     if (sub.status === "canceled") return "Stopped";
     if (sub.status === "past_due" || sub.status === "unpaid") return "Card failed — payment overdue";
     if (sub.cancel_at_period_end && end) return `Active — stopping ${shortDate(end)}`;
-    if (sub.status === "active" && end) return `Active — next charge ${shortDate(end)}`;
+    if ((sub.status === "active" || sub.status === "trialing") && end) return `Active — next charge ${shortDate(end)}`;
     return sub.status ? `Stripe says: ${sub.status}` : "";
   } catch { return ""; }
 }
@@ -108,8 +108,8 @@ export default async function PayAdminPage({ searchParams }) {
           <a className="abtn abtn-ghost" href="https://dashboard.stripe.com/payment-links" target="_blank" rel="noreferrer">
             Payment links ↗
           </a>
-          <a className="abtn abtn-ghost" href="https://dashboard.stripe.com/invoices/create" target="_blank" rel="noreferrer">
-            New invoice ↗
+          <a className="abtn abtn-ghost" href="/portal/admin/invoices">
+            Invoices
           </a>
           <a className="abtn abtn-ghost" href="/pay" target="_blank" rel="noreferrer">
             Your pay page ↗

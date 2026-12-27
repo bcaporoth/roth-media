@@ -270,6 +270,7 @@ export function PortalBusinessHome({
   needPhone = false, // no phone on file: a small "+ Add your phone number" line under their name
   musicLink = "", // their Epidemic Sound invite link: the "Clear my video" card (lib/music-link.js)
   website = "", // the site Brandon built them: the "View your website" card (lib/website-link.js)
+  websiteRequests = [], // changes they asked for on that site (lib/website-requests.js)
   hasFilm = false, // one of their galleries has a film: the card shows even with no invite link
   plans = [], // their monthly plan, live from Stripe: the "Your plan" card (lib/plan-status.js)
 }) {
@@ -328,7 +329,7 @@ export function PortalBusinessHome({
       {/* On the home (Galleries) only: the other tabs list them in their own place. */}
       {at === "gallery" && <PayCards items={waiting} />}
       {at === "gallery" && <PlanCard plans={plans} preview={Boolean(preview)} />}
-      {at === "gallery" && <WebsiteCard href={website} preview={Boolean(preview)} />}
+      {at === "gallery" && <WebsiteCard href={website} requests={websiteRequests} preview={Boolean(preview)} />}
       {at === "gallery" && <MusicCard href={musicLink} preview={Boolean(preview)} ask={hasFilm ? {} : null} />}
       <NextStrip items={next.slice(0, 2)} />
 
@@ -448,6 +449,7 @@ function PayCards({ items }) {
               <strong className="pt-pay-title">{paperTitle(x)}</strong>
               <span className="pt-pay-detail">{x.detail}</span>
             </div>
+            {x.invoice && <a className="pt-see" href={x.invoice} target="_blank" rel="noopener">See invoice</a>}
             <a className="pt-pay-go" href={x.href}>{goLabel(x)}</a>
           </li>
         ))}
@@ -481,7 +483,8 @@ function AgreementRows({ items }) {
         <span className="pt-agree-detail">{x.detail}</span>
         {x.note && <span className="pt-agree-detail">{x.note}</span>}
       </div>
-      {x.href && (x.state === "todo"
+      {x.invoice && <a className="pt-see" href={x.invoice} target="_blank" rel="noopener">See invoice</a>}
+      {x.href && !(x.invoice && x.state === "done") && (x.state === "todo"
         ? <a className="pt-pay-go" href={x.href}>{goLabel(x)}</a>
         : <a className="cx-btn pt-agree-go cx-btn--ghost" href={x.href}>{goLabel(x)} <Arrow /></a>)}
     </li>

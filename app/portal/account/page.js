@@ -11,7 +11,7 @@ import { emailHasBrand } from "../../../lib/brand-server";
 import { portalWho } from "../../../lib/portal-who";
 import { clientAddresses, bookFrom } from "../../../lib/client-addresses";
 import AddressBookEditor from "../../../components/AddressBookEditor";
-import { AGREEMENT_KINDS } from "../../../lib/agreements";
+import { paperTitle } from "../../../lib/agreements";
 import { money } from "../../../lib/packages";
 
 export const dynamic = "force-dynamic";
@@ -66,7 +66,7 @@ export default async function AccountPage({ searchParams }) {
       db.from("submissions").select("kind, fields, utm, created_at, updated_at").in("kind", ["intake", "addresses"]).eq("email", email),
       client ? db.from("shoot_days").select("title, date, location, updated_at").eq("client_id", client.id).then((r) => r, () => ({ data: [] })) : Promise.resolve({ data: [] }),
       db.from("shoots").select("title, date, address").eq("client_email", email).then((r) => r, () => ({ data: [] })),
-      db.from("agreements").select("token, kind, business, period, amount_cents, status, created_at, signed_at, paid_at").eq("client_email", email).neq("status", "void").order("created_at", { ascending: false }).then((r) => r, () => ({ data: [] })),
+      db.from("agreements").select("token, kind, note, business, period, amount_cents, status, created_at, signed_at, paid_at").eq("client_email", email).neq("status", "void").order("created_at", { ascending: false }).then((r) => r, () => ({ data: [] })),
     ]);
     book = bookFrom(subs || []);
     addresses = clientAddresses({ subs: subs || [], days: days || [], shoots: shoots || [], book });
@@ -116,7 +116,7 @@ export default async function AccountPage({ searchParams }) {
                 {agreements.map((a) => (
                   <li key={a.token}>
                     <span>
-                      <strong>{a.kind === "invoice" ? "Invoice" : AGREEMENT_KINDS[a.kind]?.title || "Agreement"}{a.period ? ` · ${a.period}` : ""}</strong>
+                      <strong>{a.kind === "invoice" ? "Invoice" : paperTitle(a)}{a.period ? ` · ${a.period}` : ""}</strong>
                       <em>{AGREEMENT_STATUS[a.status] || a.status}{a.signed_at ? ` ${day(a.signed_at)}` : ` · sent ${day(a.created_at)}`}{a.amount_cents ? ` · ${money(a.amount_cents / 100)}` : ""}</em>
                     </span>
                     <a className="cx-link" href={`/sign/${a.token}`}>{a.status === "sent" ? "Open and sign →" : "View →"}</a>

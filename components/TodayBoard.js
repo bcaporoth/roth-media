@@ -9,6 +9,7 @@ import CopyChip from "./CopyChip";
 import OwedToday from "./OwedToday";
 import MusicToday from "./MusicToday";
 import TodayLeads from "./TodayLeads";
+import WebsiteToday from "./WebsiteToday";
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const money = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
@@ -27,7 +28,7 @@ function Block({ kick, count, href, more, children }) {
 }
 
 export default function TodayBoard({ view }) {
-  const { dayLabel, shoots, leads, owed, balances, numbers, notes = [], after = [], months = null, money: cash = null, music = null } = view;
+  const { dayLabel, shoots, leads, owed, balances, numbers, notes = [], after = [], months = null, money: cash = null, music = null, siteRequests = [] } = view;
   const s = shoots.next;
   const usd = (c) => (c / 100).toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
   const STEP_WORD = { review: "ask for a review", rebook: "say “book next year”" };
@@ -60,6 +61,9 @@ export default function TodayBoard({ view }) {
           </ul>
         </Block>
       )}
+
+      {/* changes clients asked for on their website (hidden when empty) */}
+      <WebsiteToday rows={siteRequests} />
 
       {/* retainers this month */}
       {months && months.length > 0 && (

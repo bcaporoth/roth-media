@@ -26,9 +26,21 @@ export default async function QuotesAdmin({ searchParams }) {
   let prefill = null;
   let asked = [];
   let error = "";
+  let clients = [];
   if (adminConfigured) {
     const db = supabaseAdmin();
     try { [quotes, settings] = await Promise.all([listQuotes(db), getQuoteSettings(db)]); } catch (e) { error = e.message; }
+    // His client list, so a proposal for someone he knows fills itself in. The
+    // business name comes from their newest bill or agreement that has one.
+    try {
+      const [{ data: people }, { data: bills }] = await Promise.all([
+        db.from("clients").select("id, name, email, phone").order("name"),
+        db.from("agreements").select("client_email, business, created_at").order("created_at", { ascending: false }).limit(500),
+      ]);
+      const biz = {};
+      for (const b of bills || []) { const k = String(b.client_email || "").toLowerCase(); if (b.business && !biz[k]) biz[k] = b.business; }
+      clients = (people || []).filter((c) => c.email).map((c) => ({ id: c.id, name: c.name || "", email: c.email, phone: c.phone || "", business: biz[c.email.toLowerCase()] || "" }));
+    } catch {}
     const from = String(sp?.from || "");
     if (/^[0-9a-f-]{36}$/.test(from)) {
       const { data: row } = await db.from("submissions").select("id, name, email, phone, fields").eq("id", from).maybeSingle();
@@ -51,7 +63,7 @@ export default async function QuotesAdmin({ searchParams }) {
       <PortalNav email={user.email} isAdmin active="admin" />
       <StudioShell active="quotes" newCount={newCount} kick="Studio · Money" title="Proposals">
         {error && <p className="cform-error">{error}</p>}
-        <QuoteBuilder initial={quotes} settings={settings} prefill={prefill} asked={asked} />
+        <QuoteBuilder initial={quotes} settings={settings} prefill={prefill} asked={asked} clients={clients} />
       </StudioShell>
       <StudioFooter />
     </>

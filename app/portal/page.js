@@ -18,6 +18,7 @@ import { latestBrief, welcomeOf, briefsByType, TYPE_LABEL } from "../../lib/inta
 import { loadPortalAgreements } from "../../lib/portal-agreements";
 import { musicLinkFor } from "../../lib/music-server";
 import { cleanWebsiteLink } from "../../lib/website-link";
+import { requestsFor } from "../../lib/website-requests";
 import { loadPlans } from "../../lib/plan-status";
 import { groupProjects } from "../../lib/project-items";
 
@@ -85,6 +86,7 @@ async function getClientData(asId = "") {
     try {
       const { data: ws, error: wsErr } = await supabaseAdmin().from("clients").select("website:inspo->>website").eq("id", client.id).maybeSingle();
       if (!wsErr) client.website = cleanWebsiteLink(ws?.website);
+      if (client.website) client.websiteRequests = await requestsFor(supabaseAdmin(), client.id);
     } catch {}
     // Their Epidemic Sound invite link, when Brandon has put one on their
     // page: the home shows a "Clear my video" button (lib/music-link.js).
@@ -346,6 +348,7 @@ export default async function PortalPage({ searchParams }) {
         needPhone={Boolean(client.needPhone)}
         musicLink={client.musicLink || ""}
         website={client.website || ""}
+        websiteRequests={client.websiteRequests || []}
         hasFilm={Boolean(client.hasFilm)}
         plans={plans}
         name={palette.data?.business?.name || client.name}
@@ -393,6 +396,7 @@ export default async function PortalPage({ searchParams }) {
       needPhone={Boolean(client.needPhone)}
       musicLink={client.musicLink || ""}
         website={client.website || ""}
+        websiteRequests={client.websiteRequests || []}
         hasFilm={Boolean(client.hasFilm)}
         plans={plans}
       kick="Client Portal"

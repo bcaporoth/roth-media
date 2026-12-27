@@ -62,6 +62,8 @@ export const STUDIO_TABS = [
     subs: [
       // 2026-12-11: what came in (read from Stripe), what is owed, what is on its way to the bank.
       { key: "money-home", label: "Money", href: "/portal/admin/money" },
+      // 2026-12-23: every invoice in one place, its details and history, and the buttons to send it.
+      { key: "invoices", label: "Invoices", href: "/portal/admin/invoices" },
       { key: "pay", label: "Payments", href: "/portal/admin/pay" },
       { key: "quotes", label: "Proposals", href: "/portal/admin/quotes" },
     ],

@@ -91,7 +91,7 @@
   display: flex; align-items: center; gap: 0.6rem; padding: 0 var(--gut);
   background: #0b0a09;
 }
-.rm-cinema.cin--js:not(.cin--scrolled) .cin-nav:not(:has(.cin-menu[open])) {
+.rm-cinema.cin--js:not(.cin--scrolled) .cin-nav {
   background: linear-gradient(rgba(11, 10, 9, 0.85), rgba(11, 10, 9, 0.5) 70%, rgba(11, 10, 9, 0));
 }
 .rm-cinema .cin-brand {
@@ -99,30 +99,12 @@
   font-family: var(--font-display), sans-serif; font-weight: 700; font-size: 1.02rem; letter-spacing: 0.02em; color: var(--fg);
 }
 .rm-cinema .cin-brand .brand-mark { width: 17px; height: auto; color: var(--fg); margin: 0; }
-.rm-cinema .cin-nav-links { display: none; }
-.rm-cinema .cin-nav-quote { min-height: 44px; padding: 0.4rem 0.95rem; font-size: 0.74rem; }
+.rm-cinema .cin-nav-links { display: flex; align-items: center; }
+.rm-cinema .cin-nav-start { display: none; } /* phones: it's in the dock */
+.rm-cinema .cin-nav-login { min-height: 44px; padding: 0.4rem 1.1rem; font-size: 0.8rem; }
 .rm-cinema .cin-scrub { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: transparent; }
 .rm-cinema .cin-scrub-fill { display: block; height: 100%; background: var(--clay); transform-origin: 0 50%; transform: scaleX(0); }
 
-.rm-cinema .cin-menu > summary {
-  list-style: none; cursor: pointer; width: 44px; height: 44px; display: grid; place-content: center; gap: 7px; margin-right: -8px;
-}
-.rm-cinema .cin-menu > summary::-webkit-details-marker { display: none; }
-.rm-cinema .cin-menu > summary span { display: block; width: 22px; height: 1.5px; background: var(--fg); transition: transform 0.3s var(--ease); }
-.rm-cinema .cin-menu[open] > summary span:first-child { transform: translateY(4.25px) rotate(45deg); }
-.rm-cinema .cin-menu[open] > summary span:last-child { transform: translateY(-4.25px) rotate(-45deg); }
-.rm-cinema .cin-menu-panel {
-  position: absolute; top: 100%; left: 0; right: 0; background: #0b0a09; max-height: calc(100svh - var(--nav-h)); overflow-y: auto;
-  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 0.4rem var(--gut) 1rem;
-  display: flex; flex-direction: column;
-}
-.rm-cinema .cin-menu-panel a {
-  display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;
-  min-height: 52px; padding: 0.85rem 0; border-bottom: 1px solid var(--line);
-  font-family: var(--font-display), sans-serif; font-size: 1.2rem; font-weight: 600;
-}
-.rm-cinema .cin-menu-panel a em { font-family: var(--font-body), sans-serif; font-style: normal; font-size: 0.84rem; font-weight: 500; color: var(--dim); }
-.rm-cinema .cin-menu-panel a.cin-menu-login { font-family: var(--font-body), sans-serif; font-size: 0.88rem; font-weight: 500; color: var(--dim); border-bottom: 0; }
 
 /* Chapter closer: a quiet way past a chapter that isn't yours */
 
@@ -491,15 +473,12 @@
 @media (min-width: 800px) {
   .rm-cinema { --gut: 40px; --nav-h: 72px; padding-bottom: 0; }
   .rm-cinema .cin-dock { display: none; }
-  .rm-cinema .cin-menu { display: none; }
   .rm-cinema .cin-nav { gap: 1.6rem; }
   .rm-cinema .cin-brand { font-size: 1.12rem; }
-  .rm-cinema .cin-nav-links { display: flex; align-items: center; gap: 1.7rem; font-size: 0.88rem; font-weight: 600; letter-spacing: 0.04em; }
-  .rm-cinema .cin-nav-links a { display: inline-flex; align-items: center; min-height: 44px; opacity: 0.92; transition: opacity 0.2s; }
-  .rm-cinema .cin-nav-links a:hover { opacity: 1; }
-  .rm-cinema .cin-nav-links .cin-nav-login { font-size: 0.78rem; font-weight: 500; opacity: 0.7; }
-  .rm-cinema .cin-nav-links .cin-nav-phone { font-variant-numeric: tabular-nums; }
-  .rm-cinema .cin-nav-quote { min-height: 44px; padding: 0.5rem 1.2rem; font-size: 0.8rem; }
+  .rm-cinema .cin-nav-links { gap: 1.7rem; }
+  .rm-cinema .cin-nav-start { display: inline-flex; align-items: center; min-height: 44px; font-size: 0.92rem; font-weight: 600; letter-spacing: 0.04em; opacity: 0.92; transition: opacity 0.2s; }
+  .rm-cinema .cin-nav-start:hover { opacity: 1; }
+  .rm-cinema .cin-nav-login { min-height: 48px; padding: 0.6rem 1.6rem; font-size: 0.88rem; }
 
   /* Opening shot goes full-bleed */
   .rm-cinema .cin-hero { min-height: 100vh; min-height: 100svh; padding-top: 30vh; }
