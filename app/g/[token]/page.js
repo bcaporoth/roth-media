@@ -3,7 +3,7 @@ import { musicLinkFor } from "../../../lib/music-server";
 import { galleryLock } from "../../../lib/gallery-lock";
 import { resolveShareToken } from "../../../lib/share-aliases";
 import GalleryBeacon from "../../../components/GalleryBeacon";
-import { SharedAlbum, SharedPremiereWait } from "../../../components/ShareViews";
+import { SharedAlbum } from "../../../components/ShareViews";
 import { designSkin, resolveDesign, saveNameFor, withPreviewLook } from "../../../lib/design";
 import { isAdminRequest } from "../../../lib/admin-guard";
 import { REVIEW_URL } from "../../../lib/site";
@@ -85,7 +85,7 @@ export default async function SharedGalleryPage({ params, searchParams }) {
   const db = supabaseAdmin();
   const { data: gallery } = await db
     .from("galleries")
-    .select("id, client_id, title, event_date, cover_filename, zip_key, premiere_enabled, reveal_at, design, ready_sent_at, created_at")
+    .select("id, client_id, title, event_date, cover_filename, zip_key, design, ready_sent_at, created_at")
     .eq("share_token", token)
     .maybeSingle();
   if (!gallery) notFound();
@@ -104,28 +104,6 @@ export default async function SharedGalleryPage({ params, searchParams }) {
   }
 
   const skin = designSkin(gallery.design);
-  const premiereActive = Boolean(gallery.premiere_enabled);
-  const revealed =
-    !gallery.reveal_at || new Date(gallery.reveal_at) <= new Date();
-
-  // Pre-reveal premiere: no media leaves the server — guests get the
-  // capture form + countdown only.
-  if (premiereActive && !revealed) {
-    const coverUrlEarly = gallery.cover_filename
-      ? await signedUrl(photoKey(gallery.id, "web", gallery.cover_filename)).catch(
-          () => null
-        )
-      : null;
-    return (
-      <SharedPremiereWait
-        skin={skin}
-        gallery={gallery}
-        token={token}
-        eyebrow={gallery.event_date ? dateFmt(gallery.event_date) : "A Roth Media premiere"}
-        coverUrl={coverUrlEarly}
-      />
-    );
-  }
 
   // `section` arrives with supabase/sections.sql — fall back to a flat
   // album until that migration has run.
@@ -221,7 +199,6 @@ export default async function SharedGalleryPage({ params, searchParams }) {
       musicAsk={gallery.client_id && !lock ? { token } : null}
       guestLink={guestLink}
       videoPoster={videoPoster}
-      premiereActive={premiereActive}
       reviewUrl={REVIEW_URL}
       onlineUntil={onlineUntilText(gallery)}
       heroFilm={heroFilm}

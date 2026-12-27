@@ -1,21 +1,14 @@
-import { Syne, Manrope } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import "./tchart.css";
 import SiteBeacon from "../components/SiteBeacon";
 import StudioReturn from "../components/StudioReturn";
 import MetaPixel from "../components/MetaPixel";
 
-const syne = Syne({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-display",
-});
-
-const manrope = Manrope({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  variable: "--font-body",
-});
+// Kept in the repo (2026-12-25): downloading them from Google while building
+// broke a deploy. Each file is the whole weight range, Latin letters.
+const syne = localFont({ src: "../lib/fonts/Syne-latin.woff2", weight: "400 800", variable: "--font-display", display: "swap" });
+const manrope = localFont({ src: "../lib/fonts/Manrope-latin.woff2", weight: "200 800", variable: "--font-body", display: "swap" });
 
 // Phones: the page is laid out for the screen, never pinch-zoomed (zooming
 // made the Studio look choppy and let the page pan sideways). Everything

@@ -396,11 +396,11 @@ function DeliveryButtons({ s, d, clock }) {
 //
 // Under the hood nothing changed: a project is a `shoots` row (its kind picks
 // scripts or flow and poses, lib/shoot-guides.js needsScripts) with a
-// `shoot_days` page tied to it. Older days with no shoot, and big `projects`
-// rows, show as rows in the same list.
+// `shoot_days` page tied to it. Older days with no shoot show as rows in
+// the same list.
 const scopeOf = (kind) => (needsScripts(kind) ? "Business" : "Personal");
 const PERSONAL_NAME = { wedding: "Wedding", engagement: "Engagement", family: "Portraits" };
-export function ClientShoots({ client, type = "wedding", brief = null, days = [], onFail, onCount = null }) {
+export function ClientShoots({ client, type = "", brief = null, days = [], onFail, onCount = null }) {
   const pulled = useMemo(() => briefToShoot(brief), [brief]);
   const sh = useShoots();
   const { data, error, flash, refresh } = sh;
@@ -415,7 +415,6 @@ export function ClientShoots({ client, type = "wedding", brief = null, days = []
   const dayByShoot = Object.fromEntries(dayList.filter((dd) => dd.shoot_id).map((dd) => [dd.shoot_id, dd]));
   // Days with no calendar entry (made before days and shoots were linked).
   const loose = dayList.filter((dd) => !dd.shoot_id || !mine.some((s) => s.id === dd.shoot_id));
-  const myProjects = (data?.projects || []).filter((p) => p.client_id === client.id || (email && (p.client_email || "").toLowerCase() === email));
   const fail = (err) => (onFail ? onFail(err) : alert(err.message));
   // A shoot with no page yet: make its page, then go in.
   async function openShoot(sx) {
@@ -430,9 +429,8 @@ export function ClientShoots({ client, type = "wedding", brief = null, days = []
   }
   // One list: no date yet first, then newest first.
   const rows = [
-    ...mine.map((sx) => ({ key: "s" + sx.id, date: sx.date || "", name: sx.title, scope: scopeOf(sx.kind), href: dayByShoot[sx.id] ? dayHref(dayByShoot[sx.id]) : "", shoot: sx })),
-    ...loose.map((dd) => ({ key: "d" + dd.id, date: dd.date || "", name: dd.title, scope: "Business", href: dayHref(dd) })),
-    ...myProjects.map((pr) => ({ key: "p" + pr.id, date: "", when: "Many days", name: pr.title, scope: scopeOf(pr.kind), href: `/portal/admin/projects/${pr.id}` })),
+    ...mine.map((sx) => ({ key: "s" + sx.id, date: sx.date || "", name: sx.title, scope: scopeOf(sx.kind), href: dayByShoot[sx.id] ? dayHref(dayByShoot[sx.id]) : "", shoot: sx, hidden: dayByShoot[sx.id]?.show_client === false })),
+    ...loose.map((dd) => ({ key: "d" + dd.id, date: dd.date || "", name: dd.title, scope: dd.kind === "job" ? "Job" : "Business", href: dayHref(dd), hidden: dd.show_client === false })),
   ].sort((a, b) => (a.date === b.date ? 0 : !a.date ? -1 : !b.date ? 1 : a.date < b.date ? 1 : -1));
 
   // The Projects tile above this list shows how many there are.
@@ -458,8 +456,8 @@ export function ClientShoots({ client, type = "wedding", brief = null, days = []
           {rows.map((r) => {
             const inner = (
               <>
-                <span className="proj-when">{r.when || (r.date ? fmtDate(r.date) : "No date yet")}</span>
-                <strong className="proj-name">{r.name}</strong>
+                <span className="proj-when">{r.date ? fmtDate(r.date) : "No date yet"}</span>
+                <strong className="proj-name">{r.name}{r.hidden ? <em className="proj-hidden"> · hidden from them</em> : null}</strong>
                 <span className={"proj-tag" + (r.scope === "Business" ? " is-business" : "")}>{r.scope}</span>
                 <span className="proj-go" aria-hidden="true">›</span>
               </>
@@ -503,11 +501,11 @@ export function ShootPanel({ shootId, bare = false }) {
 // family) to pick which starter flow and poses come from the playbook.
 function NewProject({ client: c, type, pulled = null, onFail }) {
   const personalKind = FLOW_ONLY_KINDS.includes(type) ? type : "family";
-  const [scope, setScope] = useState(type === "business" ? "business" : "personal");
+  const [scope, setScope] = useState(type === "business" || type === "realestate" ? "business" : "personal");
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
   const kind = scope === "business" ? "business" : personalKind;
-  const fallback = scope === "business" ? "Content Day" : PERSONAL_NAME[personalKind];
+  const fallback = scope === "job" ? "Project" : scope === "business" ? (type === "realestate" ? "Listing shoot" : "Content Day") : PERSONAL_NAME[personalKind];
   const post = async (url, body) => {
     const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const j = await res.json().catch(() => ({}));
@@ -522,6 +520,13 @@ function NewProject({ client: c, type, pulled = null, onFail }) {
     const where = pulled?.address || "";
     setBusy(true);
     try {
+      // Any other job (2026-12-17, "everything I do is a project"): no
+      // calendar shoot, no scripts. Just a home for its gallery, quote and forms.
+      if (scope === "job") {
+        const day = await post("/api/days", { action: "day-create", clientId: c.id, title: name, date, kind: "job" });
+        window.location.href = `/portal/admin/clients/${c.id}/days/${day.id}`;
+        return;
+      }
       const { shoot } = await post("/api/admin/shoots", { action: "create", title: name, kind, client_name: c.name || "", client_email: c.email || "", client_phone: c.phone || "", date, address: where, notes: pulled?.notes || "", brief_shots: pulled?.shots || [] });
       const day = await post("/api/days", { action: "day-create", clientId: c.id, title: name, date, location: where, shootId: shoot.id });
       window.location.href = `/portal/admin/clients/${c.id}/days/${day.id}`;
@@ -533,6 +538,7 @@ function NewProject({ client: c, type, pulled = null, onFail }) {
         <legend>What is it?</legend>
         <button type="button" aria-pressed={scope === "business"} className="proj-size" onClick={() => setScope("business")}><strong>Business</strong><em>Gets scripts</em></button>
         <button type="button" aria-pressed={scope === "personal"} className="proj-size" onClick={() => setScope("personal")}><strong>Personal</strong><em>Gets flow and poses</em></button>
+        <button type="button" aria-pressed={scope === "job"} className="proj-size" onClick={() => setScope("job")}><strong>Other job</strong><em>Website, listing, edit: holds its gallery, quote and forms</em></button>
       </fieldset>
       <label className="proj-new-name">Name<input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={fallback} maxLength={120} /></label>
       <label>Date<input type="date" name="date" /></label>
@@ -802,18 +808,10 @@ export function ShootRow({ s, day = null, clientId = null, open, onToggle, onUpd
       ) : (
       <button type="button" className={"shoot-row" + (open ? "" : " shoot-row-go")} onClick={openDay} disabled={going} aria-expanded={open}>
         <span className="shoot-when"><strong>{fmtDate(s.date)}</strong><em>{t.start ? fmt12(t.start) : s.time_note || "time TBD"}{n !== null && n >= 0 ? ` · ${n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`}` : ""}</em></span>
-        <span className="shoot-main"><strong>{s.title}</strong><em>{KIND_LABEL[s.kind]}{s.client_name ? ` · ${s.client_name}` : ""}{s.project_id ? " · part of a project" : ""}{!s.address ? " · no address yet" : ""}</em>{s.created_at && <em className="shoot-made">{fmtMade(s.created_at)}</em>}</span>
+        <span className="shoot-main"><strong>{s.title}</strong><em>{KIND_LABEL[s.kind]}{s.client_name ? ` · ${s.client_name}` : ""}{!s.address ? " · no address yet" : ""}</em>{s.created_at && <em className="shoot-made">{fmtMade(s.created_at)}</em>}</span>
         <span className="shoot-far">{s.miles != null ? <><strong>{s.miles} mi</strong><em>~{s.drive_min} min drive</em></> : <em>—</em>}</span>
         <span className={`itag itag-${s.status}`}>{STATUS_LABEL[s.status]}</span>
       </button>
-      )}
-      {!embedded && projects && projects.length > 0 && (
-        <label className="shoot-projpick"><span>Project</span>
-          <select className="achip" value={s.project_id || ""} disabled={busy} onChange={(e) => onUpdate(s.id, { project_id: e.target.value || null }, e.target.value ? "Filed under the project ✓" : "Taken out of the project ✓")}>
-            <option value="">Not in a project</option>
-            {projects.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
-          </select>
-        </label>
       )}
       {!open && d.applies && d.owed && d.overdue && <div className="shoot-clock"><DeliveryChips d={d} done={false} /></div>}
 
@@ -889,7 +887,6 @@ export function ShootRow({ s, day = null, clientId = null, open, onToggle, onUpd
               <select className="achip" value={s.status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">{Object.entries(STATUS_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
               <a className="achip" href={`/portal/admin/shoots/print?id=${s.id}`} target="_blank" rel="noreferrer">Print prep sheet ↗</a>
               <button type="button" className={"achip" + (crew ? " is-on" : "")} onClick={() => setCrew(!crew)}>Crew link / QR</button>
-              {s.project_id && <a className="achip" href={`/portal/admin/projects/${s.project_id}`}>Open project ↗</a>}
               <button type="button" className="achip" onClick={() => setEdit((v) => !v)}>{edit ? "Close edit" : "Edit details"}</button>
               <button type="button" className="achip achip-danger" onClick={() => onRemove(s)}>Delete</button>
             </div>

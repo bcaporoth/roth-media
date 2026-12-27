@@ -73,6 +73,10 @@ a.trow:hover strong { color: var(--clay); }
 .trow-top { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; min-width: 0; }
 .trow-top strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .trow-top .dchip { flex: none; }
+/* Today → Leads: a lead row is a button that opens its actions underneath (2026-12-16). */
+button.trow.tlead { width: 100%; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; }
+button.trow.tlead:hover strong { color: var(--clay); }
+.tlead-open { display: grid; gap: 0.5rem; padding: 0 0 0.8rem; }
 .trow-sub { font-size: 0.82rem; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .trow-next { font-size: 0.86rem; font-weight: 600; }
 /* Today → Owed to clients: the row on the left, "Mark done" on the right (2026-12-04). */
@@ -84,8 +88,9 @@ a.trow:hover strong { color: var(--clay); }
 .towed-btn:disabled { opacity: 0.6; cursor: default; }
 .towed.is-done .trow strong, .towed.is-done .trow-sub { opacity: 0.6; }
 /* Today → Music to clear (components/MusicToday.js) */
+.tcard .tlist .trow .trow-sub.tsite-text { white-space: pre-wrap; overflow: visible; overflow-wrap: anywhere; font-size: 0.92rem; color: var(--ink); }
 .tmusic-acts { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; justify-content: flex-end; }
-.tmusic-acts .achip { min-height: 44px; }
+.tmusic-acts .achip { display: inline-flex; align-items: center; min-height: 44px; }
 .tmusic .today-note a { display: inline; min-height: 0; }
 .tmusic-warn a { font-weight: 600; }
 .tmusic-shared { display: grid; gap: 0.45rem; }
@@ -602,11 +607,12 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 /* ── Coupons (components/CouponsBoard.js) ── */
 .cpn { display: grid; gap: 1rem; max-width: 900px; }
 .cpn-form { display: grid; gap: 1rem; }
-.cpn-row { display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-.cpn-f { display: grid; gap: 0.35rem; }
+.cpn-row { display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
+.cpn-f { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; min-width: 0; }
 .cpn-f > span:first-child { font-size: 0.85rem; font-weight: 600; }
 .cpn-f small { font-weight: 400; opacity: 0.65; }
-.cpn-f input:not([type="checkbox"]) { width: 100%; }
+.cpn-f input:not([type="checkbox"]) { width: 100%; min-width: 0; }
+.cpn-f select { width: 100%; min-width: 0; text-overflow: ellipsis; }
 .cpn-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .cpn-inline input { flex: 1 1 140px; width: auto; }
 .cpn-inline .cpn-num { flex: 0 0 110px; }
@@ -616,7 +622,7 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .cpn-cats { display: grid; gap: 0.8rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-top: 0.3rem; }
 .cpn-cat { display: grid; gap: 0.35rem; align-content: start; }
 .cpn-h { margin: 0.6rem 0 0; font-size: 1.1rem; }
-.cpn-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; }
+.cpn-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.7rem; }
 .cpn-card { display: grid; gap: 0.35rem; }
 .cpn-card.is-paused, .cpn-card.is-ended { opacity: 0.65; }
 .cpn-top { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
@@ -641,8 +647,10 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .contact-toast a { color: inherit; font-weight: 700; text-decoration: underline; }
 
 /* ── Studio → Money → Quotes (QuoteBuilder.js, 2026-11-15) ── */
-.qb { display: grid; gap: 1.2rem; }
-.qb-form { display: grid; gap: 1rem; }
+/* minmax(0, 1fr) keeps a long client name or email in the select from
+   stretching the form past the screen on a phone. */
+.qb { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.2rem; }
+.qb-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .qb-form textarea { width: 100%; }
 .qb-asked { border-left: 3px solid var(--clay, #b06a4f); padding: 0.6rem 0.9rem; background: color-mix(in srgb, currentColor 5%, transparent); border-radius: 0 10px 10px 0; }
 .qb-asked-title { margin: 0 0 0.4rem; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; opacity: 0.75; }
@@ -652,7 +660,7 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .qb-asked dd { margin: 0; }
 .qb-rate-line { margin: 0; }
 .qb-link { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; font-size: 0.85rem; opacity: 0.8; }
-.qb-opts { display: grid; gap: 0.9rem; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: start; }
+.qb-opts { display: grid; gap: 0.9rem; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); align-items: start; }
 .qb-opt { display: grid; gap: 0.7rem; padding: 0.9rem; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); border-radius: 16px; }
 .qb-opt.is-rec { border-color: var(--clay, #b06a4f); box-shadow: 0 0 0 1px var(--clay, #b06a4f) inset; }
 .qb-opt-head { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
@@ -677,7 +685,17 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .qb-opt-foot strong { font-size: 1.5rem; }
 .qb-made { display: grid; gap: 0.6rem; border-color: var(--clay, #b06a4f); }
 .qb-made-title, .qb-made-link { margin: 0; }
-.qb-made-link a { word-break: break-all; }
+.qb-made-link a { word-break: break-all; color: inherit; }
+/* 2026-12-22: the proposal's words in Studio → Money → Proposals (QuoteBuilder.js). */
+.qb-words { display: grid; gap: 0.6rem; justify-items: start; }
+.qb-words > .cpn-f, .qb-look { width: 100%; }
+.qb-look { padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: 12px; line-height: 1.6; max-height: 30rem; overflow: auto; }
+.qb-look .pf-words > * { margin: 0 0 0.8rem; }
+.qb-look h3 { font-size: 1.2rem; }
+.qb-look h4 { font-size: 1rem; }
+.qb-look ul { padding-left: 1.2rem; }
+.qb-look table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.qb-look :is(th, td) { text-align: left; vertical-align: top; padding: 0.4rem 0.6rem 0.4rem 0; border-bottom: 1px solid var(--line); }
 .qb-card-opts { list-style: none; margin: 0.3rem 0; padding: 0; display: grid; gap: 0.25rem; }
 .qb-card-opts li { display: flex; justify-content: space-between; gap: 0.6rem; font-size: 0.92rem; }
 .qb-card-opts li.is-picked { font-weight: 700; color: var(--clay, #b06a4f); }
@@ -694,6 +712,8 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
   .qb-asked dl > div { grid-template-columns: 1fr; gap: 0; }
 }
 .qb :is(input:not([type="checkbox"]), select, textarea) { font: inherit; font-size: 0.95rem; padding: 0.55rem 0.7rem; min-height: 44px; border: 1px solid var(--field-line, var(--line)); border-radius: 10px; background: transparent; color: inherit; }
+/* 16px on a phone: iPhones zoom the page in on any field smaller than that. */
+@media (max-width: 720px) { .qb :is(input:not([type="checkbox"]), select, textarea) { font-size: 1rem; } .qb { margin-top: 1rem; } }
 .qb select option { color: #1c1c1c; }
 .admin-shell.is-dark .qb select { color-scheme: dark; }
 .qb .qb-qty input { padding-inline: 0.2rem; min-height: 36px; }
@@ -1083,6 +1103,13 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .qbill-send { justify-self: start; }
 .qbill-made { margin-top: 0.9rem; padding: 0.8rem 0.9rem; border-radius: 12px; border: 1px solid color-mix(in srgb, #3fb950 45%, transparent); background: color-mix(in srgb, #3fb950 10%, transparent); }
 .qbill-made p { margin: 0 0 0.5rem; }
+.qbill-any { margin: 0 0 1rem; }
+.qbill-anyrow { display: flex; gap: 0.5rem; align-items: stretch; flex-wrap: wrap; }
+.qbill-anyrow input { min-height: 44px; padding: 0 0.8rem; border-radius: 12px; font: inherit; color: inherit; background: transparent; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); }
+.qbill-anywhat { flex: 1 1 14rem; min-width: 0; }
+.qbill-anyamt { flex: 0 0 8.5rem; display: flex; align-items: center; gap: 0.3rem; }
+.qbill-anyamt input { width: 100%; min-width: 0; font-variant-numeric: tabular-nums; }
+.qbill-anyrow .achip { min-height: 44px; }
 @media (max-width: 480px) { .qbill-taps { grid-template-columns: repeat(2, minmax(0, 1fr)); } .qbill-send { justify-self: stretch; } }
 
 /* 2026-12-04: quote form in four steps, price buttons in groups, and "Your
@@ -1090,6 +1117,15 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
    text completely in here. I also don't see any buttons in this area." */
 .qb-step { margin: 0.9rem 0 0; font-family: var(--font-display, inherit); font-size: 1.05rem; font-weight: 700; }
 .qb-form > .qb-step:first-of-type { margin-top: 0.2rem; }
+.qb-step small { font-size: 0.8rem; font-weight: 400; opacity: 0.7; }
+.qb-ready { display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+.qb-ready label { display: flex; align-items: center; gap: 0.7rem; min-height: 52px; padding: 0.7rem 0.9rem; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+.qb-ready label.is-on { border-color: var(--clay, #b06a4f); box-shadow: 0 0 0 1px var(--clay, #b06a4f) inset; }
+.qb-ready input { flex: none; width: 1.2rem; height: 1.2rem; margin: 0; accent-color: var(--clay, #b06a4f); }
+.qb-extra { display: grid; grid-template-columns: minmax(0, 1fr) 7rem auto; gap: 0.7rem; align-items: end; }
+.qb-extra .qb-link { min-height: 44px; }
+@media (max-width: 480px) { .qb-extra { grid-template-columns: minmax(0, 1fr) 5.8rem; } .qb-extra .qb-link { justify-self: start; min-height: 32px; } }
+.qb-ready span { flex: 1; font-weight: 600; }
 .qb-more { justify-self: start; }
 .qb-opts.is-one { grid-template-columns: minmax(0, 1fr); }
 .qb-opts.is-one .qb-opt.is-rec { border-color: color-mix(in srgb, currentColor 18%, transparent); box-shadow: none; }
@@ -1225,14 +1261,17 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .cprof-quickform { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.2rem 0; max-width: 34rem; }
 .cprof-quickform input { flex: 1 1 14rem; min-width: 0; min-height: 2.75rem; padding: 0.5rem 0.8rem; border-radius: 12px; border: 1px solid var(--line); background: rgba(127, 127, 127, 0.1); color: var(--ink); font: inherit; font-size: 1rem; }
 .cprof-quickform input:focus-visible { outline: 2px solid #f57920; outline-offset: 1px; }
+.cprof-paidform { display: flex; flex-direction: column; gap: 0.4rem; margin: 0.5rem 0 0.2rem; padding: 0.6rem 0.7rem; border: 1px solid var(--line); border-radius: 12px; }
+.cprof-paidrow { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.cprof-paidrow select, .cprof-paidrow input { min-height: 2.75rem; padding: 0.5rem 0.8rem; border-radius: 12px; border: 1px solid var(--line); background: rgba(127, 127, 127, 0.1); color: var(--ink); font: inherit; font-size: 1rem; }
+.cprof-paidrow input:not([type=date]) { flex: 1 1 9rem; min-width: 0; }
+.cprof-paidrow select:focus-visible, .cprof-paidrow input:focus-visible { outline: 2px solid #f57920; outline-offset: 1px; }
 /* 2026-12-10: the music clearing link box above the galleries list (ClientProfile.js). */
 .cprof-musicq { margin: 0 0 1rem; padding: 0.8rem 0.9rem; border: 1px solid var(--line); border-radius: 12px; display: grid; gap: 0.4rem; }
 .cprof-musicq > strong { font-size: 0.95rem; }
 .cprof-musicq .gcard-meta { margin: 0; }
 .cprof-musicq-state { font-style: normal; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; margin-left: 0.4rem; padding: 0.1rem 0.45rem; border-radius: 999px; border: 1px solid currentColor; opacity: 0.6; }
 .cprof-musicq-state.is-on { opacity: 1; color: #f57920; }
-/* Epidemic safe list profiles on a client's page (components/SafelistBox.js, 2026-12-16). */
-.cprof-safelist-all { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.2rem 0 0; }
 /* "Open joesbakery…" under Their website (2026-12-14): readable on dark and light. */
 .cprof-sitelink { color: #f57920; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
 /* Projects under its tile: no card, just the button and the list. */
@@ -1245,6 +1284,17 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .sendp-words { margin: 0; font-size: 0.92rem; line-height: 1.45; overflow-wrap: anywhere; color: inherit; }
 .sendp .gcard-actions { justify-content: flex-start; }
 .sendp .gcard-meta { margin: 0; }
+/* "Email it" on a bill, agreement or proposal (components/EmailPaper.js): opens under the whole row. */
+.epaper { order: 9; }
+.epaper .cpn-f { margin: 0; }
+.epaper .gcard-meta a { color: inherit; font-weight: 600; text-underline-offset: 3px; text-decoration-color: var(--clay); overflow-wrap: anywhere; }
+.epaper :is(input, textarea), :is(.qbill-to, .qbill-days) input { box-sizing: border-box; width: 100%; min-height: 44px; padding: 0.6rem 0.8rem; border: 1px solid color-mix(in srgb, currentColor 32%, transparent); border-radius: 12px; background: transparent; color: inherit; font: inherit; font-size: 16px; line-height: 1.5; }
+.epaper textarea { min-height: 15rem; resize: vertical; }
+.qbill-to { margin: 0.4rem 0 0.8rem; max-width: 26rem; }
+.qbill-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 0.8rem; margin: 0 0 1rem; max-width: 26rem; }
+.is-dark .qbill-days input { color-scheme: dark; }
+.ivb-shoot { margin: 0 0 0.4rem; }
+.ivb-shoot button { justify-self: start; align-self: end; min-height: 44px; }
 
 /* My plate (2026-12-11): the week on top, every open project underneath. Reuses the Today cards. */
 .plate { display: grid; gap: 0.9rem; max-width: 60rem; }
@@ -1293,7 +1343,6 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .cprof-wa-line { margin: 0; font-size: 0.95rem; line-height: 1.45; }
 .cprof-wa-line strong { color: #f0a08c; font-weight: 600; }
 .cprof-wa-line.is-signed strong { color: #7fc79a; }
-.cprof-wa-send { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; }
 /* Vault: signed client agreements above the releases. */
 .vault-h { margin: 1.2rem 0 0.5rem; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); font-weight: 500; }
 
@@ -1390,8 +1439,50 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .semail-links a { color: var(--clay); }
 .semail-frame { width: 100%; height: 520px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
 .semail-text { white-space: pre-wrap; font: inherit; font-size: 0.9rem; margin: 0; padding: 0.8rem; border: 1px solid var(--line); border-radius: 10px; }
-/* Epidemic safe list: the one-tap "Copy + open Epidemic" button and the big ✓
-   (components/SafelistGo.js, 2026-12-16, Brandon: "brutally easy"). */
+
+/* Viewer (2026-12-18, Brandon: films look alike, so name them while watching).
+   ▶ Play / ⤢ sits on each tile; the viewer plays it with the name box under it. */
+.gfiles-tilewrap { position: relative; }
+.gfiles-view { position: absolute; left: 0.35rem; bottom: 0.35rem; min-height: 28px; padding: 0.1rem 0.55rem; border: 0; border-radius: 999px; background: rgba(20, 17, 13, 0.78); color: #f4efe6; font: inherit; font-size: 0.72rem; font-weight: 600; line-height: 1; cursor: pointer; }
+.gfiles-view:not(.is-film) { width: 28px; padding: 0; font-size: 0.9rem; opacity: 0; transition: opacity 0.12s; }
+.gfiles-grid li:hover .gfiles-view, .gfiles-view:focus-visible { opacity: 1; }
+@media (hover: none) { .gfiles-view:not(.is-film) { opacity: 1; } }
+.gfiles-view:hover { background: #14110e; }
+.gview { position: fixed; inset: 0; z-index: 1100; display: grid; place-items: center; padding: 12px; background: rgba(8, 8, 8, 0.9); }
+.gview-box { display: grid; gap: 0.6rem; width: min(960px, 100%); max-height: calc(100dvh - 24px); color: #f4efe6; }
+.gview-top { display: flex; justify-content: space-between; align-items: center; }
+.gview-count { font-size: 0.85rem; opacity: 0.8; }
+.gview-x { width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 1.1rem; cursor: pointer; }
+.gview-media { position: relative; display: grid; place-items: center; min-height: 0; background: #000; border-radius: 12px; overflow: hidden; }
+.gview-media video, .gview-media img { display: block; width: 100%; max-height: calc(100dvh - 230px); object-fit: contain; background: #000; }
+.gview-none { padding: 3rem 1rem; opacity: 0.7; }
+.gview-arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 1; width: 44px; height: 64px; border: 0; border-radius: 10px; background: rgba(20, 17, 13, 0.6); color: #fff; font-size: 2rem; line-height: 1; cursor: pointer; }
+.gview-arrow.is-prev { left: 8px; }
+.gview-arrow.is-next { right: 8px; }
+.gview-arrow:disabled { opacity: 0.4; cursor: wait; }
+.gview-name { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.gview-name input { flex: 1 1 240px; min-height: 46px; box-sizing: border-box; padding: 0.4rem 0.75rem; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 10px; background: rgba(255, 255, 255, 0.06); color: #fff; font: inherit; font-size: 16px; }
+.gview-btns { display: flex; gap: 0.5rem; }
+.gview-btns .achip { min-height: 46px; padding: 0 1rem; color: #f4efe6; border-color: rgba(255, 255, 255, 0.45); white-space: nowrap; }
+.gview-btns .achip.is-go { background: #f4f4f2; border-color: #f4f4f2; color: #141414; font-weight: 600; }
+.gview-note, .gview-file { margin: 0; font-size: 0.75rem; opacity: 0.65; overflow-wrap: anywhere; }
+.gview-note a { color: #f4efe6; text-decoration: underline; }
+
+/* Phone check, 2026-12-23 (Brandon: "no cut off text and all edits … legible"). */
+.epaper textarea.epaper-subject { min-height: 0; resize: none; }
+.cprof-mtab .gcard-meta, .epaper .gcard-meta, .cprof-paidform .gcard-meta { font-size: 0.9rem; line-height: 1.5; overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+.cprof-sent .itag { font-size: 0.82rem; letter-spacing: 0.02em; text-transform: none; }
+.is-dark .cprof-sent .itag-booked { color: #6fcf8d; border-color: #6fcf8d; }
+.cprof-mtab .qp-title { font-size: 0.82rem; letter-spacing: 0.08em; }
+/* Bills and quotes: what it is, then one tidy row of same-size buttons. */
+.cprof-sent > li { padding: 0.9rem 0; border-top: 1px solid var(--line); gap: 0.45rem 0.5rem; line-height: 1.5; }
+.cprof-sent > li:first-child { border-top: 0; padding-top: 0.2rem; }
+.cprof-sent > li > :is(strong, .gcard-meta) { flex: 1 1 100%; }
+.cprof-sent > li > strong { font-size: 1.05rem; font-weight: 700; }
+.cprof-sent > li > a, .cprof-sent > li > .cprof-signdel { display: inline-flex; align-items: center; min-height: 44px; margin: 0; padding: 0 0.95rem; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); font-size: 0.92rem; font-weight: 500; text-decoration: none; }
+.is-dark .cprof-paidform :is(input, select) { color-scheme: dark; }
+
+/* Today → Music, the simple version (components/MusicToday.js, components/SafelistGo.js; 2026-12-16, Brandon: "make it ridiculously simple"). */
 .sl-go { display: inline-flex; align-items: center; gap: 0.45rem; min-height: 3rem; padding: 0 1.1rem; border: 0; border-radius: 14px; background: #f57920; color: #141210; font: inherit; font-weight: 800; font-size: 1rem; cursor: pointer; }
 .sl-go.is-done { background: #2f9e57; color: #fff; }
 .sl-go:focus-visible, .sl-check:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
@@ -1405,7 +1496,6 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .sl-who small { overflow-wrap: anywhere; opacity: 0.75; }
 .sl-acts { display: inline-flex; align-items: center; gap: 0.6rem; }
 .sl-list { list-style: none; margin: 0.4rem 0; padding: 0; display: grid; gap: 0.5rem; }
-/* Today → Music, the simple version (components/MusicToday.js, 2026-12-16). */
 .mt-why { margin: 0; font-size: 0.9rem; color: var(--ink-soft); line-height: 1.45; }
 .mt-clear { margin: 0.2rem 0; font-size: 1.05rem; font-weight: 700; color: #2f9e57; }
 .mt-how { margin: 0; padding-left: 1.3rem; display: grid; gap: 0.15rem; font-size: 0.88rem; color: var(--ink-soft); }
@@ -1420,17 +1510,6 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .sl-who, .sl-who:visited { color: var(--ink); text-decoration: none; }
 .sl-who:hover strong { text-decoration: underline; }
 .sl-who small { color: var(--ink-soft); }
-/* Safe list box in order, top to bottom (2026-12-17). */
-.sl-step { margin: 0.5rem 0 0; display: flex; align-items: center; gap: 0.5rem; font-weight: 700; font-size: 0.95rem; }
-.sl-step b { flex: 0 0 auto; display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: #f57920; color: #141210; font-size: 0.85rem; }
-.sl-site { margin: 0; }
-.sl-x { min-width: 44px; min-height: 44px; border: 0; background: none; color: var(--ink-soft); font: inherit; font-size: 1.3rem; cursor: pointer; }
-.sl-x:hover { color: var(--ink); }
-/* 2026-12-22, Brandon: "scale em". The safe list buttons at the Studio's
-   normal button size (like .abtn), still easy to tap. Overrides the above. */
 .sl-go { min-height: 2.5rem; padding: 0 1rem; border-radius: 999px; font-size: 0.85rem; font-weight: 700; gap: 0.35rem; }
 .sl-check { width: 2.5rem; height: 2.5rem; font-size: 1.05rem; border-width: 1.5px; }
-.sl-x { min-width: 2.5rem; min-height: 2.5rem; font-size: 1.1rem; }
 .sl-row { padding: 0.5rem 0.7rem; gap: 0.5rem 0.7rem; }
-.sl-step b { width: 1.4rem; height: 1.4rem; font-size: 0.78rem; }
-.sl-step { font-size: 0.9rem; }

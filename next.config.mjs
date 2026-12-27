@@ -1,6 +1,7 @@
 const nextConfig = {
   // /card/image reads the logo PNGs off disk (2026-11-30); make sure they ship with that function.
-  outputFileTracingIncludes: { "/card/image": ["./public/brand/*.png"] },
+  // The invoice and agreement PDFs (lib/paper-pdf.js) read the wordmark and the font the same way.
+  outputFileTracingIncludes: { "/card/image": ["./public/brand/*.png"], ...Object.fromEntries(["/sign/*/pdf", "/api/paper", "/api/admin/paper"].map((r) => [r, ["./public/brand/wordmark-on-light.png", "./lib/fonts/*.ttf"]])) },
   async redirects() {
     return [
       // Inquiry-only site (2026-11-28): real estate shortcuts, and the price-led pages parked.
@@ -9,6 +10,11 @@ const nextConfig = {
       { source: "/weddings/open-dates", destination: "/quote?for=wedding", permanent: false },
       { source: "/classic", destination: "/", permanent: false },
       { source: "/v2", destination: "/", permanent: false },
+      // Cut on 2026-12-22: the reel day giveaway, gift cards, partner pages and the client Shop. Old links land somewhere real.
+      { source: "/promo", destination: "/quote", permanent: false },
+      { source: "/gift/:path*", destination: "/quote", permanent: false },
+      { source: "/partner/:path*", destination: "/", permanent: false },
+      { source: "/portal/shop", destination: "/portal", permanent: false },
       // The nine town pages are retired (2026-11-30, Brandon: "this page shouldn't
       // technically exist"): /elmira-ny-videographer and the rest go to the homepage.
       { source: "/:town([a-z-]+-(?:ny|pa)-videographer)", destination: "/", permanent: false },

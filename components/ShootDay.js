@@ -93,7 +93,7 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
   // no switch any more; its tools that still matter are chips in that row.
   const bare = role === "brandon";
   const view = flowOnly ? "prep" : pane;
-  const projTag = initial.shoot_kind && !needsScripts(initial.shoot_kind) ? "Personal" : "Business";
+  const projTag = initial.kind === "job" ? "Job" : initial.shoot_kind && !needsScripts(initial.shoot_kind) ? "Personal" : "Business";
   useEffect(() => { if (typeof window !== "undefined" && window.location.hash === "#prep") setPane("prep"); }, []);
   // A link from the Scripts sheet (#scr-<id>) opens that script and brings it into view.
   useEffect(() => {

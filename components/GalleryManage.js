@@ -16,7 +16,6 @@ import GalleryPhotos from "./GalleryPhotos";
 import GuestReelSwitch from "./GuestReelSwitch";
 import DownloadLockSwitch from "./DownloadLockSwitch";
 import DesignPanel from "./DesignPanel";
-import PremierePanel from "./PremierePanel";
 import ReviewButton from "./ReviewButton";
 import TypedConfirm from "./TypedConfirm";
 import { isNoEmail } from "../lib/no-email";
@@ -42,10 +41,10 @@ const TABS = [
   { key: "look", label: "Design gallery" }, // was "Look", then "Design" (2026-12-04, Brandon)
   { key: "details", label: "Details" },
 ];
-const ALIAS = { edit: "details", cover: "look", design: "look", premiere: "look", add: "photos", ready: "send", later: "send", delete: "details" };
+const ALIAS = { edit: "details", cover: "look", design: "look", add: "photos", ready: "send", later: "send", delete: "details" };
 const norm = (k) => ALIAS[k] || (TABS.some((t) => t.key === k) ? k : "photos");
 
-// Design and Premiere keep their own open/close button. Inside the drawer the
+// Design keeps its own open/close button. Inside the drawer the
 // tab IS that button, so the panel is opened once on mount and its own toggle
 // is tucked away — only after the open actually happened.
 function AutoOpen({ children }) {
@@ -504,7 +503,6 @@ export default function GalleryManage({ gallery, open, onChanged, askDelete, ask
           <>
             <section className="gmanage-sec"><h3>Cover</h3><CoverPicker galleryId={g.id} cover={g.cover_filename} embedded /></section>
             <section className="gmanage-sec"><h3>Design gallery</h3><AutoOpen><DesignPanel galleryId={g.id} design={g.design} shareToken={g.share_token} title={g.title} /></AutoOpen></section>
-            <section className="gmanage-sec"><h3>Premiere</h3><AutoOpen><PremierePanel galleryId={g.id} /></AutoOpen></section>
           </>
         )}
         {pane(

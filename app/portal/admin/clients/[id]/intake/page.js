@@ -23,14 +23,14 @@ export default async function ClientIntakePage({ params, searchParams }) {
   const sp = (await searchParams) || {};
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const db = supabaseAdmin();
-  const { data: client } = await db.from("clients").select("id, email, name, phone").eq("id", id).maybeSingle();
+  const { data: client } = await db.from("clients").select("id, email, name, phone, inspo").eq("id", id).maybeSingle();
   if (!client) notFound();
   const email = client.email.toLowerCase();
   const { data: subs } = await db.from("submissions").select("id, created_at, updated_at, kind, fields, utm, name, phone").eq("email", email).order("created_at", { ascending: false }).limit(60);
   const all = subs || [];
   const byType = briefsByType(all);
   const ids = TYPES.map((t) => t.id);
-  const guess = clientType({ subs: all, shoots: [] });
+  const guess = clientType({ subs: all, shoots: [], saved: client.inspo?.kind });
   const type = ids.includes(sp.type) ? sp.type : ids.includes(guess) ? guess : "";
   const initialByType = Object.fromEntries(ids.map((t) => [t, { ...(byType[t]?.answers || {}) }]));
   // A walk-in already told us the business name: start that answer with it.
@@ -87,6 +87,7 @@ export default async function ClientIntakePage({ params, searchParams }) {
               name={client.name || ""}
               phone={client.phone || ""}
               type={type}
+              types={type ? ids.filter((t) => t === type || byType[t]) : null}
               initialByType={initialByType}
               savedTypes={Object.keys(byType)}
               backHref={back}

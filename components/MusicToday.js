@@ -4,19 +4,18 @@
 // what any of this means. Make it ridiculously simple").
 //
 // One line says what the box is for. Then one list of jobs, each the same:
-// who, what (their Instagram page, their Facebook post…), one orange button
+// who, what (their Instagram post, their Facebook post…), one orange button
 // that copies the link and opens Epidemic's Safelist page, and a big ✓.
-// Jobs come from (lib/music-server.js musicBoard()):
-//  - pages clients added on their portal or Brandon pasted on their page
-//    (lib/safelist.js);
-//  - post links clients sent with "Send Brandon my post link".
+// Jobs are the post links clients sent with "Send Brandon my post link"
+// (lib/music-server.js musicBoard()).
 // Under the list, the self-clear link: ONE Epidemic invite link that lets
 // every client clear their own videos with no work from Brandon (30 days or
 // 5 videos, then make a new one). Nothing here messages a client.
 import { useState } from "react";
 import Link from "next/link";
 import SafelistGo, { SafelistCheck } from "./SafelistGo";
-import { platformOf, SAFELIST_URL } from "../lib/safelist";
+
+const SAFELIST_URL = "https://www.epidemicsound.com/account/safelist";
 
 export default function MusicToday({ music }) {
   const [done, setDone] = useState({});
@@ -27,11 +26,9 @@ export default function MusicToday({ music }) {
   const [typed, setTyped] = useState("");
   const [flash, setFlash] = useState("");
   if (!music?.ok) return null;
-  const { requests = [], expiring = [], profiles = [] } = music;
+  const { requests = [], expiring = [] } = music;
 
-  // One list of jobs, oldest first: pages, then posts.
   const jobs = [
-    ...profiles.map((p) => ({ key: `p:${p.clientId}:${p.url}`, kind: "page", clientId: p.clientId, name: p.name, what: `${p.platform} page`, label: p.label, url: p.url, p })),
     ...requests.map((r) => ({ key: `r:${r.id}`, kind: "post", clientId: r.clientId, name: r.name, what: `${platformName(r.url)} post`, label: r.short, url: r.url, r })),
   ];
   const left = jobs.filter((j) => !done[j.key]).length;
@@ -49,7 +46,7 @@ export default function MusicToday({ music }) {
     const undo = Boolean(done[j.key]);
     setBusy(j.key); setMsg("");
     try {
-      await post(j.kind === "page" ? { clientId: j.clientId, profile: j.url, undo } : { id: j.r.id, undo });
+      await post({ id: j.r.id, undo });
       setDone((d) => { const n = { ...d }; if (undo) delete n[j.key]; else n[j.key] = true; return n; });
     } catch (e) { setMsg(e.message); }
     finally { setBusy(""); }
@@ -76,7 +73,7 @@ export default function MusicToday({ music }) {
       <header className="tcard-head">
         <span className="kick-sm">🎵 Music{left ? ` · ${left} to do` : ""}</span>
       </header>
-      <p className="mt-why">So Facebook, Instagram and YouTube don&rsquo;t flag the music in your videos, Epidemic needs each client&rsquo;s page or post. Anything below needs you.</p>
+      <p className="mt-why">So Facebook, Instagram and YouTube don&rsquo;t flag the music in your videos, Epidemic needs the link to each client post. Anything below needs you.</p>
 
       {jobs.length === 0 ? (
         <p className="mt-clear">✓ Nothing to add right now.</p>
@@ -90,7 +87,7 @@ export default function MusicToday({ music }) {
           <ul className="sl-list">
             {jobs.map((j) => (
               <li key={j.key} className={"sl-row" + (done[j.key] ? " is-on" : "")}>
-                <Link className="sl-who" href={j.clientId ? `/portal/admin/clients/${j.clientId}#safelist` : j.url}>
+                <Link className="sl-who" href={j.clientId ? `/portal/admin/clients/${j.clientId}#music` : j.url}>
                   <strong>{j.name}</strong>
                   <small title={j.label}>{done[j.key] ? "✓ Done" : j.what}</small>
                 </Link>
@@ -145,7 +142,10 @@ export default function MusicToday({ music }) {
   );
 }
 
+// "Facebook post", "Instagram post"… from the post's address.
 function platformName(url) {
-  const p = platformOf(url);
-  return p === "Website" ? "Video" : p;
+  let host = "";
+  try { host = new URL(url).hostname.toLowerCase(); } catch {}
+  const hit = [[/youtube\.com$|youtu\.be$/, "YouTube"], [/instagram\.com$/, "Instagram"], [/tiktok\.com$/, "TikTok"], [/facebook\.com$|fb\.watch$/, "Facebook"], [/(^|\.)x\.com$|twitter\.com$/, "X"]].find(([re]) => re.test(host));
+  return hit ? hit[1] : "Video";
 }

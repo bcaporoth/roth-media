@@ -5,18 +5,19 @@ import TodayBoard from "../../../../components/TodayBoard";
 import { requireAdminPage } from "../../../../lib/admin-guard";
 import { supabaseAdmin } from "../../../../lib/supabase-admin";
 import { newLeadCount } from "../../../../lib/studio-data";
-import { actionsFor } from "../../../../lib/lead-intel";
+import { actionsFor, LEAD_KINDS as LEAD_KIND_SET } from "../../../../lib/lead-intel";
 import { balancesToSend } from "../../../../lib/balances";
 import { nextShoot, leadsNeedingYou, owedToday, recentNumbers } from "../../../../lib/today";
 
 import { unreadForBrandon } from "../../../../lib/notes-server";
 import { afterDeliveryList } from "../../../../lib/after-delivery";
+import { openRequests } from "../../../../lib/website-requests";
 import { musicBoard } from "../../../../lib/music-server";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Today — Studio", robots: { index: false } };
 
-const LEAD_KINDS = ["quote", "card", "contact", "promo"];
+const LEAD_KINDS = [...LEAD_KIND_SET];
 
 // Each block loads on its own and fails on its own: a table that isn't set
 // up yet (or a column from supabase/studio-2.sql that isn't there yet) turns
@@ -62,7 +63,7 @@ export default async function TodayPage() {
   }
   const next = nextShoot(shootRows, now);
 
-  // Leads → who's waiting. What they did on the site sharpens "your next move" (same as the Inbox).
+  // Leads → who's waiting. What they did on the site sharpens "your next move" .
   const leadsOk = !leadsRes.error;
   const leadRows = leadsOk ? leadsRes.data || [] : [];
   const did = {};
@@ -109,10 +110,14 @@ export default async function TodayPage() {
   const monthsPaid = (months || []).filter((m) => m.paid).reduce((n, m) => n + (m.paid_cents || m.price || 0), 0);
   const monthsDue = (months || []).filter((m) => !m.paid && m.price > 0).reduce((n, m) => n + m.price, 0);
 
-  const music = await quiet(() => musicBoard(db, now), { ok: false });
+  const [music, siteRequests] = await Promise.all([
+    quiet(() => musicBoard(db, now), { ok: false }),
+    quiet(() => openRequests(db), []),
+  ]);
 
   const view = {
     music,
+    siteRequests,
     notes: (notes || []).slice(0, 8),
     after: (after || []).slice(0, 8).map((g) => ({ id: g.id, clientId: g.client_id, name: g.client?.name || g.client?.email || "", title: g.title, step: g.due.step, days: g.due.days })),
     months,

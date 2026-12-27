@@ -1,7 +1,7 @@
 import LegalPage from "../../components/LegalPage";
 import WalkinForm from "../../components/WalkinForm";
 import "../theme/walkin.css";
-import { walkinKeyOk, WALKIN_GIFT } from "../../lib/walkin";
+import { walkinKeyOk } from "../../lib/walkin";
 
 export const metadata = { title: "Claim your free gallery", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -23,7 +23,7 @@ export default async function WalkinPage({ searchParams }) {
   }
   return (
     <LegalPage kick="Roth Media · walk-in" title="Brandon walked in. Here's your account." updated="" plain>
-      <WalkinForm k={k} gift={WALKIN_GIFT} />
+      <WalkinForm k={k} />
     </LegalPage>
   );
 }

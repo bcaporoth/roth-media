@@ -1,12 +1,12 @@
 "use client";
 
 // One tap for Brandon (2026-12-16, "make it brutally easy for me"): copies a
-// profile link AND opens Epidemic's Safelist page in a new tab. There he
+// post link AND opens Epidemic's Safelist page in a new tab. There he
 // pastes (Ctrl/Cmd+V) and saves, comes back, taps the big ✓.
 // The copy starts first, while this page still has focus, then the tab opens
 // in the same tap so no pop-up blocker stops it.
 import { useState } from "react";
-import { SAFELIST_URL } from "../lib/safelist";
+const SAFELIST_URL = "https://www.epidemicsound.com/account/safelist";
 
 export default function SafelistGo({ url, className = "" }) {
   const [done, setDone] = useState(false);

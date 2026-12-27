@@ -73,7 +73,7 @@ export default async function MoneyPage({ searchParams }) {
                 <li key={r.id} className="mny-row">
                   <span className="mny-when">{day(r.at)}</span>
                   <span className="mny-who"><strong>{r.name}</strong>{r.what ? <em>{r.what}</em> : null}</span>
-                  <span className={"mny-tag" + (r.how === "hand" ? " is-hand" : "")}>{r.how === "hand" ? "Marked paid by you" : r.refunded ? `Card · ${usd(r.refunded)} refunded` : "Card"}</span>
+                  <span className={"mny-tag" + (r.how === "hand" ? " is-hand" : "")}>{r.how === "hand" ? (r.by ? `${r.by} · marked paid by you` : "Marked paid by you") : r.refunded ? `Card · ${usd(r.refunded)} refunded` : "Card"}</span>
                   <span className="mny-amt is-win">+{usd(r.cents)}</span>
                 </li>
               ))}

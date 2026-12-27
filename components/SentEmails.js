@@ -23,9 +23,10 @@ const STATUS = {
 };
 const BAD = new Set(["bounced", "complained", "failed", "delivery_delayed"]);
 
-export default function SentEmails({ initial, initialHasMore, initialError, clients, own, clientFrom }) {
+export default function SentEmails({ initial, initialHasMore, initialNext, initialError, clients, own, clientFrom }) {
   const [emails, setEmails] = useState(initial || []);
   const [hasMore, setHasMore] = useState(initialHasMore);
+  const [next, setNext] = useState(initialNext || null);
   const [error, setError] = useState(initialError);
   const [loading, setLoading] = useState(false);
   const [show, setShow] = useState("clients"); // clients | mine | all
@@ -52,14 +53,15 @@ export default function SentEmails({ initial, initialHasMore, initialError, clie
   const offCount = emails.filter((e) => !isMine(e) && offFrom(e)).length;
 
   async function more() {
-    if (!emails.length) return;
+    if (!next) return;
     setLoading(true);
     try {
-      const res = await fetch(`/api/admin/emails?after=${encodeURIComponent(emails[emails.length - 1].id)}`);
+      const res = await fetch(`/api/admin/emails?after=${encodeURIComponent(next)}`);
       const j = await res.json();
       if (!res.ok) throw new Error(j.error || "Couldn't load more");
       setEmails((xs) => [...xs, ...j.emails]);
       setHasMore(j.hasMore);
+      setNext(j.next);
     } catch (err) {
       setError(err.message);
     } finally {
