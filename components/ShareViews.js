@@ -104,7 +104,8 @@ export function SharedAlbum({
               <p className="sh-meta">
                 {mediaCounts(items)} · {madeBy(items)}
               </p>
-              {onlineUntil && (
+              {lock?.sale && <p className="sh-meta sh-online">Free to watch{lock.amount ? ` · ${lock.amount} once to keep it all` : ""}</p>}
+              {onlineUntil && !lock && (
                 <p className="sh-meta sh-online">
                   {onlineUntil} · <a className="terms-how" href="/terms#client-galleries">How this works</a>
                 </p>
@@ -113,6 +114,9 @@ export function SharedAlbum({
                 <a href="#grid" className="cx-btn cx-btn--light cx-btn--lg">
                   View gallery ↓
                 </a>
+                {lock?.sale && (
+                  <a href={lock.href} className="cx-btn cx-btn--ghost cx-btn--lg">{lock.amount ? `${lock.label} to save it all` : lock.label}</a>
+                )}
                 {zipUrl && (
                   <a href={zipUrl} className="cx-btn cx-btn--ghost cx-btn--lg">
                     <DownIcon /> Download everything

@@ -162,6 +162,7 @@ export async function POST(request) {
         if (isNoEmail(old) && old !== email) {
           await db.from("submissions").update({ email }).eq("email", old);
           await db.from("shoots").update({ client_email: email }).eq("client_email", old);
+          await db.from("agreements").update({ client_email: email }).eq("client_email", old);
         }
       } catch {}
       // Keep the login in step — RLS matches on the auth email, so a roster-only

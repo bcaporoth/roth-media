@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { isAdminRequest } from "../../../lib/admin-guard";
 import { logPaper } from "../../../lib/paper-history";
 import { rowEmail, rowProblem, sendPaper, siteOf } from "../../../lib/paper-email";
+import { isNoEmail } from "../../../lib/no-email";
 import { resendConfigured } from "../../../lib/resend";
 import { adminConfigured, supabaseAdmin } from "../../../lib/supabase-admin";
 
@@ -26,6 +27,7 @@ export async function POST(request) {
   if (!adminConfigured || !resendConfigured) return bad("Email isn't switched on right now. Use Download instead.", 503);
   const { data: row } = await supabaseAdmin().from("agreements").select("*").eq("token", token).maybeSingle();
   if (rowProblem(row)) return bad("This link isn't active any more. Text Brandon at 845-549-4425.", 404);
+  if (isNoEmail(row.client_email)) return bad("There's no email on this one. Use Download instead.");
   try {
     const site = siteOf(request);
     // Tapping again within the hour doesn't send a second one.
