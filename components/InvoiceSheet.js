@@ -5,6 +5,7 @@ import "../app/theme/invoice.css";
 import { BRAND, COMPANY, billLines, money } from "../lib/agreements";
 import { invoiceNumber } from "../lib/paper-pdf";
 import { paidHow } from "../lib/paid-by-hand";
+import { realEmail } from "../lib/no-email";
 import { EMAIL } from "../lib/site";
 
 const day = (t) => new Date(t).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" });
@@ -28,7 +29,7 @@ export default function InvoiceSheet({ row }) {
         </dl>
       </div>
       <div className="inv-who">
-        <p><span>Bill to</span><strong>{row.business || row.client_name}</strong>{row.business && <em>{row.client_name}</em>}<em>{row.client_email}</em></p>
+        <p><span>Bill to</span><strong>{row.business || row.client_name}</strong>{row.business && <em>{row.client_name}</em>}{realEmail(row.client_email) && <em>{row.client_email}</em>}</p>
         <p><span>From</span><strong>{BRAND}</strong><em>{COMPANY}</em><em>{EMAIL}</em></p>
       </div>
       <div className="inv-for">

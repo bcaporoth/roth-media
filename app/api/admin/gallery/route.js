@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { galleryLock } from "../../../../lib/gallery-lock";
+import { SaleError, clearSale, readSale, setSale } from "../../../../lib/gallery-sale";
 import {
   PutObjectCommand,
   S3Client,
@@ -868,12 +869,29 @@ export async function POST(request) {
     return NextResponse.json({ ok: true, on: resolveDesign(g.design).lock === "on", locked: Boolean(lock), amount: lock?.amount || "" });
   }
 
+  // A price on this gallery (lib/gallery-sale.js). With only a galleryId it reads
+  // the price; items sets or changes it; off takes it away.
+  if (body.action === "set-sale") {
+    const { galleryId } = body;
+    if (!isUuid(galleryId)) return NextResponse.json({ error: "Bad request" }, { status: 422 });
+    const { data: g } = await db.from("galleries").select("id, client_id, design").eq("id", galleryId).maybeSingle();
+    if (!g) return NextResponse.json({ error: "Gallery not found" }, { status: 404 });
+    try {
+      if (body.off) g.design = await clearSale(db, g);
+      else if (body.items) g.design = await setSale(db, g, body.items);
+      return NextResponse.json({ ok: true, ...(await readSale(db, g)) });
+    } catch (e) {
+      if (e instanceof SaleError) return NextResponse.json({ error: e.message }, { status: 422 });
+      throw e;
+    }
+  }
+
   if (body.action === "set-design") {
     const { galleryId, design } = body;
     if (!galleryId) return NextResponse.json({ error: "Bad request" }, { status: 422 });
     // whitelists font/mode/accent; the day-album covers are kept as they are
     const { data: cur } = await db.from("galleries").select("design").eq("id", galleryId).maybeSingle();
-    const clean = resolveDesign({ ...(design || {}), lock: resolveDesign(cur?.design).lock, covers: resolveDesign(cur?.design).covers, folders: resolveDesign(cur?.design).folders, names: resolveDesign(cur?.design).names, albumDates: resolveDesign(cur?.design).albumDates });
+    const clean = resolveDesign({ ...(design || {}), lock: resolveDesign(cur?.design).lock, sale: resolveDesign(cur?.design).sale, covers: resolveDesign(cur?.design).covers, folders: resolveDesign(cur?.design).folders, names: resolveDesign(cur?.design).names, albumDates: resolveDesign(cur?.design).albumDates });
     const { error } = await db
       .from("galleries")
       .update({ design: clean })

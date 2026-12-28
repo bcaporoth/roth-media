@@ -830,13 +830,16 @@ export function PortalPremiere({
               </h1>
               <p className="pt-prem-meta">
                 {mediaCounts(items)}
-                {onlineUntil ? ` · ${onlineUntil} · ` : " · yours to keep, forever"}
-                {onlineUntil && <a className="terms-how" href="/terms#client-galleries">How this works</a>}
+                {lock ? (lock.sale && lock.amount ? ` · free to watch · ${lock.amount} once to keep it all` : "") : onlineUntil ? ` · ${onlineUntil} · ` : " · yours to keep, forever"}
+                {onlineUntil && !lock && <a className="terms-how" href="/terms#client-galleries">How this works</a>}
               </p>
               <div className="cx-cta-row">
                 <a href="#grid" className="cx-btn cx-btn--light cx-btn--lg">
                   View gallery ↓
                 </a>
+                {lock?.sale && (
+                  <a href={lock.href} className="cx-btn cx-btn--ghost cx-btn--lg">{lock.amount ? `${lock.label} to save it all` : lock.label}</a>
+                )}
                 {zipUrl && (
                   <a href={zipUrl} className="cx-btn cx-btn--ghost cx-btn--lg">
                     <DownIcon /> Download everything

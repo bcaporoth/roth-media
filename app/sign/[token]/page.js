@@ -11,6 +11,8 @@ import { stripe, stripeConfigured } from "../../../lib/stripe";
 import { getQuoteByBill } from "../../../lib/quotes-server";
 import { recordBooking } from "../../../lib/booking";
 import { isInvoice } from "../../../lib/paper-pdf";
+import { galleryForBill } from "../../../lib/gallery-sale";
+import { realEmail } from "../../../lib/no-email";
 import { resendConfigured } from "../../../lib/resend";
 import { paperSteps } from "../../../lib/paper-history";
 import { paidHow } from "../../../lib/paid-by-hand";
@@ -51,7 +53,10 @@ export default async function SignPage({ params, searchParams }) {
   const first = String(row.client_name || "").split(/\s+/)[0] || "Hi";
   const text = row.agreement_text || agreementText(row.kind, row);
 
-  const paper = <><PaperButtons token={token} what={isInvoice(row) ? (row.status === "paid" ? "paid invoice" : "invoice") : "agreement"} email={resendConfigured ? row.client_email : ""} />{row.kind === "invoice" && <PaperSteps steps={paperSteps(row, null, { client: true })} />}<SeenPing token={token} /></>;
+  // An invoice that opens a gallery (lib/gallery-sale.js): send them straight there once it is paid.
+  const album = row.kind === "invoice" ? await galleryForBill(db, row.id) : null;
+
+  const paper = <><PaperButtons token={token} what={isInvoice(row) ? (row.status === "paid" ? "paid invoice" : "invoice") : "agreement"} email={resendConfigured ? realEmail(row.client_email) : ""} />{row.kind === "invoice" && <PaperSteps steps={paperSteps(row, null, { client: true })} />}<SeenPing token={token} /></>;
 
   // The upkeep that came with a website build: started on its own, first charge
   // a month later (lib/booking.js). What they signed is under it.
@@ -73,7 +78,13 @@ export default async function SignPage({ params, searchParams }) {
       <LegalPage kick={k.title} title={`${first}, you're all set.`} updated="" plain>
         <div className="mx-done" role="status">
           <p className="mx-done-title">{money(row.paid_cents || row.amount_cents)} paid{row.kind === "plan" ? " for your first month" : billFor(row) ? ` for ${billFor(row)}` : ""}. Thank you!</p>
-          <p>{paidHow(row) ? "" : `A receipt is on its way to ${row.client_email}. `}{row.kind === "plan" ? `Your plan is on. ${money(row.amount_cents)} is charged to the same card automatically each month, and you get a receipt every time. Update your card at rothmediaco.com/billing. Next, we set your first shoot date.` : row.kind === "shoot" ? "Your date is locked. I'll text before the shoot to confirm the plan — have the people and the space ready at the start time and we're golden." : row.kind === "invoice" ? "" : "Send your changes any time — text or email, one batch at a time, with the final words and files."}</p>
+          <p>{paidHow(row) ? "" : realEmail(row.client_email) ? `A receipt is on its way to ${row.client_email}. ` : "Your receipt goes to the email you typed at checkout. "}{row.kind === "plan" ? `Your plan is on. ${money(row.amount_cents)} is charged to the same card automatically each month, and you get a receipt every time. Update your card at rothmediaco.com/billing. Next, we set your first shoot date.` : row.kind === "shoot" ? "Your date is locked. I'll text before the shoot to confirm the plan — have the people and the space ready at the start time and we're golden." : row.kind === "invoice" ? "" : "Send your changes any time — text or email, one batch at a time, with the final words and files."}</p>
+          {album && (
+            <>
+              <p>Everything in &ldquo;{album.title}&rdquo; is unlocked. It&apos;s yours to save.</p>
+              <p className="mx-done-go"><a className="cx-btn cx-btn--light cx-btn--xl cx-btn--block" href={`/g/${album.share_token}#grid`}>Get my files</a></p>
+            </>
+          )}
         </div>
         {row.kind === "invoice" && <InvoiceSheet row={row} />}
         {paper}
@@ -106,7 +117,9 @@ export default async function SignPage({ params, searchParams }) {
   }
 
   const title = row.kind === "general" ? `${first}, here's our working agreement.` : row.kind === "plan" ? `${first}, here's your monthly plan agreement.` : row.kind === "shoot" ? `${first}, here's your Content Day agreement.` : row.kind === "invoice" ? `${first}, here's your invoice.` : `${first}, here's your website upkeep agreement.`;
-  const intro = row.kind === "invoice"
+  const intro = album
+    ? "Pay once by card, Apple Pay or Google Pay. Your files unlock right away and are yours to save."
+    : row.kind === "invoice"
     ? `Pay by card, Apple Pay or Google Pay. Or print it and pay by check, made out to ${COMPANY}.`
     : row.sign_required && row.status !== "signed"
     ? row.kind === "general" ? `Take your time looking it over (about three minutes). When you're ready, type your name to sign. There is no price on this page and nothing to pay.` : row.kind === "plan" ? `Take your time looking it over (about three minutes). When you're ready, type your name to sign and pay the first month. After that, your card is charged automatically each month.` : row.kind === "shoot" ? `Take your time looking it over (about three minutes). When you're ready, type your name to sign and pay the package. That locks in your date.` : `Take your time looking it over (about two minutes). When you're ready, type your name to sign and pay this month's amount, all on this page.`
@@ -115,6 +128,7 @@ export default async function SignPage({ params, searchParams }) {
   return (
     <LegalPage kick={k.title} title={title} updated="" plain>
       <p className="cx-lede mx-pa-intro">{intro}</p>
+      {album && <p className="cx-help mx-pa-back"><a href={`/g/${album.share_token}`}>← Back to the gallery</a></p>}
       <AgreementSign token={token} row={row} checkout={stripeConfigured}>
         {row.kind === "invoice" ? <InvoiceSheet row={row} /> : <AgreementText text={text} />}
       </AgreementSign>
