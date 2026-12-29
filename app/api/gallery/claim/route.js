@@ -50,6 +50,7 @@ export async function POST(request) {
     // sheets, inquiries and shoots follow them to the real address.
     await db.from("submissions").update({ email }).eq("email", old);
     await db.from("shoots").update({ client_email: email }).eq("client_email", old);
+    await db.from("agreements").update({ client_email: email }).eq("client_email", old);
   } catch (err) {
     return bad(err?.message || "Couldn't save that. Please try again.", 500);
   }

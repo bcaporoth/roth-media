@@ -23,6 +23,7 @@ export default function AgreementSign({ token, row, checkout, children }) {
     } catch (e2) { setStatus("error"); setErr(e2.message); }
   }
 
+  const bill = row.kind === "invoice"; // children is the invoice itself, with its total on it
   const general = row.kind === "general";
   if (status === "signed" && general) {
     return <div className="mx-done" role="status"><p className="mx-done-title">Signed. Thank you!</p><p>That&apos;s all. There is nothing to pay here. You can open this page again any time to read what you signed.</p></div>;
@@ -32,14 +33,14 @@ export default function AgreementSign({ token, row, checkout, children }) {
   }
 
   return (
-    <form className="mx-pa" onSubmit={onSubmit}>
+    <form className={"mx-pa" + (bill ? " mx-pa--bill" : "")} onSubmit={onSubmit}>
       <input type="text" name="website" tabIndex={-1} autoComplete="off" className="cform-honey" aria-hidden="true" />
-      {!general && <section className="mx-pa-total" aria-live="polite">
-        <div className="mx-pa-due"><span>{row.kind === "invoice" ? "Amount" : row.kind === "plan" ? "Each month" : `This month${row.period ? ` · ${row.period}` : ""}`}</span><strong>{amt}{row.kind === "plan" ? <small>/mo</small> : null}</strong></div>
+      {!general && !bill && <section className="mx-pa-total" aria-live="polite">
+        <div className="mx-pa-due"><span>{row.kind === "plan" ? "Each month" : `This month${row.period ? ` · ${row.period}` : ""}`}</span><strong>{amt}{row.kind === "plan" ? <small>/mo</small> : null}</strong></div>
         {row.note ? <p className="cx-help">{row.note}</p> : null}
       </section>}
 
-      {children ? (
+      {bill ? children : children ? (
         <section className="mx-pa-step">
           <h2>{needSign ? "1. The agreement" : "The agreement"}</h2>
           <div className="mx-pa-agreement" tabIndex={0} role="region" aria-label="Agreement">{children}</div>

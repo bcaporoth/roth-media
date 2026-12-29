@@ -3,7 +3,6 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import BrandLogo from "./BrandLogo";
-import { PHONE } from "../lib/site";
 import { BrandHomeLink, PortalLoginLink } from "./SignedInLinks";
 
 // The Cinema site header — the same plate the homepage wears, for every other page.
@@ -12,45 +11,29 @@ import { BrandHomeLink, PortalLoginLink } from "./SignedInLinks";
 //   <SiteNav active="business" overHero />        see-through while the page is at the top
 //                                                 (use only when the first block is a .cx-hero photo)
 //   <SiteNav cta={{ href: "/quote?for=wedding", label: "Build my quote" }} />
-//   <SiteNav cta={null} />                        no button (e.g. on the quote page itself)
+//   <SiteNav cta={null} />                        login only (e.g. on the quote page itself)
 //
-// active: "business" | "personal" | "weddings" | "portraits" | "quote" | "portal" | ""
-// Business-first since 2026-11-23: weddings and portraits sit under "Personal".
+// Logo, one quiet link, and the Client login button. Nothing else (Brandon, 2026-12-23:
+// "too much at the header… only for login and the essentials"). No phone menu: the other
+// links and the phone number are in the footer.
+// active="portal" is the login page itself, so the login button is left off there.
 // It is position: fixed and var(--nav-h) tall: wrap the page in .cx-page (adds the top padding),
 // or .cx-page.cx-page--hero when a .cx-hero runs underneath it.
-// Works with no JS: the plate is solid, the phone menu is a <details>.
+// Works with no JS: the plate is solid.
 
-const PHONE_HREF = "tel:+18455494425";
-const SMS_HREF = "sms:+18455494425";
-
-export default function SiteNav({ active = "", overHero = false, cta = { href: "/quote?for=business", label: "Get a quote" } }) {
+export default function SiteNav({ active = "", overHero = false, cta = { href: "/quote?for=business", label: "Get started" } }) {
   const ref = useRef(null);
 
   useEffect(() => {
     const nav = ref.current;
     if (!nav) return;
-    const menu = nav.querySelector(".cx-menu");
     const onScroll = () => nav.classList.toggle("is-top", window.scrollY < 24);
-    const close = () => menu && menu.removeAttribute("open");
-    const onKey = (e) => { if (e.key === "Escape") close(); };
-    const onClick = (e) => {
-      if (!menu || !menu.hasAttribute("open")) return;
-      // a link inside the panel, or a tap anywhere outside the header, closes the menu
-      if (e.target.closest(".cx-menu-panel a") || !nav.contains(e.target)) close();
-    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("click", onClick);
     return () => {
       window.removeEventListener("scroll", onScroll);
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("click", onClick);
     };
   }, []);
-
-  const cur = (key) => (active === key ? "page" : undefined);
-  const personal = ["personal", "weddings", "portraits"].includes(active) ? "page" : undefined;
 
   return (
     <header ref={ref} className={"cx-nav" + (overHero ? " cx-nav--over" : "")}>
@@ -58,24 +41,9 @@ export default function SiteNav({ active = "", overHero = false, cta = { href: "
         <BrandLogo />
       </BrandHomeLink>
       <nav className="cx-nav-links" aria-label="Main navigation">
-        <Link href="/#business" aria-current={cur("business")}>Business</Link>
-        <Link href="/#personal" aria-current={personal}>Personal</Link>
-        <a href={PHONE_HREF} className="cx-nav-phone">{PHONE}</a>
-        <PortalLoginLink className="cx-nav-login" ariaCurrent={cur("portal")} />
+        {cta && <Link href={cta.href} className="cx-nav-start">{cta.label}</Link>}
+        {active !== "portal" && <PortalLoginLink className="cx-btn cx-btn--light cx-btn--sm cx-nav-login" />}
       </nav>
-      {cta && <Link href={cta.href} className="cx-btn cx-btn--light cx-btn--sm cx-nav-quote">{cta.label}</Link>}
-      <details className="cx-menu">
-        <summary aria-label="Menu"><span aria-hidden="true" /><span aria-hidden="true" /></summary>
-        <nav className="cx-menu-panel" aria-label="Menu">
-          <Link href="/#business" aria-current={cur("business")}>Business <em>custom quote</em></Link>
-          <Link href="/quote?for=business" aria-current={cur("quote")}>Get a quote <em>3 quick questions</em></Link>
-          <Link href="/quote?for=realestate">Real estate <em>agents &amp; listings</em></Link>
-          <Link href="/#personal" aria-current={personal}>Personal <em>weddings &amp; portraits</em></Link>
-          <a href={SMS_HREF}>Text Brandon <em>{PHONE}</em></a>
-          <a href={PHONE_HREF}>Call <em>{PHONE}</em></a>
-          <PortalLoginLink className="cx-menu-login" ariaCurrent={cur("portal")} />
-        </nav>
-      </details>
     </header>
   );
 }

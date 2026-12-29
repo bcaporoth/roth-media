@@ -7,7 +7,6 @@ import BrandLogo from "./BrandLogo";
 import { BrandHomeLink } from "./SignedInLinks";
 import GalleryDays from "./GalleryDays";
 import MusicCard from "./MusicCard";
-import PremiereGate from "./PremiereGate";
 import GuestInvite from "./GuestInvite";
 import GuestUpload from "./GuestUpload";
 import HeroFilm from "./HeroFilm";
@@ -15,8 +14,7 @@ import ClaimGallery from "./ClaimGallery";
 import { titleSize, mediaCounts, madeBy } from "../lib/gallery-title";
 
 // Everything a couple shares with other people, in the Cinema design:
-// the shared album (/g/[token]), its pre-premiere waiting room, and the
-// guest upload pages (/guest/[slug], /gallery, /sign).
+// the shared album (/g/[token]) and the guest upload pages (/guest/[slug], /gallery, /sign).
 // Pure presentation: pages fetch + sign everything and pass it in, so the
 // same views render with real data or with a preview's sample data.
 
@@ -64,37 +62,6 @@ function HeroMedia({ coverUrl, film = null }) {
   );
 }
 
-// ── /g/[token] before the premiere: no media leaves the server, guests
-//    get the title, the sign-up and (once signed up) the countdown. ──
-export function SharedPremiereWait({ skin, gallery, token, eyebrow, coverUrl = null }) {
-  return (
-    <>
-      <SiteNav overHero={Boolean(coverUrl)} cta={QUOTE_CTA} />
-      <Skin skin={skin}>
-        <main className="cx-page cx-page--hero sh-page sh-wait">
-          <header className={"cx-hero cx-hero--full sh-hero sh-wait-hero" + (coverUrl ? "" : " sh-hero--bare")}>
-            <HeroMedia coverUrl={coverUrl} />
-            <div className="cx-wrap cx-hero-body sh-wait-body">
-              <div className="sh-wait-head">
-                <p className="cx-kick sh-accent">{eyebrow}</p>
-                <h1 className={"cx-display sh-title gal-title" + titleSize(gallery.title)}>{gallery.title}</h1>
-              </div>
-              <PremiereGate
-                mode="inline"
-                galleryId={gallery.id}
-                token={token}
-                title={gallery.title}
-                revealAt={gallery.reveal_at}
-              />
-            </div>
-          </header>
-        </main>
-      </Skin>
-      <SiteFooter slim />
-    </>
-  );
-}
-
 // ── /g/[token]: the album a couple sends to family. ──
 export function SharedAlbum({
   skin,
@@ -109,7 +76,6 @@ export function SharedAlbum({
   musicAsk = null, // no invite link on file: the card's button sends their post link to Brandon
   guestLink = null,
   videoPoster = null,
-  premiereActive = false,
   reviewUrl = null,
   onlineUntil = null,
   heroFilm = null,
@@ -124,15 +90,6 @@ export function SharedAlbum({
     <>
       <SiteNav overHero={hasHero} cta={QUOTE_CTA} />
       <Skin skin={skin}>
-        {premiereActive && (
-          <PremiereGate
-            mode="overlay"
-            galleryId={gallery.id}
-            token={token}
-            title={gallery.title}
-            revealAt={gallery.reveal_at}
-          />
-        )}
         <main className="cx-page cx-page--hero sh-page sh-album">
           <Reveal />
           <header className={"cx-hero sh-hero" + (hasHero ? "" : " sh-hero--bare")}>
@@ -147,7 +104,8 @@ export function SharedAlbum({
               <p className="sh-meta">
                 {mediaCounts(items)} · {madeBy(items)}
               </p>
-              {onlineUntil && (
+              {lock?.sale && <p className="sh-meta sh-online">Free to watch{lock.amount ? ` · ${lock.amount} once to keep it all` : ""}</p>}
+              {onlineUntil && !lock && (
                 <p className="sh-meta sh-online">
                   {onlineUntil} · <a className="terms-how" href="/terms#client-galleries">How this works</a>
                 </p>
@@ -156,6 +114,9 @@ export function SharedAlbum({
                 <a href="#grid" className="cx-btn cx-btn--light cx-btn--lg">
                   View gallery ↓
                 </a>
+                {lock?.sale && (
+                  <a href={lock.href} className="cx-btn cx-btn--ghost cx-btn--lg">{lock.amount ? `${lock.label} to save it all` : lock.label}</a>
+                )}
                 {zipUrl && (
                   <a href={zipUrl} className="cx-btn cx-btn--ghost cx-btn--lg">
                     <DownIcon /> Download everything

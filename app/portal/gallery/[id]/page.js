@@ -1,11 +1,12 @@
 import { redirect, notFound } from "next/navigation";
-import { galleryLock } from "../../../../lib/gallery-lock";
+import { PHONE_SAVE_MAX } from "../../../../lib/phone-save";
+import { galleryLock, lockProps } from "../../../../lib/gallery-lock";
 import GalleryBeacon from "../../../../components/GalleryBeacon";
 import { PortalPremiere } from "../../../../components/PortalViews";
 import { designSkin, resolveDesign, saveNameFor } from "../../../../lib/design";
 import { adminConfigured, supabaseAdmin, ADMIN_EMAIL } from "../../../../lib/supabase-admin";
 import { createSupabaseServer, portalConfigured } from "../../../../lib/supabase";
-import { r2Configured, signedUrl, photoKey, getDims, keyExists } from "../../../../lib/r2";
+import { r2Configured, signedUrl, photoKey, getDims, keyExists, keySize } from "../../../../lib/r2";
 import { guestLinkForGallery } from "../../../../lib/guest";
 import { emailHasBrand, galleryBrand } from "../../../../lib/brand-server";
 import { onlineUntilText } from "../../../../lib/gallery-access";
@@ -101,16 +102,18 @@ export default async function GalleryPage({ params, searchParams }) {
       // Films only get a thumbUrl when their poster frame is really there
       // (older films have none) — the viewer then falls back to the cover.
       const thumbOk = m.kind === "video" ? await keyExists(thumb) : true;
-      const [thumbUrl, webUrl, downloadUrl] = await Promise.all([
+      const [thumbUrl, webUrl, downloadUrl, big] = await Promise.all([
         thumbOk ? signedUrl(thumb).catch(() => null) : Promise.resolve(null),
         signedUrl(web),
         // Locked (lib/gallery-lock.js): no original-file link leaves the server.
         lock ? Promise.resolve(null) : signedUrl(photoKey(gallery.id, "orig", m.filename), {
           download: saveNameFor(m.filename, names[m.filename]),
         }),
+        // Too big for a phone to save with the others (components/PortalGallery.js).
+        m.kind === "video" && !lock ? keySize(web).then((n) => n > PHONE_SAVE_MAX) : false,
       ]);
       const [w, h] = dims[m.filename] || [];
-      return { filename: m.filename, name: names[m.filename] || null, saveName: saveNameFor(m.filename, names[m.filename]), kind: m.kind, section: m.section || null, thumbUrl, webUrl, downloadUrl, w: w || null, h: h || null };
+      return { filename: m.filename, name: names[m.filename] || null, saveName: saveNameFor(m.filename, names[m.filename]), kind: m.kind, section: m.section || null, thumbUrl, webUrl, downloadUrl, big, w: w || null, h: h || null };
     })
   );
 
@@ -178,7 +181,7 @@ export default async function GalleryPage({ params, searchParams }) {
       coverUrl={coverUrl}
       coverThumbUrl={coverThumbUrl}
       zipUrl={zipUrl}
-      lock={lock ? { amount: lock.amount, href: lock.href } : null}
+      lock={lockProps(lock)}
       videoPoster={videoPoster}
       guestLink={guestLink}
       hasBrand={hasBrand}

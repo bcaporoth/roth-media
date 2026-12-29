@@ -10,7 +10,6 @@ import { useEffect, useRef, useState } from "react";
 import { track } from "../lib/track";
 import { submitLead } from "../lib/submit-lead";
 import BookCall from "./BookCall";
-import { isReferralCode } from "../lib/referral-rules";
 
 export const INQUIRY = {
   realestate: {
@@ -60,7 +59,7 @@ function Arrow({ back = false }) {
   );
 }
 
-export default function InquiryFlow({ initialCategory = "", initialDate = "", code = "" }) {
+export default function InquiryFlow({ initialCategory = "", initialDate = "" }) {
   const topRef = useRef(null);
   const [category, setCategory] = useState(INQUIRY[initialCategory] ? initialCategory : "");
   const [needs, setNeeds] = useState([]);
@@ -68,7 +67,6 @@ export default function InquiryFlow({ initialCategory = "", initialDate = "", co
   const [status, setStatus] = useState("idle");
   const [who, setWho] = useState({ name: "", first: "", email: "", sid: "" });
   const k = INQUIRY[category] || null;
-  const friend = isReferralCode(code) ? code.trim().toUpperCase() : "";
   useEffect(() => { if (status === "sent") topRef.current?.scrollIntoView({ block: "start" }); }, [status]);
 
   const started = useRef(false);
@@ -90,7 +88,6 @@ export default function InquiryFlow({ initialCategory = "", initialDate = "", co
       k.extra ? [k.extra.label.toLowerCase(), data[k.extra.id]] : ["", ""],
       ["anything else", data.notes],
       ["best way to reach", reach],
-      ["friend code", friend],
       ["name", name], ["email", data.email], ["phone", data.phone],
     ].filter(([, v]) => String(v || "").trim());
     try {

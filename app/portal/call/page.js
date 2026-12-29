@@ -23,7 +23,7 @@ export default async function PortalCallPage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/portal?next=/portal/call");
   const email = user.email.toLowerCase();
-  if (email === ADMIN_EMAIL) redirect("/portal/admin/inbox");
+  if (email === ADMIN_EMAIL) redirect("/portal/admin/today");
   let client = null; let hasBrand = false;
   if (adminConfigured) {
     const db = supabaseAdmin();

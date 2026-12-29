@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { galleryLock } from "../../../../lib/gallery-lock";
+import { SaleError, clearSale, readSale, setSale } from "../../../../lib/gallery-sale";
 import {
   PutObjectCommand,
   S3Client,
@@ -15,8 +16,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { createSupabaseServer, portalConfigured } from "../../../../lib/supabase";
 import { adminConfigured, supabaseAdmin, ADMIN_EMAIL } from "../../../../lib/supabase-admin";
 import { R2_BUCKET, r2Configured, photoKey, signedUrl, getDims, putDims } from "../../../../lib/r2";
-import { resendConfigured, sendEmail } from "../../../../lib/resend";
-import { revealEmail } from "../../../../lib/premiere-emails";
+import { resendConfigured } from "../../../../lib/resend";
 import { resolveDesign, cleanName, pickAccent } from "../../../../lib/design";
 import { dominantColors } from "../../../../lib/brand-color";
 import { galleryBrand } from "../../../../lib/brand-server";
@@ -232,11 +232,11 @@ export async function POST(request) {
     return NextResponse.json({ ok: true, invite });
   }
 
-  // After delivery: stamp "friend code sent" / "rebook nudge sent" (Brandon
+  // After delivery: stamp "rebook nudge sent" (Brandon
   // sent the message himself from his own phone or mail; this just records it).
   if (body.action === "mark") {
     const { galleryId } = body;
-    const col = body.field === "referral" ? "referral_sent_at" : body.field === "rebook" ? "rebook_nudged_at" : null;
+    const col = body.field === "rebook" ? "rebook_nudged_at" : null;
     if (!isUuid(galleryId) || !col) return NextResponse.json({ error: "Bad request" }, { status: 422 });
     const at = body.undo ? null : new Date().toISOString();
     const { error } = await db.from("galleries").update({ [col]: at }).eq("id", galleryId);
@@ -869,100 +869,35 @@ export async function POST(request) {
     return NextResponse.json({ ok: true, on: resolveDesign(g.design).lock === "on", locked: Boolean(lock), amount: lock?.amount || "" });
   }
 
+  // A price on this gallery (lib/gallery-sale.js). With only a galleryId it reads
+  // the price; items sets or changes it; off takes it away.
+  if (body.action === "set-sale") {
+    const { galleryId } = body;
+    if (!isUuid(galleryId)) return NextResponse.json({ error: "Bad request" }, { status: 422 });
+    const { data: g } = await db.from("galleries").select("id, client_id, design").eq("id", galleryId).maybeSingle();
+    if (!g) return NextResponse.json({ error: "Gallery not found" }, { status: 404 });
+    try {
+      if (body.off) g.design = await clearSale(db, g);
+      else if (body.items) g.design = await setSale(db, g, body.items);
+      return NextResponse.json({ ok: true, ...(await readSale(db, g)) });
+    } catch (e) {
+      if (e instanceof SaleError) return NextResponse.json({ error: e.message }, { status: 422 });
+      throw e;
+    }
+  }
+
   if (body.action === "set-design") {
     const { galleryId, design } = body;
     if (!galleryId) return NextResponse.json({ error: "Bad request" }, { status: 422 });
     // whitelists font/mode/accent; the day-album covers are kept as they are
     const { data: cur } = await db.from("galleries").select("design").eq("id", galleryId).maybeSingle();
-    const clean = resolveDesign({ ...(design || {}), lock: resolveDesign(cur?.design).lock, covers: resolveDesign(cur?.design).covers, folders: resolveDesign(cur?.design).folders, names: resolveDesign(cur?.design).names, albumDates: resolveDesign(cur?.design).albumDates });
+    const clean = resolveDesign({ ...(design || {}), lock: resolveDesign(cur?.design).lock, sale: resolveDesign(cur?.design).sale, covers: resolveDesign(cur?.design).covers, folders: resolveDesign(cur?.design).folders, names: resolveDesign(cur?.design).names, albumDates: resolveDesign(cur?.design).albumDates });
     const { error } = await db
       .from("galleries")
       .update({ design: clean })
       .eq("id", galleryId);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     return NextResponse.json({ ok: true, design: clean });
-  }
-
-  if (body.action === "set-premiere") {
-    const { galleryId, enabled, revealAt } = body;
-    if (!galleryId) return NextResponse.json({ error: "Bad request" }, { status: 422 });
-    let reveal = null;
-    if (revealAt) {
-      const d = new Date(revealAt);
-      if (Number.isNaN(d.getTime()))
-        return NextResponse.json({ error: "Bad reveal time" }, { status: 422 });
-      reveal = d.toISOString();
-    }
-    const { error } = await db
-      .from("galleries")
-      .update({ premiere_enabled: Boolean(enabled), reveal_at: reveal })
-      .eq("id", galleryId);
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-    return NextResponse.json({ ok: true, enabled: Boolean(enabled), revealAt: reveal });
-  }
-
-  if (body.action === "premiere-status") {
-    const { galleryId } = body;
-    if (!galleryId) return NextResponse.json({ error: "Bad request" }, { status: 422 });
-    const [{ data: gallery }, { data: leads }] = await Promise.all([
-      db.from("galleries")
-        .select("premiere_enabled, reveal_at, share_token, title")
-        .eq("id", galleryId).maybeSingle(),
-      db.from("premiere_leads")
-        .select("name, email, created_at, reveal_sent_at")
-        .eq("gallery_id", galleryId)
-        .order("created_at", { ascending: true }),
-    ]);
-    if (!gallery) return NextResponse.json({ error: "Gallery not found" }, { status: 404 });
-    return NextResponse.json({
-      enabled: gallery.premiere_enabled,
-      revealAt: gallery.reveal_at,
-      shareToken: gallery.share_token,
-      title: gallery.title,
-      emailReady: resendConfigured,
-      leads: leads || [],
-      unsent: (leads || []).filter((l) => !l.reveal_sent_at).length,
-    });
-  }
-
-  if (body.action === "send-reveal") {
-    // Backup for leads whose reveal email couldn't be scheduled.
-    const { galleryId } = body;
-    if (!galleryId) return NextResponse.json({ error: "Bad request" }, { status: 422 });
-    if (!resendConfigured)
-      return NextResponse.json({ error: "Email isn't set up (RESEND_API_KEY missing)" }, { status: 503 });
-    const { data: gallery } = await db
-      .from("galleries")
-      .select("id, title, share_token")
-      .eq("id", galleryId).maybeSingle();
-    if (!gallery) return NextResponse.json({ error: "Gallery not found" }, { status: 404 });
-    const { data: leads } = await db
-      .from("premiere_leads")
-      .select("id, name, email")
-      .eq("gallery_id", galleryId)
-      .is("reveal_sent_at", null)
-      .limit(500);
-    const watchUrl = `https://rothmediaco.com/g/${gallery.share_token}`;
-    let sent = 0;
-    for (const lead of leads || []) {
-      try {
-        await sendEmail({
-          to: lead.email,
-          ...revealEmail({
-            firstName: (lead.name || "").split(/\s+/)[0] || "",
-            galleryTitle: gallery.title,
-            watchUrl,
-          }),
-        });
-        await db.from("premiere_leads")
-          .update({ reveal_sent_at: new Date().toISOString() })
-          .eq("id", lead.id);
-        sent += 1;
-      } catch {
-        // keep going; unsent leads stay eligible for a retry
-      }
-    }
-    return NextResponse.json({ ok: true, sent, remaining: (leads || []).length - sent });
   }
 
   // ── Big films, in parts ─────────────────────────────────────────────

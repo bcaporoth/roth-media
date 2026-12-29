@@ -32,6 +32,7 @@ export default async function EmailsSentPage() {
         <SentEmails
           initial={first.emails}
           initialHasMore={first.hasMore}
+          initialNext={first.next}
           initialError={first.error || ""}
           clients={people}
           own={OWN_ADDRESSES}

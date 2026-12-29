@@ -7,7 +7,6 @@ import { useEffect, useRef, useState } from "react";
 import { CATEGORIES, PACKAGES, DETAIL, TRAVEL, SHOW_PRICES, addonsFor, money } from "../lib/packages";
 import InquiryFlow from "./InquiryFlow";
 import { bestDeal, applyDeal, codeDeal, upcomingCode, dealTotal, freebie, isFreebieCode, dealOff } from "../lib/deals";
-import { REFERRAL_AMOUNT, isFriendCode, isReferralCode, referralEligible } from "../lib/referral-rules";
 
 // ── Three screens. One way in, one way out. ─────────────────────────
 // 1. What's it for  →  2. Pick a package (+ a couple of add-ons)  →
@@ -56,7 +55,7 @@ function Price({ list, deal, now = applyDeal(list, deal) }) {
 
 // Inquiry-only while SHOW_PRICES is off: every place that renders QuoteFlow gets the plain form.
 export default function QuoteFlow(props) {
-  return SHOW_PRICES ? <PricedQuoteFlow {...props} /> : <InquiryFlow initialCategory={props.initialCategory} initialDate={props.initialDate} code={props.code} />;
+  return SHOW_PRICES ? <PricedQuoteFlow {...props} /> : <InquiryFlow initialCategory={props.initialCategory} initialDate={props.initialDate} />;
 }
 
 function PricedQuoteFlow({ initialCategory = "", checkout = false, code: initialCode = "", initialPkg = "", initialDate = "", cinema = false }) {
@@ -73,43 +72,24 @@ function PricedQuoteFlow({ initialCategory = "", checkout = false, code: initial
   const [sent, setSent] = useState(null);
   const [bookError, setBookError] = useState("");
   const [code, setCode] = useState(initialCode);
-  // Came in on a friend's link (?ref=FRIEND-SARA-7K2P): the $100 is already
-  // on, so say so up top in plain words and keep the code box out of the way.
-  const viaFriend = isReferralCode(initialCode);
-  const friendName = viaFriend ? (() => { const s = initialCode.trim().toUpperCase().split("-")[1] || ""; return s.charAt(0) + s.slice(1).toLowerCase(); })() : "";
-  const [showCode, setShowCode] = useState(!viaFriend);
   // Cinema view only: once the quote is sent, bring the confirmation into view (the form above it is gone).
   useEffect(() => { if (cinema && status === "sent") topRef.current?.scrollIntoView({ block: "start" }); }, [cinema, status]);
-
-  // A Studio coupon (Money, Coupons) for the typed code, looked up on the server.
-  const [coupon, setCoupon] = useState(null);
-  const typedNow = code.trim().toUpperCase();
-  useEffect(() => {
-    if (!typedNow || isFriendCode(typedNow) || isFreebieCode(typedNow) || codeDeal(typedNow)) { setCoupon(null); return; }
-    const t = setTimeout(() => {
-      fetch(`/api/coupon?code=${encodeURIComponent(typedNow)}`).then((r) => r.json()).then((j) => setCoupon(j.deal || null)).catch(() => setCoupon(null));
-    }, 400);
-    return () => clearTimeout(t);
-  }, [typedNow]);
-  const extra = coupon ? [coupon] : [];
 
   const packages = category ? PACKAGES[category] : [];
   const pkg = packages.find((p) => p.id === pkgId) || null;
   const addonList = pkg ? addonsFor(category, pkg).filter((a) => !a.hidden) : [];
   // Biggest live deal wins (lib/deals.js); checkout re-checks it on the server.
-  const deal = pkg ? bestDeal({ category, packageId: pkg.id, code, extra }) : null;
+  const deal = pkg ? bestDeal({ category, packageId: pkg.id, code }) : null;
   // An included add-on (the launch bonus, or a code like GUEST) rides along whether or not it's ticked.
   const freeCode = pkg ? freebie({ code, category, packageId: pkg.id }) : null;
   const freeAddon = freeCode ? addonList.find((a) => a.id === freeCode.addon) : null;
   const free = freeAddon ? freeCode : null;
   const chosen = addonList.filter((a) => addons[a.id] || (free && a.id === free.addon));
   const list = pkg ? pkg.price + chosen.reduce((s, a) => s + a.price, 0) : 0;
-  // A friend code (give $100, get $100) shows $100 off here; the cart and checkout check it for real.
-  const friend = pkg && isFriendCode(code) && referralEligible(pkg) ? REFERRAL_AMOUNT : 0;
-  const estimate = pkg ? Math.max(0, dealTotal([pkg, ...chosen], deal, free) - friend) : 0;
+  const estimate = pkg ? dealTotal([pkg, ...chosen], deal, free) : 0;
   const dealBase = pkg ? [pkg, ...chosen].filter((i) => !i.noDeal && !(free && i.id === free.addon)).reduce((s, i) => s + i.price, 0) : 0;
   const typed = code.trim().toUpperCase();
-  const codeNote = !typed ? "" : isFriendCode(typed) ? (friend ? `Friend code: $${REFERRAL_AMOUNT} off — checked at checkout. Your friend gets $${REFERRAL_AMOUNT} too.` : "Friend codes work on weddings and business packages ($450 and up).") : free && free.code === typed ? `${free.label}: ${freeAddon.name} is included.` : free && isFreebieCode(typed) ? `${freeAddon.name} is already included (${free.label.toLowerCase()}) — no code needed.` : isFreebieCode(typed) ? "That code doesn't cover this package." : deal?.code === typed ? `${dealOff(deal)} applied.` : upcomingCode(typed) ? `${typed} opens ${upcomingCode(typed).startsLabel} — right now you're getting ${deal ? `${dealOff(deal)} (${deal.label.toLowerCase()})` : "today's price"}.` : !codeDeal(typed, Date.now(), extra) ? (coupon === null && typed.length >= 3 ? "That code isn't active." : "Checking that code…") : deal ? `The ${deal.label.toLowerCase()} is the bigger discount — that's the one you get.` : `That code doesn't cover ${pkg?.name || "this package"}.`;
+  const codeNote = !typed ? "" : free && free.code === typed ? `${free.label}: ${freeAddon.name} is included.` : free && isFreebieCode(typed) ? `${freeAddon.name} is already included (${free.label.toLowerCase()}) — no code needed.` : isFreebieCode(typed) ? "That code doesn't cover this package." : deal?.code === typed ? `${dealOff(deal)} applied.` : upcomingCode(typed) ? `${typed} opens ${upcomingCode(typed).startsLabel} — right now you're getting ${deal ? `${dealOff(deal)} (${deal.label.toLowerCase()})` : "today's price"}.` : !codeDeal(typed) ? "That code isn't active." : deal ? `The ${deal.label.toLowerCase()} is the bigger discount — that's the one you get.` : `That code doesn't cover ${pkg?.name || "this package"}.`;
   const monthly = chosen.filter((a) => a.monthly);
   const catTitle = CATEGORIES.find((c) => c.id === category)?.title || "";
   // Book-it-now: what they'd pay today. "from" add-ons (scoped on a call) can't be bought.
@@ -209,7 +189,6 @@ function PricedQuoteFlow({ initialCategory = "", checkout = false, code: initial
         <h2 className="cx-h2">Got it — your quote is on its way.</h2>
         <p className="cx-lede">
           {sent.name} for {catTitle.toLowerCase().replace(/^(a|my|an) /, "your ")}, starting at {sent.total}. I have the details and I'll be in touch soon.
-          {friend > 0 && viaFriend ? ` ${friendName}'s ${friend} off is on it.` : ""}
         </p>
         <BookCall name={sent.who} email={sent.email} from="quote" sid={sent.sid} />
       </div>
@@ -219,12 +198,6 @@ function PricedQuoteFlow({ initialCategory = "", checkout = false, code: initial
   if (cinema) {
     return (
       <div className="qt-flow" ref={topRef} data-step={step}>
-        {viaFriend && code.trim().toUpperCase() === initialCode.trim().toUpperCase() && (
-          <div className="qt-friend" role="status">
-            <strong>{friendName} sent you {money(REFERRAL_AMOUNT)} off.</strong>
-            <span>{pkg && !referralEligible(pkg) ? "It works on weddings and business packages, not portraits." : "It's already on your quote. Nothing to type."}</span>
-          </div>
-        )}
         <ol className="qt-steps" aria-label="Quote progress">
           {STEPS.map((s, i) => (
             <li key={s} className={i === step ? "is-active" : i < step ? "is-done" : ""} aria-current={i === step ? "step" : undefined}>
@@ -302,7 +275,7 @@ function PricedQuoteFlow({ initialCategory = "", checkout = false, code: initial
                         <span className="qt-radio" aria-hidden="true"><Check /></span>
                       </span>
                       <span className="qt-pkg-scope">{p.scope}</span>
-                      <span className="qt-pkg-price"><span className="cx-num"><Price list={p.price} deal={bestDeal({ category, packageId: p.id, code, extra })} />{p.per || ""}</span> <small>starting at</small></span>
+                      <span className="qt-pkg-price"><span className="cx-num"><Price list={p.price} deal={bestDeal({ category, packageId: p.id, code })} />{p.per || ""}</span> <small>starting at</small></span>
                       <span className="qt-pkg-you">You get</span>
                       <ul className="cx-list">{p.get.map((g) => <li key={g}>{g}</li>)}</ul>
                       <span className="qt-pkg-pick">{on ? <><Check /> Selected</> : "Choose this one"}</span>
@@ -363,7 +336,6 @@ function PricedQuoteFlow({ initialCategory = "", checkout = false, code: initial
                 )}
                 {deal && <p className="qt-fine"><strong>{deal.label}:</strong> {dealOff(deal)} {money(dealBase)}{dealBase < list ? " (travel, websites, and ads aren't discounted)" : ""}{deal.endsLabel ? ` — ends ${deal.endsLabel}` : ""}.</p>}
                 {free && <p className="qt-fine"><strong>{free.label}:</strong> {freeAddon.name} ({money(freeAddon.price)}) is included{free.code ? ` with code ${free.code}` : ""}{free.endsLabel ? ` — book by ${free.endsLabel}` : ""}.</p>}
-                {friend > 0 && <p className="qt-fine">{viaFriend && typed === initialCode.trim().toUpperCase() ? <><strong>{friendName}&apos;s {money(friend)} is off this price.</strong> {friendName} gets {money(friend)} too.</> : <><strong>Friend code {typed}:</strong> {money(friend)} off, confirmed at checkout — and your friend gets {money(friend)} too.</>}</p>}
                 {monthly.map((a) => <p key={a.id} className="qt-fine">{a.name}: then {money(a.monthly)}/month, starting 30 days after you pay — manage or cancel anytime at rothmediaco.com/billing.</p>)}
                 {category !== "business" || pkg.id === "event" ? <p className="qt-fine">{TRAVEL.line}</p> : null}
                 <p className="qt-fine">All music is professionally licensed through Epidemic Sound. Your finished videos are fully cleared to post anywhere — socials, website, online ads. The license covers songs as they appear in your delivered videos, not the tracks on their own.</p>
@@ -404,15 +376,12 @@ function PricedQuoteFlow({ initialCategory = "", checkout = false, code: initial
                     ))}
                   </div>
                 </div>
-                {pkg && showCode && (
+                {pkg && (
                   <div className="cx-field qt-code">
                     <label className="cx-label" htmlFor="qf-code">Promo code</label>
                     <input className="cx-input" id="qf-code" value={code} onChange={(e) => setCode(e.target.value)} autoCapitalize="characters" />
                     {codeNote && <small className="cx-help">{codeNote}</small>}
                   </div>
-                )}
-                {pkg && !showCode && (
-                  <button type="button" className="rm-linkbtn qt-code-toggle" onClick={() => setShowCode(true)}>Have a different code?</button>
                 )}
               </div>
 
@@ -444,7 +413,6 @@ function PricedQuoteFlow({ initialCategory = "", checkout = false, code: initial
         <p className="cform-success-title">Got it — your quote is on its way.</p>
         <p className="cform-success-body">
           {sent.name} for {catTitle.toLowerCase().replace(/^(a|my|an) /, "your ")}, starting at {sent.total}. I have the details and I'll be in touch soon.
-          {friend > 0 && viaFriend ? ` ${friendName}'s ${friend} off is on it.` : ""}
         </p>
         <BookCall name={sent.who} email={sent.email} from="quote" sid={sent.sid} />
       </div>
@@ -453,12 +421,6 @@ function PricedQuoteFlow({ initialCategory = "", checkout = false, code: initial
 
   return (
     <div className="qflow" ref={topRef}>
-      {viaFriend && code.trim().toUpperCase() === initialCode.trim().toUpperCase() && (
-        <div className="qt-friend" role="status">
-          <strong>{friendName} sent you {money(REFERRAL_AMOUNT)} off.</strong>
-          <span>{pkg && !referralEligible(pkg) ? "It works on weddings and business packages, not portraits." : "It's already on your quote. Nothing to type."}</span>
-        </div>
-      )}
       <ol className="qsteps qflow-steps three" aria-label="Quote progress">
         {STEPS.map((s, i) => (
           <li key={s} className={i === step ? "active" : i < step ? "done" : ""}>
@@ -494,7 +456,7 @@ function PricedQuoteFlow({ initialCategory = "", checkout = false, code: initial
                 <button type="button" key={p.id} className={`qpkg ${pkgId === p.id ? "on" : ""} ${p.popular ? "popular" : ""}`} onClick={() => pickPackage(p.id)} aria-pressed={pkgId === p.id}>
                   {p.popular && <span className="qpkg-flag">Most booked</span>}
                   <span className="qpkg-name">{p.name}</span>
-                  <span className="qpkg-price"><Price list={p.price} deal={bestDeal({ category, packageId: p.id, code, extra })} />{p.per || ""} <small>starting at</small></span>
+                  <span className="qpkg-price"><Price list={p.price} deal={bestDeal({ category, packageId: p.id, code })} />{p.per || ""} <small>starting at</small></span>
                   <span className="qpkg-scope">{p.scope}</span>
                   <span className="qpkg-you">You get</span>
                   <ul>{p.get.map((g) => <li key={g}>{g}</li>)}</ul>
@@ -552,7 +514,6 @@ function PricedQuoteFlow({ initialCategory = "", checkout = false, code: initial
               )}
               {deal && <p className="qmatch-fineprint"><strong>{deal.label}:</strong> {dealOff(deal)} {money(dealBase)}{dealBase < list ? " (travel, websites, and ads aren't discounted)" : ""}{deal.endsLabel ? ` — ends ${deal.endsLabel}` : ""}.</p>}
               {free && <p className="qmatch-fineprint"><strong>{free.label}:</strong> {freeAddon.name} ({money(freeAddon.price)}) is included{free.code ? ` with code ${free.code}` : ""}{free.endsLabel ? ` — book by ${free.endsLabel}` : ""}.</p>}
-              {friend > 0 && <p className="qmatch-fineprint">{viaFriend && typed === initialCode.trim().toUpperCase() ? <><strong>{friendName}&apos;s {money(friend)} is off this price.</strong> {friendName} gets {money(friend)} too.</> : <><strong>Friend code {typed}:</strong> {money(friend)} off, confirmed at checkout — and your friend gets {money(friend)} too.</>}</p>}
               {monthly.map((a) => <p key={a.id} className="qmatch-fineprint">{a.name}: then {money(a.monthly)}/month, starting 30 days after you pay — manage or cancel anytime at rothmediaco.com/billing.</p>)}
               {category !== "business" || pkg.id === "event" ? <p className="qmatch-fineprint">{TRAVEL.line}</p> : null}
               <p className="qmatch-fineprint">All music is professionally licensed through Epidemic Sound. Your finished videos are fully cleared to post anywhere — socials, website, online ads. The license covers songs as they appear in your delivered videos, not the tracks on their own.</p>
@@ -581,10 +542,7 @@ function PricedQuoteFlow({ initialCategory = "", checkout = false, code: initial
             ))}
             <div className="qf-field wide"><label htmlFor="qf-notes">Anything I should know?</label><textarea id="qf-notes" name="notes" rows={3} placeholder="Must-have moments, a second location, photos only, a tight deadline…" /></div>
           </div>
-          {pkg && !showCode && (
-            <button type="button" className="rm-linkbtn qt-code-toggle" onClick={() => setShowCode(true)}>Have a different code?</button>
-          )}
-          {pkg && showCode && (
+          {pkg && (
             <div className="qf-field qcode">
               <label htmlFor="qf-code">Promo code</label>
               <input id="qf-code" value={code} onChange={(e) => setCode(e.target.value)} autoCapitalize="characters" />

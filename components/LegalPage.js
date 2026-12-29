@@ -7,7 +7,7 @@ import { EMAIL } from "../lib/site";
 
 const PHONE = "845-549-4425";
 
-// The Cinema document page — legal pages, the welcome packet, the partner pages, unsubscribe.
+// The Cinema document page — legal pages, the welcome packet, unsubscribe.
 //   <LegalPage kick title updated>…</LegalPage>      long-form copy in a calm reading column
 //   toc    — builds an "On this page" list from the <h2>s (privacy, terms)
 //   photo  — { src, alt }: a real photo behind the title
@@ -33,7 +33,7 @@ export default function LegalPage({ kick, title, updated, children, toc = false,
     <>
       <p className="cx-kick">{kick}</p>
       <h1 className="cx-h1 cx-h1--long">{title}</h1>
-      <p className="cx-lede">{updated ? `Last updated ${updated}. ` : ""}Questions? Email <a href={`mailto:${EMAIL}`}>{EMAIL}</a> or text {PHONE}.</p>
+      <p className="cx-lede">{updated ? `Last updated ${updated}. ` : ""}Questions? Email <a href={`mailto:${EMAIL}`}>{EMAIL}</a> or text <span style={{ whiteSpace: "nowrap" }}>{PHONE}</span>.</p>
     </>
   );
 

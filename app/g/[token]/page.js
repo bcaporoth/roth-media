@@ -1,14 +1,15 @@
 import { notFound } from "next/navigation";
 import { musicLinkFor } from "../../../lib/music-server";
-import { galleryLock } from "../../../lib/gallery-lock";
+import { PHONE_SAVE_MAX } from "../../../lib/phone-save";
+import { galleryLock, lockProps } from "../../../lib/gallery-lock";
 import { resolveShareToken } from "../../../lib/share-aliases";
 import GalleryBeacon from "../../../components/GalleryBeacon";
-import { SharedAlbum, SharedPremiereWait } from "../../../components/ShareViews";
+import { SharedAlbum } from "../../../components/ShareViews";
 import { designSkin, resolveDesign, saveNameFor, withPreviewLook } from "../../../lib/design";
 import { isAdminRequest } from "../../../lib/admin-guard";
 import { REVIEW_URL } from "../../../lib/site";
 import { adminConfigured, supabaseAdmin } from "../../../lib/supabase-admin";
-import { r2Configured, signedUrl, photoKey, getDims, keyExists } from "../../../lib/r2";
+import { r2Configured, signedUrl, photoKey, getDims, keyExists, keySize } from "../../../lib/r2";
 import { guestLinkForGallery } from "../../../lib/guest";
 import { galleryBrand } from "../../../lib/brand-server";
 import { onlineUntilText } from "../../../lib/gallery-access";
@@ -85,7 +86,7 @@ export default async function SharedGalleryPage({ params, searchParams }) {
   const db = supabaseAdmin();
   const { data: gallery } = await db
     .from("galleries")
-    .select("id, client_id, title, event_date, cover_filename, zip_key, premiere_enabled, reveal_at, design, ready_sent_at, created_at")
+    .select("id, client_id, title, event_date, cover_filename, zip_key, design, ready_sent_at, created_at")
     .eq("share_token", token)
     .maybeSingle();
   if (!gallery) notFound();
@@ -104,28 +105,6 @@ export default async function SharedGalleryPage({ params, searchParams }) {
   }
 
   const skin = designSkin(gallery.design);
-  const premiereActive = Boolean(gallery.premiere_enabled);
-  const revealed =
-    !gallery.reveal_at || new Date(gallery.reveal_at) <= new Date();
-
-  // Pre-reveal premiere: no media leaves the server — guests get the
-  // capture form + countdown only.
-  if (premiereActive && !revealed) {
-    const coverUrlEarly = gallery.cover_filename
-      ? await signedUrl(photoKey(gallery.id, "web", gallery.cover_filename)).catch(
-          () => null
-        )
-      : null;
-    return (
-      <SharedPremiereWait
-        skin={skin}
-        gallery={gallery}
-        token={token}
-        eyebrow={gallery.event_date ? dateFmt(gallery.event_date) : "A Roth Media premiere"}
-        coverUrl={coverUrlEarly}
-      />
-    );
-  }
 
   // `section` arrives with supabase/sections.sql — fall back to a flat
   // album until that migration has run.
@@ -157,16 +136,18 @@ export default async function SharedGalleryPage({ params, searchParams }) {
       // Films only get a thumbUrl when their poster frame is really there
       // (older films have none) — the viewer then falls back to the cover.
       const thumbOk = m.kind === "video" ? await keyExists(thumb) : true;
-      const [thumbUrl, webUrl, downloadUrl] = await Promise.all([
+      const [thumbUrl, webUrl, downloadUrl, big] = await Promise.all([
         thumbOk ? signedUrl(thumb).catch(() => null) : Promise.resolve(null),
         signedUrl(web),
         // Locked (lib/gallery-lock.js): no original-file link leaves the server.
         lock ? Promise.resolve(null) : signedUrl(photoKey(gallery.id, "orig", m.filename), {
           download: saveNameFor(m.filename, names[m.filename]),
         }),
+        // Too big for a phone to save with the others (components/PortalGallery.js).
+        m.kind === "video" && !lock ? keySize(web).then((n) => n > PHONE_SAVE_MAX) : false,
       ]);
       const [w, h] = dims[m.filename] || [];
-      return { filename: m.filename, name: names[m.filename] || null, saveName: saveNameFor(m.filename, names[m.filename]), kind: m.kind, section: m.section || null, thumbUrl, webUrl, downloadUrl, w: w || null, h: h || null };
+      return { filename: m.filename, name: names[m.filename] || null, saveName: saveNameFor(m.filename, names[m.filename]), kind: m.kind, section: m.section || null, thumbUrl, webUrl, downloadUrl, big, w: w || null, h: h || null };
     })
   );
 
@@ -216,12 +197,11 @@ export default async function SharedGalleryPage({ params, searchParams }) {
       items={items}
       coverUrl={coverUrl}
       zipUrl={zipUrl}
-      lock={lock ? { amount: lock.amount, href: lock.href } : null}
+      lock={lockProps(lock)}
       musicLink={musicLink}
       musicAsk={gallery.client_id && !lock ? { token } : null}
       guestLink={guestLink}
       videoPoster={videoPoster}
-      premiereActive={premiereActive}
       reviewUrl={REVIEW_URL}
       onlineUntil={onlineUntilText(gallery)}
       heroFilm={heroFilm}
