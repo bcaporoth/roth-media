@@ -802,3 +802,8 @@
   .rm-cinema .cin-hero-vid { filter: brightness(0.9) sepia(0.2) saturate(1.15); }
   .rm-cinema .cin-hero-host img { width: 84px; height: 84px; }
 }
+
+/* One-stop line under the work heading (2026-12-29) */
+.rm-cinema .cin-onestop { margin-top: 1rem; max-width: 40rem; font-size: 1rem; line-height: 1.5; color: rgba(251, 241, 224, 0.82); }
+.rm-cinema .cin-onestop strong { color: var(--gold); font-weight: 700; }
+@media (min-width: 800px) { .rm-cinema .cin-onestop { font-size: 1.15rem; margin-top: 1.3rem; } }

@@ -16,6 +16,9 @@
 // 2026-12-25, Brandon: the words should feel like "I probably walked in", a
 // local who stopped by. The look stays this sleek and dark, only warmer; a barn
 // red and cream version was tried the same day and he turned it down.
+// 2026-12-29, Brandon: cozy, but the page must also say what this is: a
+// marketing agency, a one-stop shop for local businesses that want content
+// that feels like them and brings consistent sales and leads.
 // No "chapters", no timecode, no rail. No prices and no tiers on the page:
 // every button goes to an inquiry; plans live in the client's portal.
 // /business and /personal redirect to /#business and /#personal; /weddings is
@@ -42,7 +45,7 @@ export const metadata = {
 const JSON_LD = businessLd({
   url: "https://rothmediaco.com",
   description:
-    "Media for local businesses, based in Waverly, NY. Videos and photos shot at your place and posted for you, to bring more people through the door and make more sales. Also event coverage and real estate photos and video, across the Twin Tiers and Finger Lakes: Waverly, Sayre, Athens, Elmira, Corning, Ithaca, Owego, Towanda, and Binghamton. Every project starts with a quick inquiry.",
+    "A one-stop marketing agency for local businesses, based in Waverly, NY. Videos and photos shot at your place and posted for you, plus websites and ads, to bring more people through the door and make more sales. Also event coverage and real estate photos and video, across the Twin Tiers and Finger Lakes: Waverly, Sayre, Athens, Elmira, Corning, Ithaca, Owego, Towanda, and Binghamton. Every project starts with a quick inquiry.",
 });
 
 export const revalidate = 3600;
@@ -130,16 +133,21 @@ export default function CinemaHome() {
           <div className="cin-hero-grid">
             <div className="cin-hero-title">
               {/* 2026-12-05, Brandon: take "and ads" off the line above the headline too. */}
-              <p className="cin-kick">Media for local businesses · Twin Tiers</p>
+              {/* 2026-12-29, Brandon: say plainly that this is a marketing agency, a one-stop shop for local businesses. */}
+              <p className="cin-kick">One-stop marketing agency · Twin Tiers</p>
               <h1>
                 <span className="cin-mask"><span>Hey, I’m Brandon.</span></span>
                 <span className="cin-mask"><span>I probably walked in.</span></span>
               </h1>
               <p className="cin-hero-pitch">
                 {/* 2026-12-05, Brandon: "I make the content. Make sure you never touch the camera. I don't really like the ads part." */}
-                I stop by local shops, say hi, and ask what you’re working on.
-                Then I make the videos and photos that bring more people
-                through your door. You never touch a camera.
+                {/* 2026-12-29, Brandon (from his friend Brady's read of the business): a
+                    marketing agency that actually comes and films, so the content
+                    feels like the business and brings steady sales and leads. */}
+                Roth Media is a one-stop marketing agency for local businesses.
+                Most agencies just run ads. I show up and film it myself, so
+                your content feels like you and keeps sales and leads coming
+                in. You never touch a camera.
               </p>
               <div className="cin-hero-cta">
                 <Link href={BIZ_QUOTE} className="cin-btn cin-btn--light cin-btn--lg">Tell me what you need <Arrow /></Link>
@@ -187,6 +195,10 @@ export default function CinemaHome() {
               <span className="cin-mask"><span>Your people, your work.</span></span>
               <span className="cin-mask"><span>Not stock footage.</span></span>
             </h2>
+            {/* 2026-12-29: the one-stop line. What a business can hand over, in one breath. */}
+            <p className="cin-onestop cin-rise">
+              <strong>One stop.</strong> Video, photos, your website, posting and ads, all from the guy who walked in.
+            </p>
           </div>
 
           <div className="cin-bento">
