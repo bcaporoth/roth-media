@@ -1115,7 +1115,7 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 }
 .qbill-anyrow:focus-within { border-color: #f57920; }
 .qbill-anyrow input {
-  min-height: 44px; box-sizing: border-box; padding: 0 0.8rem; border-radius: 10px; font: inherit; font-size: 0.9rem; color: inherit;
+  min-height: 44px; box-sizing: border-box; padding: 0 0.8rem; border-radius: 10px; font: inherit; font-family: var(--font-body), "Manrope", sans-serif; font-size: 0.9rem; color: inherit;
   background-color: transparent; border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent); box-shadow: none;
 }
 .qbill-anyrow input:focus { outline: none; border-color: #f57920; }
