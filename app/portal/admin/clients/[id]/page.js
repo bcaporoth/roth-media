@@ -121,7 +121,7 @@ export default async function ClientPage({ params }) {
     calls: all.filter((s) => s.kind === "call"),
     discovery: all.find((s) => s.kind === "discovery") || null,
     messages: all.filter((s) => !["intake", "intake_sent", "discovery", "call", "cart", "addresses", "brand_note", "quote_offer", "quote_settings"].includes(s.kind)),
-    // Quotes sent to them (Studio → Money → Quotes), newest first.
+    // Quotes sent to them (Studio → Billing → Quotes), newest first.
     quotes: all.filter((s) => s.kind === "quote_offer" && s.utm?.status !== "deleted").map((s) => ({ id: s.id, created_at: s.created_at, summary: s.summary || "", status: s.utm?.status || "sent", token: s.utm?.token || "", paid: s.utm?.paid || 0, viewedAt: s.utm?.viewedAt || null, sentAt: s.utm?.sentAt || s.created_at, payBy: s.utm?.payBy || "", billId: s.utm?.billId || "" })),
     shoots: shoots || [],
     galleries,

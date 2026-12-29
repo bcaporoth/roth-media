@@ -57,11 +57,11 @@ export const STUDIO_TABS = [
   { key: "today", label: "Today", href: "/portal/admin/today" },
   {
     key: "money",
-    label: "Money",
+    label: "Billing",
     href: "/portal/admin/money",
     subs: [
       // 2026-12-11: what came in (read from Stripe), what is owed, what is on its way to the bank.
-      { key: "money-home", label: "Money", href: "/portal/admin/money" },
+      { key: "money-home", label: "Income", href: "/portal/admin/money" },
       // 2026-12-23: every invoice in one place, its details and history, and the buttons to send it.
       { key: "invoices", label: "Invoices", href: "/portal/admin/invoices" },
       { key: "pay", label: "Payments", href: "/portal/admin/pay" },
@@ -81,7 +81,7 @@ export const STUDIO_TABS = [
   },
 ];
 
-// Which tab a page's `active` name belongs to ("pay" → Money, "stats" → More…).
+// Which tab a page's `active` name belongs to ("pay" → Billing, "stats" → More…).
 export function tabFor(active) {
   return STUDIO_TABS.find((t) => t.key === active || (t.subs || []).some((s) => s.key === active)) || null;
 }

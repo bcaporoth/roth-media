@@ -12,7 +12,7 @@ const siteOf = (request) => {
   return /(^|\.)rothmediaco\.com$/.test(new URL(origin).hostname) || /localhost/.test(origin) ? origin : "https://rothmediaco.com";
 };
 
-// Studio → Money → Quotes. Nothing here messages the client: create returns
+// Studio → Billing → Quotes. Nothing here messages the client: create returns
 // the link and the words, and Brandon sends it himself.
 //   list · settings {rate, blocks, removed} · create {quote, id?} (id = change that one) · void {id} · delete {id}
 export async function POST(request) {

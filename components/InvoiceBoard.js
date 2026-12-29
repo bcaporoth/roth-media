@@ -1,6 +1,6 @@
 "use client";
 
-// Studio → Money → Invoices: every invoice, agreement and proposal in one list.
+// Studio → Billing → Invoices: every invoice, agreement and proposal in one list.
 // Tap one and everything for it is together: send it, mark it paid, look or
 // print, then what has happened to it, beside the invoice as the client sees it. "New invoice" picks
 // a client and uses the same Quick bill as their page.
@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import CopyButton from "./CopyButton";
 import EmailPaper from "./EmailPaper";
+import InvoiceEdit from "./InvoiceEdit";
 import PaidForm from "./PaidForm";
 import QuickBill from "./QuickBill";
 
@@ -55,6 +56,7 @@ function ShootDate({ x, onChange }) {
 function Details({ x, onChange, onPaid }) {
   const [paying, setPaying] = useState(false);
   const [sure, setSure] = useState(false);
+  const [editing, setEditing] = useState(false), [changed, setChanged] = useState(false);
   const [err, setErr] = useState("");
   const url = `https://rothmediaco.com${x.href}`;
   const first = x.name.split(/\s+/)[0] || "them";
@@ -64,6 +66,7 @@ function Details({ x, onChange, onPaid }) {
     setErr("");
     try { await save(payload); then(); } catch (e) { setErr(e.message); }
   }
+  if (editing && x.edit) return <InvoiceEdit x={x} save={save} onDone={() => { setEditing(false); setChanged(true); onChange(); }} onCancel={() => setEditing(false)} />;
   return (
     <div className="ivb-body">
       {x.sheet}
@@ -77,6 +80,14 @@ function Details({ x, onChange, onPaid }) {
               <CopyButton className="achip" text={url} label="Copy link" />
             </div>
             {!x.email && <p className="gcard-meta">There is no email on file for {first}, so copy the link or print it.</p>}
+          </section>
+        )}
+        {x.invoice && !x.paid && (x.edit || x.agreement) && (
+          <section className="ivb-group">
+            <h3>Change it</h3>
+            {x.edit && <div className="gcard-actions"><button type="button" className="achip" onClick={() => { setChanged(false); setEditing(true); }}>Edit invoice</button></div>}
+            {!x.edit && <p className="gcard-meta">{first} signed for this price, so it stays as it is. For anything extra, make a new invoice.</p>}
+            {changed && <p className="gcard-meta" role="status">Saved. {first}&apos;s link shows the new version. If you already emailed it, send it again.</p>}
           </section>
         )}
         {x.invoice && !x.paid && (

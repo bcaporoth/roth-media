@@ -1,6 +1,6 @@
 "use client";
 
-// Studio → Money → Proposals (2026-12-22; was Quotes, 2026-11-15). The words
+// Studio → Billing → Proposals (2026-12-22; was Quotes, 2026-11-15). The words
 // (typed, or pasted from a Google Doc) plus what it costs, in one link the
 // client goes through in four steps: read, sign, pay, booked (lib/proposal.js).
 // Build up to three options for one

@@ -2,7 +2,7 @@
 
 // The business + event quote form (2026-11-15). No packages, no prices:
 // the client says what they want, it lands in the Studio Inbox, and Brandon
-// builds a quote with three options (Studio → Money → Quotes).
+// builds a quote with three options (Studio → Billing → Quotes).
 
 import { useEffect, useRef, useState } from "react";
 import { submitLead } from "../lib/submit-lead";
