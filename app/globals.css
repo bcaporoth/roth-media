@@ -7086,7 +7086,7 @@ body:not(:has(.admin-shell, .sprint-page, .bprint)) { font-weight: 400; }
 .scr-done em { font-style: normal; font-size: 0.72rem; color: #2e7d4f; }
 
 /* ▶ Film mode — full screen, phone first */
-.film { position: fixed; inset: 0; z-index: 60; display: grid; grid-template-rows: auto 1fr auto; background: var(--bone); color: var(--ink); }
+.film { position: fixed; inset: 0; z-index: 300; display: grid; grid-template-rows: auto 1fr auto; background: var(--bone); color: var(--ink); }
 .film-bar, .film-foot { display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem max(0.9rem, env(safe-area-inset-right)) 0.6rem max(0.9rem, env(safe-area-inset-left)); border-bottom: 1px solid var(--line); }
 .film-foot { border-bottom: 0; border-top: 1px solid var(--line); padding-bottom: max(0.6rem, env(safe-area-inset-bottom)); flex-wrap: wrap; }
 .film-bar .achip, .film-foot .achip, .film-foot .abtn { min-height: 44px; display: inline-flex; align-items: center; }
@@ -7165,6 +7165,7 @@ body:not(:has(.admin-shell, .sprint-page, .bprint)) { font-weight: 400; }
 .dprint-hook { font-weight: 600; }
 .dprint-needs ul { list-style: none; margin: 0.3rem 0 0; padding: 0; columns: 2; column-gap: 1.2rem; }
 .dprint-needs li { display: flex; gap: 0.45rem; align-items: flex-start; break-inside: avoid; font-size: 0.9rem; margin-bottom: 0.25rem; }
+.dprint-shots .dprint-needs ul { columns: 1; }
 .dprint-steps { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
 .dprint-steps th { text-align: left; font-size: 0.64rem; letter-spacing: 0.14em; text-transform: uppercase; color: #8a6a3e; padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--field-line); }
 .dprint-steps td { vertical-align: top; padding: 0.4rem; border-bottom: 1px solid rgba(0, 0, 0, 0.1); white-space: pre-wrap; }
