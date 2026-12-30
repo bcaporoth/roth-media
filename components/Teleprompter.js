@@ -15,6 +15,7 @@
 
 import { useDialog } from "../lib/use-dialog";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { SEE_LABEL, saysSame } from "../lib/scripts";
 import Emph from "./Emph";
 
@@ -56,7 +57,10 @@ export function promptItems(kind, b) {
   ];
 }
 
-export default function Teleprompter({ title, items, onClose }) {
+// Drawn straight on the page body: inside the client's page it sat UNDER the
+// top and bottom menus, which hid play and close (2026-12-30).
+// simple: the client's copy, without the glass and width settings.
+export default function Teleprompter({ title, items, onClose, simple = false }) {
   const [prefs, setPrefs] = useState(DEFAULTS);
   const [playing, setPlaying] = useState(false);
   const [count, setCount] = useState(0); // countdown seconds left, 0 = none
@@ -131,9 +135,10 @@ export default function Teleprompter({ title, items, onClose }) {
 
   useEffect(() => {
     const onKey = (e) => {
+      if (e.key === "Escape") { onClose(); return; } // from a slider too
       if (e.target.closest?.("input, select")) return;
-      if (e.key === "Escape") onClose();
-      else if (e.key === " ") { e.preventDefault(); toggle(); }
+      if (e.key === " " && e.target.closest?.("button")) return; // Space presses the button it's on
+      if (e.key === " ") { e.preventDefault(); toggle(); }
       else if (e.key === "ArrowUp") { e.preventDefault(); set({ speed: clamp(prefs.speed + 1, 1, 20) }); }
       else if (e.key === "ArrowDown") { e.preventDefault(); set({ speed: clamp(prefs.speed - 1, 1, 20) }); }
       else if (e.key === "ArrowRight") jump(1);
@@ -155,11 +160,11 @@ export default function Teleprompter({ title, items, onClose }) {
 
   const rolling = playing || count > 0;
   const dialog = useDialog();
-  return (
+  return createPortal(
     <div ref={dialog} className={"tp" + (rolling && !panel ? " is-rolling" : "")} role="dialog" aria-modal="true" aria-label="Teleprompter">
       <div className="tp-progress"><span style={{ width: `${Math.round(progress * 100)}%` }} /></div>
       <div className="tp-read" style={{ top: `${READ_AT * 100}%` }} aria-hidden="true" />
-      <div ref={box} className="tp-scroll" onScroll={onScroll} onClick={() => (rolling ? stop() : setPanel(!panel))}>
+      <div ref={box} className="tp-scroll" tabIndex={0} role="group" aria-label="Your script" onScroll={onScroll} onClick={() => (rolling ? stop() : setPanel(!panel))}>
         <div className="tp-text" style={{ fontSize: `${prefs.size}px`, width: `${prefs.width}%`, transform: prefs.mirror ? "scaleX(-1)" : undefined, paddingTop: `${READ_AT * 100}vh` }}>
           {items.length === 0 && <p className="tp-empty">Nothing to read yet. Write some lines first.</p>}
           {items.map((it, i) => it.scene
@@ -189,16 +194,17 @@ export default function Teleprompter({ title, items, onClose }) {
         <label className="tp-slide"><span>Speed <b>{prefs.speed}</b></span>
           <input type="range" min={1} max={20} step={1} value={prefs.speed} onChange={(e) => set({ speed: Number(e.target.value) })} />
         </label>
-        <label className="tp-slide"><span>Width <b>{prefs.width}%</b></span>
+        {!simple && <label className="tp-slide"><span>Width <b>{prefs.width}%</b></span>
           <input type="range" min={50} max={100} step={5} value={prefs.width} onChange={(e) => set({ width: Number(e.target.value) })} />
-        </label>
+        </label>}
         <div className="tp-row tp-toggles">
-          <button type="button" className="tp-chip" aria-pressed={prefs.mirror} onClick={() => set({ mirror: !prefs.mirror })}>Mirror</button>
+          {!simple && <button type="button" className="tp-chip" aria-pressed={prefs.mirror} onClick={() => set({ mirror: !prefs.mirror })}>Mirror</button>}
           <button type="button" className="tp-chip" aria-pressed={prefs.cues} onClick={() => set({ cues: !prefs.cues })}>Cues</button>
           <button type="button" className="tp-chip" aria-pressed={prefs.countdown} onClick={() => set({ countdown: !prefs.countdown })}>3-2-1</button>
           <button type="button" className="tp-chip" onClick={restart}>↺ Top</button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

@@ -14,7 +14,7 @@ import CoverPicker from "./CoverPicker";
 import GalleryEditPanel from "./GalleryEditPanel";
 import GalleryPhotos from "./GalleryPhotos";
 import GuestReelSwitch from "./GuestReelSwitch";
-import DownloadLockSwitch from "./DownloadLockSwitch";
+import GalleryPrice from "./GalleryPrice";
 import DesignPanel from "./DesignPanel";
 import ReviewButton from "./ReviewButton";
 import TypedConfirm from "./TypedConfirm";
@@ -508,7 +508,7 @@ export default function GalleryManage({ gallery, open, onChanged, askDelete, ask
         {pane(
           "details",
           <>
-            <section className="gmanage-sec"><DownloadLockSwitch galleryId={g.id} /></section>
+            <section className="gmanage-sec"><GalleryPrice galleryId={g.id} shareToken={g.share_token} /></section>
             <section className="gmanage-sec"><GuestReelSwitch galleryId={g.id} /></section>
             <section className="gmanage-sec"><GalleryEditPanel galleryId={g.id} embedded onSaved={() => window.location.reload()} /></section>
             <section className="gmanage-sec gmanage-danger"><h3>Delete</h3><GalleryDelete gallery={g} onDeleted={onChanged} /></section>

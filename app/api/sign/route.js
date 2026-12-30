@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { stripe, stripeConfigured } from "../../../lib/stripe";
 import { adminConfigured, supabaseAdmin } from "../../../lib/supabase-admin";
 import { AGREEMENT_KINDS, OFFER_DAYS, agreementText, billLines, billNote, money, offerExpired, signOnly } from "../../../lib/agreements";
+import { realEmail } from "../../../lib/no-email";
 import { clip } from "../../../lib/visitor";
 
 export const dynamic = "force-dynamic";
@@ -45,6 +46,7 @@ export async function POST(request) {
   const name = row.kind === "shoot" ? `Content Day — ${row.business || row.client_name}${row.period ? ` · ${row.period}` : ""}` : row.kind === "invoice" ? `Invoice${row.period ? ` — ${row.period}` : ""}` : `Website upkeep${row.period ? ` — ${row.period}` : ""}`;
   const { rows } = billLines(row);
   const description = clip((row.kind === "invoice" && rows.length ? billNote(rows.map(({ name: n, cents }) => ({ name: n, cents }))) : row.note) || (row.kind === "invoice" ? "" : row.kind === "shoot" ? `One Content Day shoot at ${row.business || "your business"} — licensed for your business, forever.` : `One round of updates this month for ${row.business || row.client_name}.`), 300) || undefined;
+  const email = realEmail(row.client_email);
   const metadata = { kind: "agreement", agreement: String(row.id), token, agreement_kind: row.kind, name: row.client_name, business: row.business, phone: row.client_phone };
   // A monthly plan: a Stripe subscription. The first month is charged now,
   // then the same card every month on the same date, with no link from
@@ -55,7 +57,7 @@ export async function POST(request) {
       const session = await stripe("POST", "/checkout/sessions", {
         mode: "subscription",
         line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: row.amount_cents, recurring: { interval: "month" }, product_data: { name: `Monthly plan — ${row.business || row.client_name}`, ...(row.note ? { description: clip(row.note, 300) } : {}) } } }],
-        customer_email: row.client_email,
+        ...(email ? { customer_email: email } : {}), // none on file: Stripe asks for it
         metadata,
         subscription_data: { description: `${k.title} — ${row.business || row.client_name}`, metadata },
         success_url: `${site}/sign/${token}?s={CHECKOUT_SESSION_ID}`,
@@ -71,7 +73,7 @@ export async function POST(request) {
     const session = await stripe("POST", "/checkout/sessions", {
       mode: "payment",
       line_items: [{ quantity: 1, price_data: { currency: "usd", unit_amount: row.amount_cents, product_data: { name, ...(description ? { description } : {}) } } }],
-      customer_email: row.client_email,
+      ...(email ? { customer_email: email } : {}), // none on file: Stripe asks for it
       metadata,
       payment_intent_data: { description: `${k.title} — ${row.business || row.client_name}`, metadata },
       success_url: `${site}/sign/${token}?s={CHECKOUT_SESSION_ID}`,

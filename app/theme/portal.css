@@ -1259,6 +1259,7 @@ body:has(.pt-home) .pt-home .cx-btn--light:hover { background: #f57920; color: #
 .pt-gal .pgal-lock-text { display: flex; align-items: flex-start; gap: 0.6rem; flex: 1 1 16rem; min-width: 0; }
 .pt-gal .pgal-lock-ico { flex: none; margin-top: 0.15rem; }
 .pt-gal .pgal-lock .pgal-tool-btn { text-decoration: none; white-space: nowrap; }
+.pt-gal .pgal-phone { margin: 0 0 1rem; font-size: 0.95rem; line-height: 1.5; color: var(--dim); }
 
 /* Under a film's Save button: the music-clearing link, right where they take the file. */
 .pt-gal .pgal-lightbox-music {

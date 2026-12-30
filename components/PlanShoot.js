@@ -70,7 +70,12 @@ export function PlanShootForm({ day, onSend, fold = false }) {
   const top = useRef(null);
   const sent = planSent(plan);
   const [open, setOpen] = useState(!fold);
-  useEffect(() => { if (window.location.hash === "#plan") setOpen(true); }, []);
+  useEffect(() => {
+    const look = () => { if (window.location.hash === "#plan") setOpen(true); };
+    look();
+    window.addEventListener("hashchange", look);
+    return () => window.removeEventListener("hashchange", look);
+  }, []);
   const owed = planMissing(cleanShootPlan(a)).length;
 
   // A half-finished form survives a closed tab on this phone.
