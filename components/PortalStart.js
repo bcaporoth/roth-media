@@ -44,7 +44,7 @@ export default function PortalStart({ k, email, next = "" }) {
           <button type="button" className="pt-pw-toggle" onClick={() => setShow((s) => !s)} aria-label={show ? "Hide password" : "Show password"}>{show ? "Hide" : "Show"}</button>
         </div>
       </div>
-      <button type="submit" className="cx-btn cx-btn--light cx-btn--lg cx-btn--block" disabled={busy}>{busy ? "Opening your page…" : "Save and open my page"}</button>
+      <button type="submit" className="cx-btn cx-btn--light cx-btn--lg cx-btn--block" disabled={busy}>{busy ? "Opening your page…" : next.startsWith("/portal/days/") ? "Save and open my scripts" : "Save and open my page"}</button>
       {error && <p className="cx-error" role="alert">{error}</p>}
       <p className="cx-help">Next time, sign in at rothmediaco.com/portal with this email and password.</p>
     </form>

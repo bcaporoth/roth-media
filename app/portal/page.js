@@ -221,6 +221,17 @@ function brandSummary(palette) {
 
 // Only portal paths may be a destination (the "it's ready" email and the
 // gallery page's sign-in bounce use this).
+// A shoot day that still needs something from the client: scripts to read,
+// plan questions, or both. One line on the home, straight to that day. Days
+// with no date yet count too (they used to show nowhere on the home).
+function dayTodo(days, today) {
+  const d = (days || []).filter((x) => (x.to_read || x.needs_plan) && !["filmed", "delivered"].includes(x.status) && (!x.date || x.date >= today)).sort((a, c) => (a.date || "9999").localeCompare(c.date || "9999"))[0];
+  if (!d) return null;
+  const read = d.to_read ? `read ${d.to_read === 1 ? "1 script" : `${d.to_read} scripts`}` : "";
+  const what = [read, d.needs_plan ? "answer a few questions" : ""].filter(Boolean).join(" and ");
+  return { id: d.id, who: "you", text: `Get ready for ${d.title}: ${what}`, href: `/portal/days/${d.id}${d.to_read ? "" : "#plan"}` };
+}
+
 const safeNext = (v) => (/^\/portal(\/[\w-]+)*\/?$/.test(String(v || "")) ? String(v) : "");
 
 export default async function PortalPage({ searchParams }) {
@@ -257,7 +268,7 @@ export default async function PortalPage({ searchParams }) {
     return (
       <PortalLobby
         title="Welcome back."
-        lede="Sign in with your email and password to see your galleries, downloads, and account. First time? One quick email sets you up."
+        lede={next.startsWith("/portal/days/") ? "Sign in with your email and password and your scripts open. First time? One quick email sets you up." : "Sign in with your email and password to see your galleries, downloads, and account. First time? One quick email sets you up."}
       >
         <PortalLogin />
       </PortalLobby>
@@ -338,9 +349,9 @@ export default async function PortalPage({ searchParams }) {
     const upcoming = (days || []).filter((d) => d.date && d.date >= todayStr).sort((a, c) => a.date.localeCompare(c.date))[0];
     // Plan Your Shoot (lib/scripts.js SHOOT_PLAN): the first thing on a new
     // business project. Sits right under anything waiting to be signed or paid.
-    const toPlan = (days || []).filter((d) => d.needs_plan && (!d.date || d.date >= todayStr)).sort((a, c) => (a.date || "9999").localeCompare(c.date || "9999"))[0];
-    if (toPlan) todo.splice(0, 0, { who: "you", text: `Plan your shoot: a few questions about ${toPlan.title}`, href: `/portal/days/${toPlan.id}#plan` });
-    if (upcoming) todo.push({ who: "soon", text: `${upcoming.title} — ${new Date(upcoming.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}${upcoming.scripts ? ` · ${upcoming.scripts} script${upcoming.scripts === 1 ? "" : "s"} to read` : ""}`, href: `/portal/days/${upcoming.id}` });
+    const getReady = dayTodo(days, todayStr);
+    if (getReady) todo.unshift(getReady);
+    if (upcoming) todo.push({ who: "soon", text: `${upcoming.title}: ${new Date(upcoming.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}`, href: `/portal/days/${upcoming.id}` });
     return (
       <PortalBusinessHome
         nav={<PortalNav email={user.email} active={sp?.tab === "shoots" ? "days" : "galleries"} brand asId={asId} />}
@@ -384,6 +395,8 @@ export default async function PortalPage({ searchParams }) {
 
   // Their shoot days (the scripts): the Projects button shows once there is one.
   const personalDays = adminConfigured && !isAdmin ? await listDays(supabaseAdmin(), client.id, { forClient: true }).catch(() => null) : null;
+  const getReady = dayTodo(personalDays, new Date().toISOString().slice(0, 10));
+  if (getReady) todo.unshift(getReady);
 
   // No name yet (a brand-new sign-up) → "Hi, there." — never "Hi, There."
   const first = (client.name || "").trim().split(/\s+/)[0];

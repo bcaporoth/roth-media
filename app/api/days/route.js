@@ -8,6 +8,8 @@ import { loadPlaybook } from "../../../lib/playbook";
 import { baselineScripts } from "../../../lib/baseline-day";
 import { resendConfigured, sendEmail } from "../../../lib/resend";
 import { LEAD_ALERT_TO, leadAlertEmail } from "../../../lib/studio-emails";
+import { wrapHtml } from "../../../lib/client-email";
+import { isGood, needsClient, withoutGood, wordsKey } from "../../../lib/client-script";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300; // a Claude draft can take a minute
@@ -17,6 +19,21 @@ const now = () => new Date().toISOString();
 // A project hidden from the client does not open for them (portal/days/[dayId]),
 // so its link is never handed out: Brandon is told to show it first.
 const hiddenFrom = (day) => { const who = String(day.client?.name || "").trim().split(/\s+/)[0] || "your client"; return day.show_client === false ? `This project is hidden from ${who}, so the link would not open for them. Tap "Hidden from ${who}" at the top of this page first, then try again.` : ""; };
+// "Looks good": the client is happy with a script as it reads now (lib/client-script.js).
+const goodNote = (script) => ({ who: "client", good: true, text: "Looks good", at: now(), v: versionOf(script.body), key: wordsKey(script) });
+// Tell Brandon by email when a client leaves a note, or has been through every
+// script. Only ever to him. A failed email never fails their save.
+async function tellBrandon(day, subject, body) {
+  if (!resendConfigured) return;
+  try { await sendEmail({ to: LEAD_ALERT_TO, subject, text: body, html: wrapHtml({ body, cta: { label: "Open the scripts", href: `https://rothmediaco.com/portal/admin/clients/${day.client_id}/days/${day.id}` } }) }); } catch {}
+}
+async function tellIfAllRead(day, script) {
+  const after = day.scripts.map((s) => (s.id === script.id ? script : s));
+  if (!day.scripts.some(needsClient) || after.some(needsClient)) return;
+  const who = day.client?.name || "Your client";
+  const ok = after.filter(isGood).length;
+  await tellBrandon(day, `${who} went through every script: ${day.title}`, `${who} went through every script for "${day.title}". ${ok} of ${after.length} marked "Looks good"${ok < after.length ? ". The others have a note for you or are already filmed" : ""}.`);
+}
 const clip = (v, n) => String(v ?? "").slice(0, n);
 
 // Shoot days + scripts — ONE route for Brandon (Studio) and the client
@@ -26,6 +43,7 @@ const clip = (v, n) => String(v ?? "").slice(0, n);
 //   day-update (both)         day-delete (Brandon)
 //   script-add (both)         script-save (both, rev-checked)
 //   script-delete (Brandon; client only their own)   script-order (both)
+//   script-good (client only: "Looks good")
 //   script-note (both)        script-draft (Brandon — Claude writes it)
 //   load (both) — the day + scripts, for refreshes
 // The calendar entry behind a dated shoot day: create it once (with the
@@ -369,6 +387,19 @@ export async function POST(request) {
     const script = isUuid(body.scriptId) ? day.scripts.find((s) => s.id === body.scriptId) : null;
     if (["script-save", "script-delete", "script-note", "script-draft"].includes(body.action) && !script) return bad("Script not found", 404);
 
+    // The client says a script is right as it reads. Refused when Brandon
+    // changed it since they opened it, so nobody approves words they have not seen.
+    if (body.action === "script-good") {
+      if (me.role !== "client") return bad("Only the client can say it looks good", 403);
+      if (!script) return bad("Script not found", 404);
+      if (Number(body.rev) !== script.rev) return NextResponse.json({ error: "stale", script }, { status: 409 });
+      const thread = [...withoutGood(script.thread), goodNote(script)].slice(-200);
+      const { error } = await db.from("scripts").update({ thread }).eq("id", script.id);
+      if (error) throw new Error(error.message);
+      await tellIfAllRead(day, { ...script, thread });
+      return NextResponse.json({ ok: true, thread });
+    }
+
     // Film mode: tick a step, or move the status — no rev needed, nothing else changes.
     if (body.action === "script-tick") {
       if (!script) return bad("Script not found", 404);
@@ -432,9 +463,12 @@ export async function POST(request) {
       // The editor never changes the saved versions: keep what the server has.
       const history = handoff ? snapshot(script, now()).history : (historyOf(script.body).length ? cleanBody(script.body).history : null);
       if (patch.body || handoff) patch.body = { ...withoutHistory(patch.body || script.body), ...(history ? { history } : {}) };
-      const { data, error } = await db.from("scripts").update({ ...patch, rev: script.rev + 1, updated_by: me.role, updated_at: now() }).eq("id", script.id).eq("rev", script.rev).select("*").maybeSingle();
+      // The client's own words look good to them, so they are not asked again.
+      const good = me.role === "client" && body.good ? { thread: [...withoutGood(script.thread), goodNote({ ...script, ...patch })].slice(-200) } : {};
+      const { data, error } = await db.from("scripts").update({ ...patch, ...good, rev: script.rev + 1, updated_by: me.role, updated_at: now() }).eq("id", script.id).eq("rev", script.rev).select("*").maybeSingle();
       if (error) throw new Error(error.message);
       if (!data) { const fresh = (await loadDay(db, day.id)).scripts.find((s) => s.id === script.id); return NextResponse.json({ error: "stale", script: fresh }, { status: 409 }); }
+      if (body.good && me.role === "client") await tellIfAllRead(day, data);
       return NextResponse.json({ ok: true, script: data });
     }
 
@@ -461,9 +495,16 @@ export async function POST(request) {
       const text = clip(body.text, 2000).trim();
       if (!text) return bad("Write something first");
       // Each note remembers which version it was written about.
-      const thread = [...(Array.isArray(script.thread) ? script.thread : []), { who: me.role, text, at: now(), v: versionOf(script.body) }].slice(-200);
+      // A client's note takes back their "Looks good": they want something changed.
+      const before = me.role === "client" ? withoutGood(script.thread) : Array.isArray(script.thread) ? script.thread : [];
+      const thread = [...before, { who: me.role, text, at: now(), v: versionOf(script.body), ...(me.role === "client" ? { key: wordsKey(script) } : {}) }].slice(-200);
       const { error } = await db.from("scripts").update({ thread, updated_at: now() }).eq("id", script.id);
       if (error) throw new Error(error.message);
+      if (me.role === "client") {
+        const who = day.client?.name || "Your client";
+        await tellBrandon(day, `${who} left a note on "${script.title || "a script"}"`, `${who} wrote on "${script.title || "a script"}" (${day.title}):\n\n${text}`);
+        await tellIfAllRead(day, { ...script, thread });
+      }
       return NextResponse.json({ ok: true, thread });
     }
 

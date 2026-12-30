@@ -5690,7 +5690,7 @@ button.tcs-x:hover, button.tcs-x:focus-visible { color: #ff8a80; }
 /* "Changed by <client> · v02" beside a script's name on Brandon's list. */
 .sday-edited { display: inline-block; margin-left: 0.6rem; padding: 0.12rem 0.5rem; border: 1px solid var(--clay); border-radius: 999px; color: var(--clay); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.04em; vertical-align: middle; white-space: nowrap; }
 /* The client's own copy of the editor: the extras fold stays shut away. */
-.scr.is-client .scr-more { display: none; }
+.sday-edited.is-good { border-color: #4fb06c; color: #4fb06c; }
 /* Brandon's tools: one small row at the base of the project page (2026-12-05: "a small condensed
    section at the base… instead of the show all tools"). A chip opens its box right under the row. */
 .sday-foot { margin-top: 2rem; padding-top: 0.9rem; border-top: 1px solid var(--line); display: grid; gap: 0.6rem; min-width: 0; }
@@ -7119,7 +7119,7 @@ body:not(:has(.admin-shell, .sprint-page, .bprint)) { font-weight: 400; }
 .film-prompt { justify-self: start; min-height: 44px; }
 
 /* ▶ Teleprompter (components/Teleprompter.js) — always white on black, like the real thing */
-.tp { position: fixed; inset: 0; z-index: 70; background: #000; color: #fff; overflow: hidden; }
+.tp { position: fixed; inset: 0; z-index: 400; background: #000; color: #fff; overflow: hidden; }
 .tp-scroll { position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; cursor: pointer; }
 .tp-scroll::-webkit-scrollbar { display: none; }
 .tp-text { margin: 0 auto; padding-bottom: 75vh; line-height: 1.3; font-weight: 600; max-width: 100%; }
@@ -8101,15 +8101,7 @@ body:has(.admin-shell) .portal-appbar .brand-chip { background: transparent; pad
 .brand-chip .brand-r { height: 26px; }
 .portal-appbar .brand-chip .brand-r { height: 34px; }
 
-/* ── The client's project page (2026-12-02): scripts first, the rest folds ── */
-.sday.is-client .sday-rowbtn { grid-template-columns: auto 1.5rem minmax(0, 1fr) auto; padding-right: 0.9rem; min-height: 3.6rem; }
-.sday.is-client .sday-at { grid-column: auto; color: var(--ink-soft); font-size: 0.9rem; font-variant-numeric: tabular-nums; text-align: center; }
-.sday.is-client .sday-main { grid-column: auto; }
-.sday.is-client .sday-main strong { font-size: 1.02rem; line-height: 1.3; }
-.sday.is-client .sday-for { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sday.is-client .sday-status { grid-column: auto; }
-.sday-after { display: grid; gap: 0.9rem; margin-top: 1.6rem; }
-.sday-after .splan { margin: 0; }
+/* ── Plan Your Shoot, folded to one line on the client's page (ClientDay.js) ── */
 .splan.is-fold:not(.is-open) { padding: 0.35rem 1.1rem; }
 .splan .splan-foldh { font-size: 1.12rem; letter-spacing: 0; }
 .splan-foldh button { width: 100%; min-height: 3.2rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.1rem 0.8rem; align-items: center; padding: 0.4rem 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
@@ -8120,10 +8112,6 @@ body:has(.admin-shell) .portal-appbar .brand-chip { background: transparent; pad
 .splan-foldh button:focus-visible { outline: 2px solid #f57920; outline-offset: 2px; border-radius: 8px; }
 .splan.is-fold.is-open .splan-foldh { margin-bottom: 0.3rem; }
 @media (prefers-reduced-motion: reduce) { .splan-foldh button::after { transition: none; } }
-@media (max-width: 760px) {
-  .sday.is-client .sday-rowbtn { grid-template-columns: auto 1.4rem minmax(0, 1fr); }
-  .sday.is-client .sday-status { grid-column: 3; justify-self: start; }
-}
 
 /* ---------------------------------------------------------------------------
    Fold arrows and script rows in the Shop look (2026-12-04, Brandon: "I

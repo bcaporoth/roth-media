@@ -627,8 +627,9 @@ function ProjectsSection({ groups }) {
                     <strong className="pt-day-title">{p.title}</strong>
                     {line && <span className="pt-day-meta">{line}</span>}
                   </a>
-                  {(p.galleries.length > 0 || todo.length > 0 || p.needs_plan) && (
+                  {(p.galleries.length > 0 || todo.length > 0 || p.needs_plan || p.to_read > 0) && (
                     <div className="pt-proj-things">
+                      {g.key !== "done" && p.to_read > 0 && <a className="pt-pay-go" href={`/portal/days/${p.id}`}>Read your script{p.to_read === 1 ? "" : "s"}</a>}
                       {p.needs_plan && <a className="pt-pay-go" href={`/portal/days/${p.id}#plan`}>Plan your shoot</a>}
                       {todo.map((x) => <a key={x.key} className="pt-pay-go" href={x.href}>{goLabel(x)}</a>)}
                       {p.galleries.map((gl) => (

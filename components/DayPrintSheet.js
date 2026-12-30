@@ -3,7 +3,7 @@
 // the closing line. Same sheet for Brandon (Studio) and the owner (portal).
 // Pure markup; the print routes load the day and hand it over.
 
-import { TALENT_TIPS } from "./ShootDay";
+import { TALENT_TIPS } from "../lib/talent-tips";
 import Emph from "./Emph";
 import { KIND_LABEL, STYLE_LABEL, STATUS_LABEL, NEEDS_LABEL, SEE_LABEL, cleanBody, runningOrder, totalMinutes, fmt12, fmtMins } from "../lib/scripts";
 
