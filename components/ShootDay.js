@@ -1,15 +1,14 @@
 "use client";
 
-// One shoot day, shared. Brandon opens it from Studio (role="brandon"), the
-// business owner opens the same day from their portal (role="client"). Both
-// see the same running order. Since 2026-11-18 only Brandon edits the cards
-// (the client reads them and leaves notes on what to change; see ScriptClient).
+// One shoot day, Brandon's side (Studio). The client opens the same day from
+// their portal on a page of its own, components/ClientDay.js (2026-12-30): they
+// read the scripts, say "Looks good", change the words or leave a note.
 // Every script autosaves and says who touched it last. Two people editing the same
 // script at once: the second save is refused, the newer copy loads, and a
 // line says so — nothing is silently lost (it stays in the notes thread).
 //
 // Layout, top to bottom:
-//   day header   — title, date, start time, where, status (Brandon edits; owner reads)
+//   day header   — title, date, start time, where, status 
 //   running order — every script with its clock time, kind, status; ↑↓, open
 //   script       — the detailed editor (steps: Say / Do / Camera / secs), notes
 //   + Add        — a kind picker; Brandon can ask Claude to draft it
@@ -27,6 +26,7 @@ import AddressInput from "./AddressInput";
 const ShootPanel = dynamic(() => import("./ShootsBoard").then((m) => m.ShootPanel), { ssr: false, loading: () => <p className="gcard-meta">Loading prep…</p> });
 import { confirmTap } from "../lib/confirm-tap";
 import { needsScripts } from "../lib/shoot-guides";
+import { isGood, notesOf } from "../lib/client-script";
 import { baselineScripts } from "../lib/baseline-day";
 import Emph from "./Emph";
 import HookPicker from "./HookPicker";
@@ -45,14 +45,10 @@ async function api(payload) {
   if (!res.ok) { const e = new Error(json.error || `Request failed (${res.status})`); e.status = res.status; e.script = json.script; throw e; }
   return json;
 }
-const when = (iso) => (iso ? new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "");
+const when = (iso) => (iso ? new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) : "");
 const dateLong = (d) => (d ? new Date(d + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) : "");
 const lines = (arr) => (arr || []).join("\n");
 // The add picker leads with these; the rest sit behind "More kinds…".
-
-// One plain line under a script's name on the client's page: what the piece
-// is for, without any link in it.
-const forLine = (goal) => String(goal || "").replace(/https?:\/\/\S+/g, "").split("\n")[0].trim();
 
 // Under each row: the other person's latest note (unanswered) or the note
 // count, and who last changed it — so neither side has to open a script to
@@ -310,7 +306,7 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
   const lite = me === "client" && Boolean(day.shoot_kind) && day.shoot_kind !== "business" && scripts.length === 0;
   // What's waiting on whoever is looking: a note from the other person that
   // hasn't been answered, and scripts still in draft.
-  const threadOf = (s) => (Array.isArray(s.thread) ? s.thread : []);
+  const threadOf = notesOf; // the notes, without the client's "Looks good" marks
   const lastNote = (s) => threadOf(s)[threadOf(s).length - 1];
   // For Brandon a client's note stops waiting once he has said OK to it.
   const waiting = order.filter((s) => { const l = lastNote(s); return l && l.who !== me && !(me === "brandon" && l.ok); });
@@ -326,22 +322,6 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
     </>
   );
 
-  const hasScripts = scripts.length > 0;
-  const clientExtras = me === "client" ? (
-    <>
-      {/* Plan Your Shoot: the client's first step on a business project (components/PlanShoot.js). */}
-      {projTag === "Business" && <PlanShootForm fold={hasScripts} day={day} onSend={async (answers) => { const r = await api({ action: "day-plan", dayId: day.id, answers }); setDay((d) => ({ ...d, plan: r.plan })); return r.plan; }} />}
-      {/* The itinerary, for the client: Brandon's "Flow of the day" list, once the day is locked in. */}
-      {(day.flow || []).length > 0 && (
-        <section className="sday-flow" aria-label="Flow of the day">
-          <h2 className="sday-flow-h">Flow of the day</h2>
-          <ol className="sday-flow-list">{day.flow.map((f, i) => <li key={i}><span className="sday-flow-at">{f.time ? fmt12(f.time) : ""}</span><span>{f.text}</span></li>)}</ol>
-        </section>
-      )}
-      {!lite && <QuickTips closed={hasScripts} scripts={scripts} client={day.client} />}
-    </>
-  ) : null;
-
   return (
     <div className={"sday" + (bare ? " is-bare" : "") + (me === "client" ? " is-client" : "")}>
       <div className="sday-top">
@@ -352,20 +332,9 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
       </div>
 
       <DayHeader day={day} role={me} onSaved={(patch) => setDay((d) => ({ ...d, ...patch }))} onError={fail} total={total} ready={ready} count={scripts.length} lite={lite || flowOnly} bare={bare} tag={projTag} brief={me === "brandon" ? <>{projTag === "Business" && <PlanShootEdit day={day} onError={fail} onSave={async (answers, only) => { const r = await api({ action: "day-plan", dayId: day.id, answers, only }); setDay((d) => ({ ...d, plan: r.plan })); }} />}{(projTag !== "Business" || !bare) && <DayBrief day={day} onError={fail} />}</> : null} />
-      {/* The client's page (2026-12-02, Brandon: "way too much in their face"):
-          on a project that has scripts, the scripts come first and these
-          fold away underneath. On an empty project the plan is the first step. */}
-      {!hasScripts && clientExtras}
-
       {me === "brandon" && day.shoot_id && view === "prep" && <ShootPanel shootId={day.shoot_id} bare={bare} />}
 
       <div className={"sday-scripts" + ((view === "prep" && me === "brandon" && day.shoot_id) || lite ? " is-hidden" : "")}>
-      {me === "client" && (
-        <div className="sday-tools">
-          {scripts.length > 0 && <button type="button" className="abtn" onClick={() => setFilming(0)}>▶ Read them one by one</button>}
-          {printHref && <a className="achip" href={printHref} target="_blank" rel="noreferrer">🖨 Print</a>}
-        </div>
-      )}
       {prog && (
         <div className="sday-progress" role="status" aria-live="polite">
           <p className="sday-progress-msg"><strong>{writing || "Working…"}</strong><span>Step {Math.min(prog.at + 1, prog.of)} of {prog.of}</span></p>
@@ -381,8 +350,6 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
           onJump={setFilming}
           onClose={() => setFilming(null)}
           reminders={me === "brandon" ? day.reminders || [] : []}
-          tips={me === "client" ? { scripts, client: day.client } : null}
-          readOnly={me !== "brandon"}
           onTick={async (s, i, done) => { try { const r = await api({ action: "script-tick", dayId: day.id, scriptId: s.id, ...(typeof i === "object" ? i : { step: i }), done }); replace({ ...r.script, body: cleanBody(r.script.body) }, true); } catch (e) { fail(e); } }}
           onStatus={async (s, status) => { try { const r = await api({ action: "script-status", dayId: day.id, scriptId: s.id, status }); replace({ ...r.script, body: cleanBody(r.script.body) }, true); } catch (e) { fail(e); } }}
         />
@@ -407,25 +374,22 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
 
       <section className="sday-order">
         <div className="sday-sechead">
-          <h2>{me === "client" ? (hasScripts ? `Your ${scripts.length} piece${scripts.length === 1 ? "" : "s"}` : "Your scripts") : bare ? "Scripts" : "Running order"}</h2>
+          <h2>{bare ? "Scripts" : "Running order"}</h2>
           {scripts.length === 0 && <span className="gcard-meta">Nothing yet</span>}
-          {me === "client" && hasScripts && <span className="gcard-meta">Tap one to read it</span>}
         </div>
         {scripts.length === 0 && (
           <p className="sday-empty">
-            {bare ? "No scripts yet. Add the first one below." : me === "brandon" ? "Nothing here yet. Tell Claude what to film (above) and it makes one card for each reel. Or add a T-chart yourself below." : "Nothing here yet. Brandon adds the cards, and you will see them here."}
+            {bare ? "No scripts yet. Add the first one below." : "Nothing here yet. Tell Claude what to film (above) and it makes one card for each reel. Or add a T-chart yourself below."}
           </p>
         )}
         <ol className="sday-list">
           {order.map((s, i) => (
             <li key={s.id} id={"scr-" + s.id} className={"sday-row is-" + s.status + (open === s.id ? " is-open" : "")}>
               <button type="button" className="sday-rowbtn" aria-expanded={open === s.id} onClick={() => (open === s.id ? setOpen(null) : openScript(s.id))}>
-                <span className="sday-at">{me === "client" ? i + 1 : s.at ? fmt12(s.at) : `#${i + 1}`}</span>
+                <span className="sday-at">{s.at ? fmt12(s.at) : `#${i + 1}`}</span>
                 <span className="sday-main">
-                  <strong>{s.title || <em>Untitled {bare ? "script" : KIND_LABEL[s.kind]}</em>}{me === "brandon" && s.updated_by === "client" && <small className="sday-edited">Changed by {who("client")} · {vLabel(versionOf(s.body))}</small>}</strong>
-                  {me === "client"
-                    ? (forLine(s.body?.goal) ? <em className="sday-for">{forLine(s.body.goal)}</em> : null)
-                    : <em>{KIND_LABEL[s.kind]}{s.body?.style ? ` · ${STYLE_LABEL[s.body.style]}` : ""}{s.body?.length ? ` · plays ${s.body.length}` : ""}{(() => { const p = progressOf(s.kind, s.body); return p.total ? ` · ${p.done ? `${p.done}/` : ""}${p.total} ${p.noun}${p.total === 1 ? "" : "s"}${p.done ? " done" : ""}` : ""; })()} · about {fmtMins(s.minutes || 0)} on set · {vLabel(versionOf(s.body))}</em>}
+                  <strong>{s.title || <em>Untitled {bare ? "script" : KIND_LABEL[s.kind]}</em>}{me === "brandon" && s.updated_by === "client" && <small className="sday-edited">Changed by {who("client")} · {vLabel(versionOf(s.body))}</small>}{me === "brandon" && lastNote(s)?.who === "client" && !lastNote(s).ok && <small className="sday-edited">💬 Note from {who("client")}</small>}{isGood(s) && <small className="sday-edited is-good">✓ Looks good to {who("client")}</small>}</strong>
+                  <em>{KIND_LABEL[s.kind]}{s.body?.style ? ` · ${STYLE_LABEL[s.body.style]}` : ""}{s.body?.length ? ` · plays ${s.body.length}` : ""}{(() => { const p = progressOf(s.kind, s.body); return p.total ? ` · ${p.done ? `${p.done}/` : ""}${p.total} ${p.noun}${p.total === 1 ? "" : "s"}${p.done ? " done" : ""}` : ""; })()} · about {fmtMins(s.minutes || 0)} on set · {vLabel(versionOf(s.body))}</em>
                   <SyncLine s={s} me={me} who={who} last={lastNote(s)} notes={threadOf(s).length} />
                 </span>
                 {(me === "brandon" || s.status !== "draft") && <span className={`itag sday-status is-${s.status}`}>{STATUS_LABEL[s.status]}</span>}
@@ -435,17 +399,6 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
                 <button type="button" className="achip" onClick={() => move(s.id, 1)} disabled={i === order.length - 1} aria-label="Move later">↓</button>
                 {(me === "brandon" || s.created_by === "client") && <button type="button" className={"achip achip-danger sday-rowx" + (armed === s.id ? " is-armed" : "")} onClick={() => remove(s)} aria-label={`Remove ${s.title || KIND_LABEL[s.kind]}`} title="Remove from this day">{armed === s.id ? "Sure?" : "×"}</button>}
               </span>}
-              {/* 2026-12-02, Brandon: "they may edit the scripts as they'd like...
-                  but we must ensure there is a form of version control". The
-                  client gets the same simple card; the server keeps the old
-                  version whole the first time they change his words. Older
-                  card kinds stay read-only. */}
-              {open === s.id && me !== "brandon" && s.kind !== "tchart" && (
-                <ScriptClient key={s.id} script={s} day={day} who={who} onChange={replace} onClose={() => setOpen(null)} onError={fail} onSay={say} />
-              )}
-              {open === s.id && me !== "brandon" && s.kind === "tchart" && (
-                <ScriptEditor key={s.id + ":" + (bump[s.id] || 0)} bare script={s} day={day} role="client" who={who} aiReady={false} onChange={replace} onRemove={() => {}} onDuplicate={() => {}} onClose={() => setOpen(null)} onError={fail} onSay={say} />
-              )}
               {open === s.id && me === "brandon" && (
                 <ScriptEditor key={s.id + ":" + (bump[s.id] || 0)} bare={bare} script={s} day={day} role={me} who={who} aiReady={aiReady} onChange={replace} onRemove={() => remove(s)} removeArmed={armed === s.id} onDuplicate={() => duplicate(s)} onClose={() => { setOpen(null); setTimeout(() => document.getElementById("scr-" + s.id)?.scrollIntoView({ behavior: "smooth", block: "center" }), 30); }} onError={fail} onSay={say} />
               )}
@@ -470,7 +423,6 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
         {me === "brandon" && showShots && <ShotList scripts={order} onTick={tickShot} onOpenCard={jumpToShot} />}
       </section>
       </div>
-      {hasScripts && clientExtras && <div className="sday-after">{clientExtras}</div>}
       {/* Brandon's tools: one small row at the base of the page. A chip opens its box right under the row. */}
       {me === "brandon" && (
         <section className="sday-foot" aria-label="Tools for this project">
@@ -478,6 +430,7 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
           <div className="sday-tools sday-foot-row">
             {!flowOnly && <button type="button" className={"achip" + (tool === "send" ? " is-on" : "")} aria-expanded={tool === "send"} onClick={() => pick("send")} disabled={!scripts.length}>✉ Send to {day.client?.name?.trim().split(/\s+/)[0] || "your client"}</button>}
             {scripts.length > 0 && <button type="button" className="achip" onClick={() => setFilming(0)}>▶ Film mode</button>}
+            <a className="achip" href={`/portal/days/${day.id}?see=client`} target="_blank" rel="noreferrer">See what {day.client?.name?.trim().split(/\s+/)[0] || "your client"} sees ↗</a>
             {printHref && <a className="achip" href={printHref} target="_blank" rel="noreferrer">🖨 Print</a>}
             {CLAUDE_TOOLS && !flowOnly && <button type="button" className={"achip" + (tool === "plan" ? " is-on" : "")} aria-expanded={tool === "plan"} onClick={() => pick("plan")}>✦ Tell Claude what to film</button>}
             {CLAUDE_TOOLS && !flowOnly && aiReady && projTag === "Business" && <button type="button" className="achip" onClick={() => { if (!scripts.some((s) => /^Pinned #[123]\b/.test(s.title || "")) || confirmTap("Rewrite the three Pinned posts with Claude from their brand page? It keeps what's good and fills in what's thin.")) writePinned(); }} disabled={busy}>✦ Write the Pinned Three</button>}
@@ -552,46 +505,6 @@ function BriefBox({ value, onChange, onBlur }) {
 }
 
 // Title / date / start / where / status / day notes. Owner edits notes only.
-// Quick tips for whoever's on camera — shown to the client on their day
-// page and in Film mode, so the talent reads the rules before the first take.
-// Who the talent is comes from the scripts' "On camera" lines; otherwise it's
-// the owner. Brandon's own copy, keep it blunt.
-export const TALENT_TIPS = [
-  "Eye contact with the lens from the first word to the last — the lens is the customer.",
-  "Don't look up at Brandon mid-take. If you lose your place, pause, breathe, restart the line — we cut it.",
-  "Stay engaged the whole take: energy up, face alive, even between lines.",
-  "Empty your pockets — phone, keys, wallet. They show.",
-  "Clear the background: boxes, cords, trash cans, yesterday's stuff. Clean counter, clean wall.",
-  "Be eccentric. Big gestures, big expressions. What feels like too much on the day is exactly right on a phone screen.",
-  "Don't be boring. Say it like you'd say it to a friend, not like you're reading.",
-  "Smile before you start talking — it reads for the first second, which is the only second that matters.",
-  "Hands: hold the thing, point at the thing, do the thing. Don't hide them.",
-  "Wear what you'd wear on your best day there. No busy patterns, no logos that aren't yours.",
-];
-function talentOf(scripts, client) {
-  const names = [...new Set((scripts || []).map((s) => (s.body?.on_camera || "").trim()).filter(Boolean))];
-  if (names.length) return names.join(" · ");
-  return client?.name ? `${client.name.split(" ")[0]} — that's you` : "you";
-}
-function QuickTips({ scripts, client, compact = false, closed = false }) {
-  const talent = talentOf(scripts, client);
-  const [open, setOpen] = useState(!compact && !closed);
-  return (
-    <section className={"sday-tips" + (compact ? " is-compact" : "")}>
-      <button type="button" className="sday-tips-head" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <span className="kick-sm">Quick tips for on camera</span>
-        <strong>Talent: {talent}</strong>
-        <em>{open ? "Hide" : "Show"}</em>
-      </button>
-      {open && (
-        <ol className="sday-tips-list">
-          {TALENT_TIPS.map((t, i) => <li key={i}>{t}</li>)}
-        </ol>
-      )}
-    </section>
-  );
-}
-
 // Start time, then how long (2026-12-02, Brandon: "allow me to select the
 // start time and then click whether I'm working 1 hour (or multiple), a half
 // day shoot or a full day shoot... then based on that it will tell me when my
@@ -630,6 +543,9 @@ function DayHeader({ day, role, onSaved, onError, total, ready, count, lite = fa
   const [busy, setBusy] = useState(false);
   const timer = useRef(null);
   const first = useRef(true);
+  // The talking points box is as tall as its words, so none are cut off.
+  const notesBox = useRef(null);
+  useEffect(() => { const el = notesBox.current; if (el && el.scrollHeight) { el.style.height = "auto"; el.style.height = el.scrollHeight + 4 + "px"; } }, [notes, edit]);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     clearTimeout(timer.current);
@@ -699,9 +615,9 @@ function DayHeader({ day, role, onSaved, onError, total, ready, count, lite = fa
       {/* On a business project Plan Your Shoot is the one thing the client and
           Brandon share (2026-12-02), so the client's empty Talking points box
           is tucked away. One that already has words in it still shows. */}
-      {!(role === "client" && tag === "Business" && !(day.notes || "").trim()) && <label className="sday-notes">
+      {!(role === "client" && tag === "Business" && !(day.notes || "").trim()) && <label className={"sday-notes" + ((day.notes || "").trim() ? " has-words" : "")}>
         <span>Talking points: you both see and edit this</span>
-        <textarea rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={"What we're filming and why\nThe 2–3 things that must come across\nWho's on camera, parking, anything to sort before the day"} />
+        <textarea ref={notesBox} rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={"What we're filming and why\nThe 2–3 things that must come across\nWho's on camera, parking, anything to sort before the day"} />
       </label>}
     </header>
   );
@@ -785,7 +701,9 @@ function ScriptEditor({ script, day, role, who, aiReady, onChange, onRemove, rem
   const secs = stepSecs(body);
   // Decided once on open, so the fold never snaps shut while you type.
   const [moreOpen] = useState(() => Boolean(body.on_camera || body.where || body.length || body.broll.length || body.caption || body.notes));
+  // Kept whole: "OK, I'll change this" finds a note by its place in the list.
   const thread = Array.isArray(script.thread) ? script.thread : [];
+  const nNotes = notesOf(script).length;
 
   return (
     <div className={"scr" + (role === "brandon" ? "" : " is-client")}>
@@ -914,11 +832,11 @@ function ScriptEditor({ script, day, role, who, aiReady, onChange, onRemove, rem
       </details>
       </>}
 
-      <details className="scr-thread scr-threadfold" id={"notes-" + script.id} open={thread.length > 0}>
-        <summary><h3>Notes between you{thread.length ? ` · ${thread.length}` : ""}</h3></summary>
-        {thread.length === 0 && <p className="gcard-meta">Questions, changes, “can we do this instead” — it all goes here so the script stays the script.</p>}
+      <details className="scr-thread scr-threadfold" id={"notes-" + script.id} open={nNotes > 0}>
+        <summary><h3>Notes between you{nNotes ? ` · ${nNotes}` : ""}</h3></summary>
+        {nNotes === 0 && <p className="gcard-meta">Questions, changes, “can we do this instead” — it all goes here so the script stays the script.</p>}
         <ul>
-          {thread.map((t, i) => (
+          {thread.map((t, i) => !t.good && (
             <li key={i} className={"scr-msg is-" + t.who}><strong>{who(t.who)}</strong> <em>{when(t.at)}{t.v ? ` · about ${vLabel(t.v)}` : ""}</em><p>{t.text}</p>
               {t.who === "client" && role !== "brandon" && <small className={"scr-ok" + (t.ok ? "" : " is-waiting")}>{t.ok ? `✓ Brandon said OK${t.ok_v ? `. The change goes in ${vLabel(t.ok_v)}` : ""}` : "Waiting for Brandon"}</small>}
               {t.who === "client" && role === "brandon" && (t.ok
@@ -980,52 +898,6 @@ function ScriptBody({ body }) {
       {b.broll.length > 0 && <div className="scrv-block"><span>B-roll</span><ul>{b.broll.map((x, i) => <li key={i}>{x}</li>)}</ul></div>}
       {b.needs.length > 0 && <div className="scrv-block"><span>What to have ready</span><ul>{b.needs.map((x, i) => <li key={i}>{x}</li>)}</ul></div>}
       {b.notes && <div className="scrv-block"><span>Notes for the day</span><p>{b.notes}</p></div>}
-    </div>
-  );
-}
-
-// The client's card (2026-11-18, Brandon: "allow them to see the cards made
-// and only input their two cents on revisions. Then I okay them and make the
-// revisions"). They read the card and say what they would change. Each of
-// their notes shows where it stands: waiting, or Brandon said OK.
-function ScriptClient({ script, day, who, onChange, onClose, onError, onSay }) {
-  const [note, setNote] = useState("");
-  const [busy, setBusy] = useState(false);
-  const thread = Array.isArray(script.thread) ? script.thread : [];
-  const cur = versionOf(script.body);
-  // The client reads it the way it is meant to be said (2026-11-30, Brandon: "the
-  // client on their end will be able to view this stuff, push that button, and be
-  // able to see what they need to say").
-  const [prompting, setPrompting] = useState(false);
-  const promptLines = promptItems(script.kind, cleanBody(script.body));
-  async function send(e) {
-    e.preventDefault();
-    if (!note.trim()) return;
-    setBusy(true);
-    try { const r = await api({ action: "script-note", dayId: day.id, scriptId: script.id, text: note }); onChange({ ...script, thread: r.thread }); setNote(""); onSay("Sent to Brandon"); } catch (err) { onError(err); } finally { setBusy(false); }
-  }
-  return (
-    <div className="scr scr-readonly">
-      <p className="scrv-top"><strong className="scrv-v">{vLabel(cur)}</strong> {STATUS_LABEL[script.status]} · Only Brandon changes the card. Tell him below what you would change.</p>
-      {promptLines.length > 0 && <p className="scrv-prompt"><button type="button" className="abtn" onClick={() => setPrompting(true)}>▶ Teleprompter</button></p>}
-      {prompting && <Teleprompter title={script.title || "Script"} items={promptLines} onClose={() => setPrompting(false)} />}
-      <ScriptBody body={script.body} />
-      <section className="scr-thread scr-revise" id={"notes-" + script.id}>
-        <h3>What would you change?</h3>
-        {thread.length === 0 && <p className="gcard-meta">Nothing yet. If the card is right, you do not need to write anything.</p>}
-        <ul>
-          {thread.map((t, i) => (
-            <li key={i} className={"scr-msg is-" + t.who}><strong>{who(t.who)}</strong> <em>{when(t.at)}{t.v ? ` · about ${vLabel(t.v)}` : ""}</em><p>{t.text}</p>
-              {t.who === "client" && <small className={"scr-ok" + (t.ok ? "" : " is-waiting")}>{t.ok ? `✓ Brandon said OK${t.ok_v ? `. The change goes in ${vLabel(t.ok_v)}` : ""}` : "Waiting for Brandon"}</small>}
-            </li>
-          ))}
-        </ul>
-        <form onSubmit={send} className="scr-msgform">
-          <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Say what you would change on this card. A line, a word, the order, anything." maxLength={2000} />
-          <button type="submit" className="abtn" disabled={busy || !note.trim()}>{busy ? "Sending…" : "Send to Brandon"}</button>
-        </form>
-      </section>
-      <div className="gcard-actions scr-foot"><button type="button" className="achip scr-close" onClick={onClose}>Close</button></div>
     </div>
   );
 }
@@ -1171,7 +1043,7 @@ function SendBox({ day, scripts = [], emailReady, busy, made, setMade, onGo, onC
 // ▶ Film mode: one script at a time, phone-sized. The hook and the Say lines
 // big enough to read from across a counter; tick each step as it's in the
 // can; "Filmed → next" moves on. Ticks save, so the other person sees them.
-function FilmMode({ order, index, who, onJump, onClose, onTick, onStatus, reminders = [], tips = null, readOnly = false }) {
+function FilmMode({ order, index, who, onJump, onClose, onTick, onStatus, reminders = [] }) {
   const s = order[index];
   const b = cleanBody(s.body);
   const prog = progressOf(s.kind, b);
@@ -1202,7 +1074,6 @@ function FilmMode({ order, index, who, onJump, onClose, onTick, onStatus, remind
         {items.length > 0 && <button type="button" className="abtn film-prompt" onClick={() => setPrompting(true)}>▶ Teleprompter</button>}
         {(b.on_camera || b.where) && <p className="film-meta">{[b.on_camera, b.where].filter(Boolean).join(" · ")}</p>}
         {b.hook && <div className="film-hook"><span>Hook</span><p>{b.hook}</p></div>}
-        {tips && <details className="film-needs film-remind"><summary>🎯 Quick tips · talent: {talentOf(tips.scripts, tips.client)}</summary><ul>{TALENT_TIPS.map((t, i) => <li key={i}>{t}</li>)}</ul></details>}
         {reminders.length > 0 && <details className="film-needs film-remind"><summary>📷 Camera reminders ({reminders.length})</summary><ul>{reminders.map((r, i) => <li key={i}>{r}</li>)}</ul></details>}
         {b.needs.length > 0 && <details className="film-needs"><summary>{NEEDS_LABEL[b.style] || NEEDS_LABEL[s.kind] || "Have ready"} ({b.needs.length})</summary><ul>{b.needs.map((n, i) => <li key={i}>{n}</li>)}</ul></details>}
         <div className="film-progress"><span style={{ width: `${prog.total ? Math.round((done / prog.total) * 100) : 0}%` }} /></div>
@@ -1212,7 +1083,7 @@ function FilmMode({ order, index, who, onJump, onClose, onTick, onStatus, remind
             <ol className="film-steps">
               {sc.lines.map((l, li) => (
                 <li key={li} className={"film-step" + (l.done ? " is-done" : "")}>
-                  <button type="button" className="film-tick" aria-pressed={Boolean(l.done)} disabled={readOnly} onClick={() => onTick(s, { scene: si, line: li }, !l.done)}>{l.done ? "✓" : li + 1}</button>
+                  <button type="button" className="film-tick" aria-pressed={Boolean(l.done)} onClick={() => onTick(s, { scene: si, line: li }, !l.done)}>{l.done ? "✓" : li + 1}</button>
                   <div className="film-stepbody">
                     {l.say && <p className="film-say"><Emph text={l.say} /></p>}
                     {l.see && <p className="film-shot"><span>{SEE_LABEL[l.tag] || "Seen"}</span>{l.see}{l.secs ? ` · ${l.secs}s` : ""}</p>}
@@ -1227,7 +1098,7 @@ function FilmMode({ order, index, who, onJump, onClose, onTick, onStatus, remind
           <ol className="film-steps">
             {b.questions.map((q, qi) => (
               <li key={qi} className={"film-step" + (q.done ? " is-done" : "")}>
-                <button type="button" className="film-tick" aria-pressed={Boolean(q.done)} disabled={readOnly} onClick={() => onTick(s, { question: qi }, !q.done)}>{q.done ? "✓" : qi + 1}</button>
+                <button type="button" className="film-tick" aria-pressed={Boolean(q.done)} onClick={() => onTick(s, { question: qi }, !q.done)}>{q.done ? "✓" : qi + 1}</button>
                 <div className="film-stepbody">
                   <p className="film-say">{q.q}</p>
                   {q.a && <p className="film-do"><span>After</span>{q.a}</p>}
@@ -1240,7 +1111,7 @@ function FilmMode({ order, index, who, onJump, onClose, onTick, onStatus, remind
         {!isCard(s.kind) && <ol className="film-steps">
           {b.steps.map((st, i) => (
             <li key={i} className={"film-step" + (st.done ? " is-done" : "")}>
-              <button type="button" className="film-tick" aria-pressed={Boolean(st.done)} disabled={readOnly} onClick={() => onTick(s, i, !st.done)}>{st.done ? "✓" : i + 1}</button>
+              <button type="button" className="film-tick" aria-pressed={Boolean(st.done)} onClick={() => onTick(s, i, !st.done)}>{st.done ? "✓" : i + 1}</button>
               <div className="film-stepbody">
                 {st.say && <p className="film-say"><Emph text={st.say} /></p>}
                 {st.do && <p className="film-do"><span>Do</span>{st.do}</p>}
@@ -1255,8 +1126,7 @@ function FilmMode({ order, index, who, onJump, onClose, onTick, onStatus, remind
         {b.notes && <p className="film-notes">{b.notes}</p>}
       </div>
       <div className="film-foot">
-        {readOnly ? (next !== null ? <button type="button" className="abtn" onClick={() => onJump(next)}>Next →</button> : <button type="button" className="abtn" onClick={onClose}>Done</button>)
-        : s.status === "filmed" || s.status === "delivered" ? (
+        {s.status === "filmed" || s.status === "delivered" ? (
           <button type="button" className="achip" onClick={() => onStatus(s, "ready")}>Un-mark filmed</button>
         ) : (
           <button type="button" className="abtn" onClick={async () => { await onStatus(s, "filmed"); if (next !== null) onJump(next); }}>{next !== null ? "Filmed → next" : "Filmed ✓"}</button>

@@ -261,7 +261,7 @@ export function TChartEditor({ body, setBody, onPrompt, extra = null, simple = f
         <div className="tcs-head" aria-hidden="true"><span>Said</span><span>Seen</span></div>
         <ol className={"tcs-lines" + (dragAt >= 0 ? " is-dragging" : "")} ref={listRef}>
           {shownLines.map(({ l, i, k }, n) => (
-            <li key={n} className={"tcs-line" + (dragAt === n ? " is-drag" : "")}>
+            <li key={n} data-line={i < 0 ? undefined : `${i}:${k}`} className={"tcs-line" + (dragAt === n ? " is-drag" : "")}>
               <button type="button" className="tcs-grip" onPointerDown={startDrag(n)} onKeyDown={(e) => { if (e.key === "ArrowUp") { e.preventDefault(); nudge(n, -1); } else if (e.key === "ArrowDown") { e.preventDefault(); nudge(n, 1); } }} disabled={i < 0 || flat.length < 2} aria-label={`Move sentence ${n + 1}. Drag, or use the up and down arrow keys.`} title="Drag to move">⋮⋮</button>
               <span className="tcs-n" aria-hidden="true">{n + 1}</span>
               <div className="tcs-text">

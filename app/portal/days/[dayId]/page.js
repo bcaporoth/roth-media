@@ -1,9 +1,10 @@
 import "../../../theme/misc.css";
 import "../../../theme/journey.css";
+import "../../../theme/client-day.css";
 import { redirect, notFound } from "next/navigation";
 import PortalNav from "../../../../components/PortalNav";
 import { PortalFrame } from "../../../../components/PortalViews";
-import ShootDay from "../../../../components/ShootDay";
+import ClientDay from "../../../../components/ClientDay";
 import ProjectThings from "../../../../components/ProjectThings";
 import { projectThings } from "../../../../lib/project-items-server";
 import { supabaseAdmin } from "../../../../lib/supabase-admin";
@@ -11,25 +12,33 @@ import { whoAmI, canOpen, loadDay, dayForClient } from "../../../../lib/scripts-
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Shoot day", robots: { index: false } };
+// Anyone can pinch to zoom their scripts: people with low vision need it.
+export const viewport = { width: "device-width", initialScale: 1, maximumScale: 5, userScalable: true, viewportFit: "cover" };
 
-// The owner's side of a shoot day: the same running order and scripts
-// Brandon sees in Studio, editable. Brandon landing here is sent to Studio.
-export default async function PortalShootDayPage({ params }) {
+// The client's side of a shoot day (components/ClientDay.js). Brandon landing
+// here is sent to Studio, unless he asked to see what the client sees
+// (?see=client, from the project's tools): looking only, hidden projects too.
+export default async function PortalShootDayPage({ params, searchParams }) {
   const { dayId } = await params;
+  const see = (await searchParams)?.see === "client";
   const me = await whoAmI();
   if (!me) redirect(`/portal?next=/portal/days/${encodeURIComponent(dayId)}`);
   let day = null;
   try { day = await loadDay(supabaseAdmin(), dayId); } catch { day = null; }
   if (!day || !canOpen(me, day)) notFound();
-  if (me.role === "brandon") redirect(`/portal/admin/clients/${day.client_id}/days/${day.id}`);
+  const preview = me.role === "brandon" && see;
+  if (me.role === "brandon" && !preview) redirect(`/portal/admin/clients/${day.client_id}/days/${day.id}`);
   // A project Brandon keeps to himself stays closed to the client.
-  if (day.show_client === false) notFound();
+  if (day.show_client === false && !preview) notFound();
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
+  const first = (day.client?.name || "").trim().split(/\s+/)[0] || "your client";
   const nav = <PortalNav email={me.email} active="days" brand />;
   const things = await projectThings(supabaseAdmin(), day).catch(() => ({ items: [] }));
   return (
     <PortalFrame nav={nav} className="pt-day mx-page">
       <section className="cx-section cx-section--tight">
         <div className="cx-wrap">
+          {preview && <p className="cday-peek">This is what {first} sees{day.show_client === false ? `, once you show ${first} this project` : ""}. Nothing you tap here is saved. <a href={`/portal/admin/clients/${day.client_id}/days/${day.id}`}>Back to the Studio</a></p>}
           {day.kind === "job" && !day.scripts.length ? (
             // A job (a website, a listing edit): no scripts to read, so the
             // page is its name, date, notes and what is in it.
@@ -42,10 +51,7 @@ export default async function PortalShootDayPage({ params }) {
               {!things.items.some((x) => x.day === day.id) && <p className="pt-empty">Nothing here yet. Brandon adds the gallery, quote and forms as they come.</p>}
             </>
           ) : (
-            <>
-              <ProjectThings dayId={day.id} role="client" items={things.items} />
-              <ShootDay initial={dayForClient(day)} role="client" backHref="/portal" backLabel="Your portal" printHref={`/portal/days/${dayId}/print`} />
-            </>
+            <ClientDay initial={dayForClient(day)} today={today} preview={preview} printHref={preview ? "" : `/portal/days/${dayId}/print`} things={<ProjectThings dayId={day.id} role="client" items={things.items} />} />
           )}
         </div>
       </section>

@@ -1,0 +1,123 @@
+/* The client's shoot day page (components/ClientDay.js) and their print sheet.
+   Same dark look as the rest of the portal. Everything starts with cday-. */
+.cday { display: grid; gap: 2rem; max-width: 44rem; margin-inline: auto; min-width: 0; }
+.cday :is(p, h1, h2, h3, ol, ul, dl, dd) { margin: 0; }
+.cday :is(ol, ul) { padding: 0; list-style: none; }
+.cday h1 { font-family: var(--font-display), "Syne", sans-serif; font-size: clamp(1.8rem, 7vw, 2.7rem); font-weight: 600; line-height: 1.1; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.cday h1:focus, .cday h2:focus { outline: none; }
+.cday h2 { font-family: var(--font-display), "Syne", sans-serif; font-size: 1.3rem; font-weight: 600; line-height: 1.2; }
+.cday-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cday-dim { color: var(--dim); }
+.cday-dim a { display: inline-block; padding: 0.6rem 0; color: var(--fg); }
+.cday-said { display: contents; }
+.cday-said > span { padding: 0.8rem 1rem; border: 1px solid rgba(143, 214, 164, 0.45); border-radius: 14px; background: rgba(143, 214, 164, 0.1); color: #a9e2ba; font-weight: 600; }
+.cday-back, .cday-link { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--fg); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+.cday-link { text-decoration: underline; text-decoration-color: #f57920; text-underline-offset: 0.3em; }
+.cday-back { margin-bottom: -1rem; }
+.cday-head { display: grid; gap: 0.7rem; justify-items: start; }
+.cday-goal { font-size: 1.08rem; color: var(--dim); }
+.cday-facts { display: grid; gap: 0.55rem; width: 100%; margin-top: 0.5rem !important; }
+.cday-facts > div { display: grid; grid-template-columns: 7.2rem minmax(0, 1fr); gap: 0.6rem; }
+.cday-facts dt { color: var(--dim); }
+.cday-facts dd { font-weight: 600; overflow-wrap: anywhere; }
+.cday-num { display: grid; place-items: center; flex: none; width: 2.2rem; height: 2.2rem; border: 1.5px solid rgba(246, 241, 232, 0.45); border-radius: 50%; font-weight: 700; font-size: 0.95rem; }
+
+.cday-steps { display: grid; gap: 1rem; padding: 1.3rem 1.2rem; border: 1px solid rgba(245, 121, 32, 0.55); border-radius: 18px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02)); }
+.cday-steps ol { display: grid; gap: 1.1rem; }
+.cday-steps li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.6rem 0.9rem; align-items: center; }
+.cday-steps li + li { padding-top: 1.1rem; border-top: 1px solid var(--line); }
+.cday-steps li strong { font-size: 1.08rem; }
+.cday-steps li p { color: var(--dim); font-size: 0.96rem; line-height: 1.45; }
+.cday-steps li .cx-btn { grid-column: 1 / -1; }
+.is-done > .cday-num, .cday-row:is(.is-good, .is-filmed) .cday-num { border-color: #8fd6a4; background: rgba(143, 214, 164, 0.16); color: #a9e2ba; }
+
+.cday-sec { display: grid; gap: 0.9rem; }
+.cday-list { display: grid; gap: 0.7rem; }
+.cday-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.4rem 0.9rem; padding: 1rem; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: inherit; text-decoration: none; transition: border-color 0.2s; }
+.cday-row:hover { border-color: rgba(246, 241, 232, 0.5); }
+.cday-rowmain { display: grid; gap: 0.2rem; min-width: 0; }
+.cday-rowmain strong { font-size: 1.1rem; line-height: 1.3; }
+.cday-rowmain span { color: var(--dim); font-size: 0.96rem; line-height: 1.45; }
+.cday-rowmain small { color: var(--dim); font-size: 0.86rem; }
+.cday-row em { grid-column: 2; font-style: normal; font-size: 0.86rem; font-weight: 700; color: var(--dim); }
+.cday-row.is-todo em, .cday-row.is-reply em { color: #ff9a4d; }
+.cday-row:is(.is-good, .is-filmed) em { color: #a9e2ba; }
+.cday-notes { white-space: pre-wrap; overflow-wrap: anywhere; }
+.cday-flow { display: grid; gap: 0.5rem; }
+.cday-flow li { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: 0.6rem; }
+.cday-flow li > span:first-child { font-weight: 700; }
+.cday .splan { margin: 0; scroll-margin-top: calc(var(--nav-h) + 16px); }
+.cday-tips { padding: 0.3rem 1.1rem; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); scroll-margin-top: calc(var(--nav-h) + 16px); }
+.cday-tips[open] { padding-bottom: 1.2rem; }
+.cday-tips summary { display: flex; align-items: center; justify-content: space-between; min-height: 3.2rem; font-family: var(--font-display), "Syne", sans-serif; font-size: 1.12rem; font-weight: 600; cursor: pointer; list-style: none; }
+.cday-tips summary::-webkit-details-marker { display: none; }
+.cday-tips summary::after { content: "+"; font-size: 1.5rem; font-weight: 400; }
+.cday-tips[open] summary::after { content: "−"; }
+.cday-tips h3 { margin: 0.8rem 0 0.5rem; font-size: 1rem; color: var(--gold); }
+.cday-tips ul { display: grid; gap: 0.6rem; }
+.cday-tips li, .cday-needs li { padding-left: 1.1rem; position: relative; }
+.cday-tips li::before, .cday-needs li::before { content: "•"; position: absolute; left: 0; color: #f57920; }
+.cday-help { display: grid; gap: 0.7rem; padding-top: 1.6rem; border-top: 1px solid var(--line); }
+.cday-help > div { display: flex; flex-wrap: wrap; gap: 0.7rem; }
+.cday .pthings { margin: 0; }
+
+/* One script */
+.cday-one { display: grid; gap: 1.6rem; min-width: 0; }
+.cday-onetop { display: flex; align-items: center; justify-content: space-between; margin-bottom: -0.8rem; }
+.cday-onetop .cday-back { margin: 0; }
+.cday-onetop span { color: var(--dim); font-weight: 600; }
+.cday-lines { display: grid; gap: 1.15rem; }
+.cday-line { display: grid; gap: 0.25rem; min-width: 0; }
+.cday-lab { font-size: 0.86rem; font-weight: 700; color: var(--dim); }
+.cday-line:is(.is-say, .is-own, .is-ask) { padding: 0.15rem 0 0.15rem 1rem; border-left: 3px solid #f57920; }
+.cday-line:is(.is-say, .is-own, .is-ask) .cday-lab { color: #ff9a4d; }
+.cday-line:is(.is-say, .is-own) > p, .cday-line.is-ask li { font-size: 1.32rem; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.cday-line.is-own > p { font-style: italic; }
+.cday-line.is-ask ul { display: grid; gap: 0.7rem; }
+.cday-line small { color: var(--dim); font-size: 0.92rem; line-height: 1.45; }
+.cday-line:is(.is-film, .is-text) { padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.cday-line:is(.is-film, .is-text) ul { display: grid; gap: 0.35rem; line-height: 1.45; }
+.cday-line.is-film li { padding-left: 1rem; position: relative; }
+.cday-line.is-film li::before { content: "•"; position: absolute; left: 0; color: var(--dim); }
+.cday-blank { color: var(--gold); border-bottom: 2px dotted currentColor; }
+.cday-needs { display: grid; gap: 0.5rem; }
+.cday-needs ul { display: grid; gap: 0.3rem; }
+.cday-practice { justify-self: start; }
+.cday-thread { display: grid; gap: 0.7rem; }
+.cday-thread ul { display: grid; gap: 0.6rem; }
+.cday-thread li { padding: 0.8rem 1rem; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); overflow-wrap: anywhere; white-space: pre-line; }
+.cday-thread li.is-brandon { border-color: rgba(245, 121, 32, 0.55); }
+.cday-thread time { color: var(--dim); font-size: 0.86rem; }
+.cday-thread small { color: #a9e2ba; }
+.cday-pn { display: flex; justify-content: space-between; }
+.cday-foot { position: sticky; bottom: var(--tabbar-h, 0px); z-index: 3; display: grid; gap: 0.5rem; margin-inline: calc(var(--gut) * -1); padding: 0.8rem var(--gut); background: #0b0a09; border-top: 1px solid var(--line); }
+.cday-ok { color: #a9e2ba; font-weight: 600; font-size: 0.95rem; }
+.cday-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+.cday-btns .cx-btn { padding-inline: 0.4rem; min-width: 0; letter-spacing: 0.02em; }
+.cday-form { display: grid; gap: 1.1rem; }
+.cday-form > div:not(.cday-foot, .cday-btns) { display: grid; gap: 0.35rem; }
+.cday-form label { font-weight: 600; }
+.cday-form textarea { width: 100%; padding: 0.8rem 0.9rem; border: 1.5px solid rgba(246, 241, 232, 0.5); border-radius: 12px; background: #1b1814; color: var(--fg); font: inherit; font-size: 1.08rem; line-height: 1.5; resize: none; overflow: hidden; scroll-margin: 6rem 0 9rem; }
+.cday-form textarea:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+.cday-form textarea::placeholder { color: var(--dim); opacity: 1; }
+.cday-peek { margin-bottom: 1.4rem; padding: 0.8rem 1rem; border: 1px dashed var(--gold); border-radius: 12px; }
+.cday-peek a { color: inherit; font-weight: 700; }
+@media (min-width: 641px) {
+  .cday-steps { padding: 1.6rem; }
+  .cday-steps li { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .cday-steps li .cx-btn { grid-column: auto; min-width: 11rem; }
+  .cday-row { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; padding: 1.1rem 1.2rem; }
+  .cday-row em { grid-column: auto; }
+  .cday-foot { margin-inline: 0; padding-inline: 0; }
+}
+
+/* On paper (sits on the white print sheet) */
+.cday-print .cday-lines { list-style: none; margin: 0.7rem 0 0; padding: 0; gap: 0.7rem; }
+.cday-print .cday-line, .cday-print .cday-line:is(.is-film, .is-text) { padding: 0 0 0 0.8rem; border: 0; border-left: 2px solid #bbb; border-radius: 0; background: none; break-inside: avoid; }
+.cday-print .cday-line:is(.is-say, .is-own, .is-ask) { border-left-color: #000; }
+.cday-print .cday-line p { margin: 0; }
+.cday-print .cday-line ul { margin: 0; padding: 0; list-style: none; }
+.cday-print .cday-line:is(.is-say, .is-own) > p, .cday-print .cday-line.is-ask li { font-size: 1.05rem; }
+.cday-print :is(.cday-lab, .cday-line small, .cday-line .cday-lab) { color: #555 !important; }
+.cday-print .cday-blank { color: inherit; }
+.cday-print .cday-flow { list-style: none; margin: 0; padding: 0; }
