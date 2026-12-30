@@ -10,6 +10,7 @@ import { resendConfigured, sendEmail } from "../../../lib/resend";
 import { LEAD_ALERT_TO, leadAlertEmail } from "../../../lib/studio-emails";
 import { wrapHtml } from "../../../lib/client-email";
 import { isGood, needsClient, withoutGood, wordsKey } from "../../../lib/client-script";
+import { cleanShotOrder } from "../../../lib/shots";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300; // a Claude draft can take a minute
@@ -160,10 +161,19 @@ export async function POST(request) {
     // Brandon's answers to the day's questions (lib/scripts.js DAY_BRIEF).
     if (body.action === "day-brief") {
       if (me.role !== "brandon") return bad("Not authorized", 403);
-      const brief = cleanDayBrief(body.brief || {});
+      const brief = { ...cleanDayBrief(body.brief || {}), ...(day.brief?.shots ? { shots: cleanShotOrder(day.brief.shots) } : {}) };
       const { error } = await db.from("shoot_days").update({ brief, updated_at: now() }).eq("id", day.id);
       if (error) throw new Error(/brief/.test(error.message) ? "Run supabase/day-brief.sql once in the Supabase SQL editor first." : error.message);
       return NextResponse.json({ ok: true, brief });
+    }
+
+    // The filming order of the shots (lib/shots.js), kept beside the day's questions.
+    if (body.action === "shot-order") {
+      if (me.role !== "brandon") return bad("Not authorized", 403);
+      const shots = cleanShotOrder(body.shots);
+      const { error } = await db.from("shoot_days").update({ brief: { ...cleanDayBrief(day.brief || {}), shots }, updated_at: now() }).eq("id", day.id);
+      if (error) throw new Error(error.message);
+      return NextResponse.json({ ok: true, shots });
     }
 
     // Plan Your Shoot (lib/scripts.js SHOOT_PLAN): ONE set of answers that
@@ -418,7 +428,7 @@ export async function POST(request) {
       } else if (body.scene !== undefined) {
         const sc = Number(body.scene), ln = Number(body.line);
         if (!Number.isInteger(sc) || !b.scenes[sc] || !Number.isInteger(ln) || !b.scenes[sc].lines[ln]) return bad("Bad line");
-        b.scenes[sc].lines[ln] = { ...b.scenes[sc].lines[ln], done };
+        b.scenes[sc].lines[ln] = { ...b.scenes[sc].lines[ln], ...(body.shot ? { got: done } : { done }) };
       } else {
         const i = Number(body.step);
         if (!Number.isInteger(i) || !b.steps[i]) return bad("Bad step");

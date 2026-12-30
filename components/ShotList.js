@@ -1,91 +1,76 @@
 "use client";
-// The day's shot list: every line from every card, grouped by what the camera
-// is on (talent, place, thing, text on screen, B-roll), each one tickable.
-// 2026-11-18, Brandon: "as the footer we need the content summed up and
-// organized as talent, b-roll etc… so I know what I'm shooting and I can check
-// things off and make sure I get all my shots."
-// Inside each group the shots fold by skit (the card they came from), so a long
-// group is a short list of skits until one is tapped open ("compress via the
-// skit… like a dropdown").
-// A tick here is the same tick as the "Filmed" box on the card and in Film mode.
+// Everything left to film once the talking is done, in the order it is filmed
+// (lib/shots.js). Pulled from the cards, so nothing is typed twice. Tap a shot
+// when you have it; "Change the order" moves shots and whole spots.
+// 2026-12-30: this replaces the list grouped by talent / place / B-roll.
 import { useState } from "react";
-import { shotList } from "../lib/scripts";
+import { bySpot, moveShot, moveSpot, renameSpot } from "../lib/shots";
 import { stripEmph } from "../lib/emphasis";
 
-export default function ShotList({ scripts, onTick, onOpenCard }) {
-  const { groups, total, done } = shotList(scripts);
-  const [shut, setShut] = useState({});     // group id → closed
-  const [openSkit, setOpenSkit] = useState({}); // "group:scriptId" → open
+export default function ShotList({ shots, words = [], talking = 0, onTick, onOrder = null, onOpenCard = null }) {
+  const [edit, setEdit] = useState(false);
   const [hideDone, setHideDone] = useState(false);
-  if (!total) return null;
-  const pct = Math.round((done / total) * 100);
+  if (!shots.length) return null;
+  const total = shots.length, done = shots.filter((x) => x.done).length;
+  const num = new Map(shots.map((x, i) => [x.key, i + 1]));
+  const groups = bySpot(shots);
   return (
-    <section className="shotlist" aria-label="Shot list for this day">
+    <section className="shotlist" aria-label="Shot list, in filming order">
       <div className="shotlist-head">
         <div>
           <h2>Shot list</h2>
-          <p className="gcard-meta">Every shot on this day, pulled from your cards. Grouped by what the camera is on, then by skit. Tap a skit to open it. Tap a shot when you have it.</p>
+          <p className="gcard-meta">{talking ? "Film these after all the talking, top to bottom." : "Film these top to bottom."}</p>
         </div>
         <p className="shotlist-count"><strong>{done}</strong> of {total} shot</p>
       </div>
-      <div className="shotlist-bar" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}><span style={{ width: `${pct}%` }} /></div>
-      {done > 0 && done < total && (
-        <button type="button" className="achip shotlist-toggle" onClick={() => setHideDone((v) => !v)}>{hideDone ? `Show the ${done} I have` : "Hide the ones I have"}</button>
-      )}
+      <div className="shotlist-bar" role="progressbar" aria-label="Shots filmed" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}><span style={{ width: `${Math.round((done / total) * 100)}%` }} /></div>
+      <div className="shotlist-tools">
+        {onOrder && <button type="button" className={"achip" + (edit ? " is-on" : "")} aria-pressed={edit} onClick={() => setEdit(!edit)}>{edit ? "Done moving" : "Change the order"}</button>}
+        {!edit && done > 0 && done < total && <button type="button" className="achip" onClick={() => setHideDone(!hideDone)}>{hideDone ? `Show the ${done} I have` : "Hide the ones I have"}</button>}
+      </div>
       {done === total && <p className="shotlist-allgot">You have every shot.</p>}
-      {groups.map((g) => {
-        const got = g.items.filter((x) => x.done).length;
-        const closed = Boolean(shut[g.id]);
-        // Skits in running order, each with its own shots.
-        const skits = [];
-        for (const x of g.items) {
-          let sk = skits.find((s) => s.id === x.scriptId);
-          if (!sk) { sk = { id: x.scriptId, title: x.card, items: [] }; skits.push(sk); }
-          sk.items.push(x);
-        }
+      {groups.map((g, gi) => {
+        const items = hideDone && !edit ? g.items.filter((x) => !x.done) : g.items;
+        if (!items.length) return null;
+        const name = g.spot || "Anywhere";
         return (
-          <div key={g.id} className={"shotlist-group shotlist-" + g.id}>
-            <button type="button" className="shotlist-grouphead" aria-expanded={!closed} onClick={() => setShut((s) => ({ ...s, [g.id]: !closed }))}>
-              <span className="shotlist-tag">{g.id === "talent" ? "Talent · A-roll" : g.label}</span>
-              <span className="shotlist-groupcount">{got} of {g.items.length}</span>
-              <span className="shotlist-arrow" aria-hidden="true">{closed ? "▸" : "▾"}</span>
-            </button>
-            {!closed && skits.map((sk) => {
-              const key = g.id + ":" + sk.id;
-              // One skit in the group has nothing to compress, so it starts open.
-              const isOpen = openSkit[key] ?? skits.length === 1;
-              const skGot = sk.items.filter((x) => x.done).length;
-              const items = hideDone ? sk.items.filter((x) => !x.done) : sk.items;
-              return (
-                <div key={sk.id} className={"shotlist-skit" + (skGot === sk.items.length ? " is-allgot" : "")}>
-                  <button type="button" className="shotlist-skithead" aria-expanded={isOpen} onClick={() => setOpenSkit((o) => ({ ...o, [key]: !isOpen }))}>
-                    <span className="shotlist-arrow" aria-hidden="true">{isOpen ? "▾" : "▸"}</span>
-                    <span className="shotlist-skitname">{sk.title}</span>
-                    <span className="shotlist-groupcount">{skGot === sk.items.length ? "✓ " : ""}{skGot} of {sk.items.length}</span>
-                  </button>
-                  {isOpen && (
-                    <ul className="shotlist-items">
-                      {items.length === 0 && <li className="shotlist-none">All {sk.items.length} done.</li>}
-                      {items.map((x) => (
-                        <li key={x.key} className={"shotlist-item" + (x.done ? " is-done" : "")}>
-                          <label>
-                            <input type="checkbox" checked={x.done} onChange={(e) => onTick(x, e.target.checked)} />
-                            <span className="shotlist-text">
-                              <span className="shotlist-see">{x.see || stripEmph(x.say)}</span>
-                              {x.see && x.say && <span className="shotlist-say">Said: {stripEmph(x.say)}</span>}
-                            </span>
-                          </label>
-                          <button type="button" className="shotlist-card" onClick={() => onOpenCard(x)}>{x.at.broll !== undefined ? "↪ Open this skit's card" : `↪ Go to this line${x.scene ? ` · ${x.scene}` : ""}`}</button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              );
-            })}
+          <div key={g.items[0].key} className="shotlist-spot">
+            {edit ? (
+              <div className="shotlist-spotedit">
+                <input key={g.spot} type="text" defaultValue={g.spot} maxLength={80} placeholder="Where you are" aria-label={`Name of spot ${gi + 1}`} onBlur={(e) => { const v = e.target.value.trim(); if (v !== g.spot) onOrder(renameSpot(shots, gi, v)); }} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
+                <button type="button" className="achip" disabled={gi === 0} onClick={() => onOrder(moveSpot(shots, gi, -1))} aria-label={`Move all of ${name} earlier`}>↑ All</button>
+                <button type="button" className="achip" disabled={gi === groups.length - 1} onClick={() => onOrder(moveSpot(shots, gi, 1))} aria-label={`Move all of ${name} later`}>↓ All</button>
+              </div>
+            ) : <h3>{name}</h3>}
+            <ol className="shotlist-items">
+              {items.map((x) => (
+                <li key={x.key} className={"shotlist-item" + (x.done ? " is-done" : "")}>
+                  <label>
+                    <input type="checkbox" checked={x.done} onChange={(e) => onTick(x, e.target.checked)} />
+                    <span className="shotlist-text">
+                      <span className="shotlist-see"><b>{num.get(x.key)}.</b> {x.see}</span>
+                      {x.say && <span className="shotlist-say">Goes under: “{stripEmph(x.say)}”</span>}
+                    </span>
+                  </label>
+                  {edit ? (
+                    <span className="shotlist-moves">
+                      <button type="button" className="achip" disabled={num.get(x.key) === 1} onClick={() => onOrder(moveShot(shots, x.key, -1))} aria-label={`Move shot ${num.get(x.key)} earlier`}>↑</button>
+                      <button type="button" className="achip" disabled={num.get(x.key) === total} onClick={() => onOrder(moveShot(shots, x.key, 1))} aria-label={`Move shot ${num.get(x.key)} later`}>↓</button>
+                    </span>
+                  ) : onOpenCard ? <button type="button" className="shotlist-card" onClick={() => onOpenCard(x)}>{x.photo ? "Photo" : "Video"} for “{x.card}”</button>
+                    : <span className="shotlist-card is-plain">{x.photo ? "Photo" : "Video"} for “{x.card}”</span>}
+                </li>
+              ))}
+            </ol>
           </div>
         );
       })}
+      {words.length > 0 && !edit && (
+        <details className="shotlist-words">
+          <summary>Words on screen ({words.length}): added when you edit, nothing to film</summary>
+          <ul>{words.map((w, i) => <li key={i}>“{stripEmph(w.text)}” <span>{w.card}</span></li>)}</ul>
+        </details>
+      )}
     </section>
   );
 }
