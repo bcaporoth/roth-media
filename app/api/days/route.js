@@ -47,6 +47,19 @@ const clip = (v, n) => String(v ?? "").slice(0, n);
 //   script-good (client only: "Looks good")
 //   script-note (both)        script-draft (Brandon — Claude writes it)
 //   load (both) — the day + scripts, for refreshes
+// The day's questions and the shot order share one column. Written only if
+// nothing changed it since it was read, so two saves at once both count.
+async function saveBrief(db, dayId, change) {
+  for (let i = 0; i < 5; i++) {
+    const { data: row, error } = await db.from("shoot_days").select("brief, updated_at").eq("id", dayId).single();
+    if (error) throw new Error(/brief/.test(error.message) ? "Run supabase/day-brief.sql once in the Supabase SQL editor first." : error.message);
+    const brief = change(row.brief || {});
+    const { data, error: e2 } = await db.from("shoot_days").update({ brief, updated_at: now() }).eq("id", dayId).eq("updated_at", row.updated_at).select("id");
+    if (e2) throw new Error(e2.message);
+    if (data?.length) return brief;
+  }
+  throw new Error("Someone else is changing this day. Try again.");
+}
 // The calendar entry behind a dated shoot day: create it once (with the
 // Content Day prep lists from the playbook), then keep it in step.
 async function syncShoot(db, day, next) {
@@ -161,9 +174,7 @@ export async function POST(request) {
     // Brandon's answers to the day's questions (lib/scripts.js DAY_BRIEF).
     if (body.action === "day-brief") {
       if (me.role !== "brandon") return bad("Not authorized", 403);
-      const brief = { ...cleanDayBrief(body.brief || {}), ...(day.brief?.shots ? { shots: cleanShotOrder(day.brief.shots) } : {}) };
-      const { error } = await db.from("shoot_days").update({ brief, updated_at: now() }).eq("id", day.id);
-      if (error) throw new Error(/brief/.test(error.message) ? "Run supabase/day-brief.sql once in the Supabase SQL editor first." : error.message);
+      const brief = await saveBrief(db, day.id, (old) => ({ ...cleanDayBrief(body.brief || {}), ...(old.shots ? { shots: cleanShotOrder(old.shots) } : {}) }));
       return NextResponse.json({ ok: true, brief });
     }
 
@@ -171,8 +182,7 @@ export async function POST(request) {
     if (body.action === "shot-order") {
       if (me.role !== "brandon") return bad("Not authorized", 403);
       const shots = cleanShotOrder(body.shots);
-      const { error } = await db.from("shoot_days").update({ brief: { ...cleanDayBrief(day.brief || {}), shots }, updated_at: now() }).eq("id", day.id);
-      if (error) throw new Error(error.message);
+      await saveBrief(db, day.id, (old) => ({ ...cleanDayBrief(old), shots }));
       return NextResponse.json({ ok: true, shots });
     }
 
@@ -448,8 +458,8 @@ export async function POST(request) {
     if (body.action === "script-duplicate") {
       if (!script) return bad("Script not found", 404);
       const position = day.scripts.reduce((n, s) => Math.max(n, s.position + 1), 0);
-      const b = withoutHistory(script.body); b.steps = b.steps.map((st) => ({ ...st, done: false }));
-      b.scenes = b.scenes.map((sc) => ({ ...sc, lines: sc.lines.map((l) => cleanLine({ ...l, done: false })) }));
+      const b = withoutHistory(script.body); b.broll_done = []; b.steps = b.steps.map((st) => ({ ...st, done: false }));
+      b.scenes = b.scenes.map((sc) => ({ ...sc, lines: sc.lines.map((l) => cleanLine({ ...l, done: false, got: false })) }));
       b.questions = b.questions.map((q) => ({ ...q, done: false }));
       const { data, error } = await db.from("scripts").insert({ day_id: day.id, client_id: day.client_id, position, kind: script.kind, title: `${script.title || KIND_LABEL[script.kind]} (copy)`.slice(0, 140), status: "draft", minutes: script.minutes, body: b, created_by: me.role, updated_by: me.role }).select("*").single();
       if (error) throw new Error(error.message);

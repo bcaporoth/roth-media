@@ -21,7 +21,8 @@ import Teleprompter, { promptItems } from "./Teleprompter";
 import { createPortal } from "react-dom";
 import { useDialog } from "../lib/use-dialog";
 import ShotList from "./ShotList";
-import { dayShots, filmOrder, lineTalks, screenWords, toShotOrder } from "../lib/shots";
+import { useDaySaves } from "../lib/use-day-saves";
+import { cardNotes, dayShots, filmOrder, lineTalks, screenWords, toShotOrder } from "../lib/shots";
 import ShotTemplatePicker from "./ShotTemplatePicker";
 import AddressInput from "./AddressInput";
 // Brandon's prep lists for the day (Studio only) — loaded when he opens that tab,
@@ -102,7 +103,27 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [allKinds, setAllKinds] = useState(false);
-  const [filming, setFilming] = useState(null); // index into the running order, or null
+  // Talking first, then the cards with no talking; their shots, and the other
+  // cards' B-roll, are one list in filming order (lib/shots.js).
+  const { order, talk } = filmOrder(day, scripts);
+  const shots = dayShots(scripts, day.brief?.shots);
+  const words = screenWords(order);
+  const pages = talk + (shots.length ? 1 : 0); // Film mode: each talking script, then the shots
+  // Film mode's page (index into the talking scripts, then the shot list), or
+  // null. Remembered for this tab, so a phone that locks comes back to it.
+  const [filming, setFilming] = useState(null);
+  const filmKey = "rm_film_" + initial.id;
+  const film = (i) => {
+    setFilming(i);
+    try { if (i === null) sessionStorage.removeItem(filmKey); else sessionStorage.setItem(filmKey, i < talk ? order[i].id : "shots"); } catch { /* private tab */ }
+  };
+  useEffect(() => {
+    let was = ""; try { was = sessionStorage.getItem(filmKey) || ""; } catch { /* private tab */ }
+    const i = was === "shots" ? (shots.length ? talk : -1) : order.slice(0, talk).findIndex((s) => s.id === was);
+    if (role === "brandon" && was && i >= 0) setFilming(i);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const startFilm = () => { const i = order.slice(0, talk).findIndex((s) => !["filmed", "delivered"].includes(s.status)); film(i >= 0 ? i : shots.length ? talk : 0); };
   const [busy, setBusy] = useState(false);
   const [flash, setFlash] = useState("");
   const [error, setError] = useState("");
@@ -111,12 +132,15 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
   const say = (m) => { setFlash(m); setError(""); setTimeout(() => setFlash(""), 3500); };
   const fail = (e) => { setError(e.message || String(e)); setFlash(""); };
 
+  const saves = useDaySaves({ dayId: day.id, api, scripts, setScripts, setDay, reload, onError: (e) => fail(e), onSaved: (x) => setBump((b) => ({ ...b, [x.id]: (b[x.id] || 0) + 1 })) });
   async function reload() {
-    try { const r = await api({ action: "load", dayId: day.id }); setDay(r.day); setScripts(r.day.scripts); } catch (e) { fail(e); }
+    // Something changed here while it was loading: that copy is already old.
+    const from = saves.mark();
+    try { const r = await api({ action: "load", dayId: day.id }); if (saves.mark() !== from) return; setDay(r.day); setScripts(r.day.scripts); } catch (e) { fail(e); }
   }
   // Someone else may be editing: pick up their changes every half minute.
   useEffect(() => {
-    const t = setInterval(() => { if (document.visibilityState === "visible") reload(); }, 30000);
+    const t = setInterval(() => { if (document.visibilityState === "visible" && !saves.waiting()) reload(); }, 30000);
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [day.id]);
@@ -271,20 +295,7 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
     if (remount) setBump((b) => ({ ...b, [script.id]: (b[script.id] || 0) + 1 }));
   };
 
-  // Talking first, then the cards with no talking; their shots, and the other
-  // cards' B-roll, are one list in filming order (lib/shots.js).
-  const { order, talk } = filmOrder(day, scripts);
-  const shots = dayShots(scripts, day.brief?.shots);
-  const words = screenWords(order);
-  const pages = talk + (shots.length ? 1 : 0); // Film mode: each talking script, then the shots
-  const orderQueue = useRef(Promise.resolve());
-  const saveShots = (next) => {
-    const list = toShotOrder(next);
-    setDay((d) => ({ ...d, brief: { ...d.brief, shots: list } }));
-    orderQueue.current = orderQueue.current.then(async () => { try { await api({ action: "shot-order", dayId: day.id, shots: list }); } catch (e) { fail(e); reload(); } });
-  };
-  // Shot list ticks: show it at once, then save one at a time (two saves on
-  // the same card at the same moment would each overwrite the other's tick).
+  const saveShots = (next) => saves.order(toShotOrder(next));
   // Tap a shot's card name: open that card and land on the exact line, lit up
   // for a moment. A B-roll shot lands on the top of its card.
   const jumpToShot = (x) => {
@@ -298,22 +309,19 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
       if (row) { row.classList.add("is-landed"); setTimeout(() => row.classList.remove("is-landed"), 2600); }
     }, 250);
   };
-  const tickQueue = useRef(Promise.resolve());
-  const tickShot = (x, done) => {
-    setScripts((all) => all.map((s) => {
-      if (s.id !== x.scriptId) return s;
-      const b = cleanBody(s.body);
-      if (x.at.broll !== undefined) { const got = new Set(b.broll_done); if (done) got.add(b.broll[x.at.broll]); else got.delete(b.broll[x.at.broll]); b.broll_done = [...got]; }
-      else if (b.scenes[x.at.scene]?.lines[x.at.line]) b.scenes[x.at.scene].lines[x.at.line] = { ...b.scenes[x.at.scene].lines[x.at.line], ...(x.at.shot ? { got: done } : { done }) };
-      else if (b.steps[x.at.step]) b.steps[x.at.step] = { ...b.steps[x.at.step], done };
-      return { ...s, body: b };
-    }));
-    tickQueue.current = tickQueue.current.then(async () => {
-      try { const r = await api({ action: "script-tick", dayId: day.id, scriptId: x.scriptId, ...x.at, done }); replace({ ...r.script, body: cleanBody(r.script.body) }, true); }
-      catch (e) { fail(e); reload(); }
-    });
+  // Ticks, "filmed" and the order go through useDaySaves (one at a time, kept
+  // and tried again on bad signal).
+  const tickShot = (x, done) => saves.tick(x.scriptId, scripts.find((s) => s.id === x.scriptId)?.body, x.at, done);
+  const setStatus = (s, status) => saves.status(s.id, status);
+  // Leaving the shot list: a card with no talking is filmed once all its shots
+  // are in. The rest stay open, for later or another day.
+  const finishShots = () => {
+    const open = new Set(shots.filter((x) => !x.done).map((x) => x.scriptId));
+    const left = shots.filter((x) => !x.done).length;
+    order.slice(talk).filter((s) => !open.has(s.id) && !["filmed", "delivered"].includes(s.status)).forEach((s) => setStatus(s, "filmed"));
+    film(null);
+    say(left ? `${left} shot${left === 1 ? "" : "s"} still to get` : "Every shot is in");
   };
-  const setStatus = async (s, status) => { try { const r = await api({ action: "script-status", dayId: day.id, scriptId: s.id, status }); replace({ ...r.script, body: cleanBody(r.script.body) }, true); } catch (e) { fail(e); } };
   const total = totalMinutes(scripts);
   const ready = scripts.filter((s) => s.status !== "draft").length;
   // A wedding or portrait client with no scripts sees the day itself (when,
@@ -341,6 +349,7 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
     <div className={"sday" + (bare ? " is-bare" : "") + (me === "client" ? " is-client" : "")}>
       <div className="sday-top">
         <a className="achip" href={backHref}>← {backLabel}</a>
+        {me === "brandon" && pages > 0 && <button type="button" className="achip" onClick={startFilm}>▶ Film mode</button>}
         {writing && <span className="sday-flash sday-writing" role="status" aria-live="polite">⏳ {writing}</span>}
         {flash && !writing && <span className="sday-flash" role="status">{flash}</span>}
         {error && <span className="cform-error" role="alert">{error}</span>}
@@ -363,13 +372,16 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
           shots={shots}
           words={words}
           onShot={tickShot}
-          onAllShot={async () => { for (const s of order.slice(talk)) if (!["filmed", "delivered"].includes(s.status)) await setStatus(s, "filmed"); setFilming(null); say("Every shot is marked filmed"); }}
+          onAllShot={finishShots}
+          onOrder={saveShots}
+          notes={cardNotes(order)}
+          unsaved={saves.unsaved}
           index={filming}
           who={who}
-          onJump={setFilming}
-          onClose={() => setFilming(null)}
+          onJump={film}
+          onClose={() => film(null)}
           reminders={me === "brandon" ? day.reminders || [] : []}
-          onTick={async (s, i, done) => { try { const r = await api({ action: "script-tick", dayId: day.id, scriptId: s.id, ...(typeof i === "object" ? i : { step: i }), done }); replace({ ...r.script, body: cleanBody(r.script.body) }, true); } catch (e) { fail(e); } }}
+          onTick={(s, i, done) => tickShot({ scriptId: s.id, at: typeof i === "object" ? i : { step: i } }, done)}
           onStatus={setStatus}
         />
       )}
@@ -442,7 +454,7 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
           {addError && <p className="cform-error" role="alert" style={{ width: "100%", margin: 0 }}>{addError}</p>}
         </div>}
         {/* After the scripts: everything left to film, in order (2026-12-30). */}
-        {me === "brandon" && <ShotList shots={shots} words={words} talking={talk} onTick={tickShot} onOrder={saveShots} onOpenCard={jumpToShot} />}
+        {me === "brandon" && <ShotList shots={shots} words={words} talking={talk} unsaved={saves.unsaved} onTick={tickShot} onOrder={saveShots} onOpenCard={jumpToShot} />}
       </section>
       </div>
       {/* Brandon's tools: one small row at the base of the page. A chip opens its box right under the row. */}
@@ -451,7 +463,6 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
           <p className="sday-foot-h">Tools</p>
           <div className="sday-tools sday-foot-row">
             {!flowOnly && <button type="button" className={"achip" + (tool === "send" ? " is-on" : "")} aria-expanded={tool === "send"} onClick={() => pick("send")} disabled={!scripts.length}>✉ Send to {day.client?.name?.trim().split(/\s+/)[0] || "your client"}</button>}
-            {pages > 0 && <button type="button" className="achip" onClick={() => setFilming(0)}>▶ Film mode</button>}
             <a className="achip" href={`/portal/days/${day.id}?see=client`} target="_blank" rel="noreferrer">See what {day.client?.name?.trim().split(/\s+/)[0] || "your client"} sees ↗</a>
             {printHref && <a className="achip" href={printHref} target="_blank" rel="noreferrer">🖨 Print</a>}
             {CLAUDE_TOOLS && !flowOnly && <button type="button" className={"achip" + (tool === "plan" ? " is-on" : "")} aria-expanded={tool === "plan"} onClick={() => pick("plan")}>✦ Tell Claude what to film</button>}
@@ -1066,7 +1077,7 @@ function SendBox({ day, scripts = [], emailReady, busy, made, setMade, onGo, onC
 // (2026-12-30: all the talking first, then every shot in order). Phone-sized. The hook and the Say lines
 // big enough to read from across a counter; tick each step as it's in the
 // can; "Filmed → next" moves on. Ticks save, so the other person sees them.
-function FilmMode({ order, shots, words, onShot, onAllShot, index, who, onJump, onClose, onTick, onStatus, reminders = [] }) {
+function FilmMode({ order, shots, words, notes, unsaved, onShot, onAllShot, onOrder, index, who, onJump, onClose, onTick, onStatus, reminders = [] }) {
   const pages = order.length + (shots.length ? 1 : 0);
   const s = order[index] || null; // null = the shot list, after the last script
   const b = cleanBody(s?.body);
@@ -1080,8 +1091,16 @@ function FilmMode({ order, shots, words, onShot, onAllShot, index, who, onJump, 
   const [prompting, setPrompting] = useState(false);
   const dialog = useDialog();
   const items = s ? promptItems(s.kind, b) : [];
+  // Keep the screen on (iOS 16.4+, Chrome); quietly skipped elsewhere.
   useEffect(() => {
-    const onKey = (e) => { if (prompting) return; if (e.key === "Escape") onClose(); if (e.key === "ArrowRight" && next !== null) onJump(next); if (e.key === "ArrowLeft" && index > 0) onJump(index - 1); };
+    let lock = null, gone = false;
+    const get = () => { if (document.visibilityState === "visible") navigator.wakeLock?.request("screen").then((l) => { if (gone) l.release().catch(() => {}); else lock = l; }).catch(() => {}); };
+    get();
+    document.addEventListener("visibilitychange", get);
+    return () => { gone = true; document.removeEventListener("visibilitychange", get); lock?.release().catch(() => {}); };
+  }, []);
+  useEffect(() => {
+    const onKey = (e) => { if (prompting || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName) && e.target.type !== "checkbox") return; if (e.key === "Escape") onClose(); if (e.key === "ArrowRight" && next !== null) onJump(next); if (e.key === "ArrowLeft" && index > 0) onJump(index - 1); };
     window.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
     return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
@@ -1099,7 +1118,11 @@ function FilmMode({ order, shots, words, onShot, onAllShot, index, who, onJump, 
         </span>
       </div>
       {s && prompting && <Teleprompter title={s.title || KIND_LABEL[s.kind]} items={items} onClose={() => setPrompting(false)} />}
-      {!s && <div className="film-body" key="shots"><ShotList shots={shots} words={words} talking={order.length} onTick={onShot} /></div>}
+      {!s && <div className="film-body" key="shots">
+        {reminders.length > 0 && <details className="film-needs film-remind"><summary>📷 Camera reminders ({reminders.length})</summary><ul>{reminders.map((r, i) => <li key={i}>{r}</li>)}</ul></details>}
+        {notes.length > 0 && <details className="film-needs"><summary>Notes for these shots ({notes.length})</summary>{notes.map((n) => <div key={n.id}><h3 className="film-scenelabel">{n.title}</h3><ul>{n.bits.map(([label, text]) => <li key={label}>{label}: {text}</li>)}</ul></div>)}</details>}
+        <ShotList shots={shots} words={words} talking={order.length} hideGot unsaved={unsaved} onTick={onShot} onOrder={onOrder} />
+      </div>}
       {s && <div className="film-body" key={s.id}>
         <p className="film-kick">{KIND_LABEL[s.kind]}{b.style ? ` · ${STYLE_LABEL[b.style]}` : ""} · {fmtMins(s.minutes || 0)}{b.length ? ` · ${b.length} finished` : ""} · <span className={`itag is-${s.status}`}>{STATUS_LABEL[s.status]}</span></p>
         <h2 className="film-title">{s.title || `Untitled ${KIND_LABEL[s.kind]}`}</h2>
@@ -1159,12 +1182,13 @@ function FilmMode({ order, shots, words, onShot, onAllShot, index, who, onJump, 
         {later > 0 && <p className="film-meta">{later} more shot{later === 1 ? "" : "s"} for this one {later === 1 ? "is" : "are"} in the shot list, after the talking.</p>}
       </div>}
       <div className="film-foot">
-        {!s ? <button type="button" className="abtn" onClick={onAllShot}>{left ? `Finish with ${left} shot${left === 1 ? "" : "s"} missing` : "Got every shot ✓"}</button> : s.status === "filmed" || s.status === "delivered" ? (
+        {!s ? <button type="button" className={left ? "achip" : "abtn"} onClick={onAllShot}>{left ? `Stop here, ${left} left` : "Got every shot ✓"}</button> : s.status === "filmed" || s.status === "delivered" ? (
           <button type="button" className="achip" onClick={() => onStatus(s, "ready")}>Un-mark filmed</button>
         ) : (
-          <button type="button" className="abtn" onClick={async () => { await onStatus(s, "filmed"); if (next !== null) onJump(next); }}>{next === null ? "Filmed ✓" : last ? "Filmed → shot list" : "Filmed → next"}</button>
+          <button type="button" className="abtn" onClick={() => { onStatus(s, "filmed"); if (next !== null) onJump(next); }}>{next === null ? "Filmed ✓" : last ? "Filmed → shot list" : "Filmed → next"}</button>
         )}
         {s && <span className="gcard-meta">{done}/{talk.length} said · last by {who(s.updated_by)}</span>}
+        {s && unsaved > 0 && <span className="shotlist-unsaved" role="status">{unsaved} not saved yet. Trying again.</span>}
       </div>
     </div>
 ,

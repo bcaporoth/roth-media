@@ -4,7 +4,7 @@
 
 import { TALENT_TIPS } from "../lib/talent-tips";
 import Emph from "./Emph";
-import { bySpot, dayShots, filmOrder, lineTalks } from "../lib/shots";
+import { bySpot, cardNotes, dayShots, filmOrder, lineTalks, screenWords } from "../lib/shots";
 import { silent } from "../lib/client-script";
 import { KIND_LABEL, STYLE_LABEL, STATUS_LABEL, NEEDS_LABEL, SEE_LABEL, cleanBody, totalMinutes, fmt12, fmtMins } from "../lib/scripts";
 
@@ -14,8 +14,7 @@ export default function DayPrintSheet({ day, tips = false }) {
   const { order, talk } = filmOrder(day, day.scripts || []);
   const shots = dayShots(day.scripts || [], day.brief?.shots);
   const num = new Map(shots.map((x, i) => [x.key, i + 1]));
-  // A card with no talking prints here only for what isn't a shot.
-  const extra = order.slice(talk).map((s) => ({ s, b: cleanBody(s.body) })).filter(({ b }) => b.needs.length || b.notes || b.caption);
+  const extra = cardNotes(order), words = screenWords(order);
   const total = totalMinutes(day.scripts || []);
   return (
     <article className="sprint dprint">
@@ -94,7 +93,13 @@ export default function DayPrintSheet({ day, tips = false }) {
               <ul>{g.items.map((x) => <li key={x.key}><span className="sprint-box" /><span>{num.get(x.key)}. {x.see} <em>({x.photo ? "photo, " : ""}{x.card})</em></span></li>)}</ul>
             </div>
           ))}
-          {extra.map(({ s, b }) => <p key={s.id} className="dprint-line"><span>{s.title}</span>{[b.needs.length ? `Have ready: ${b.needs.join(", ")}.` : "", b.caption ? `Caption: ${b.caption}` : "", b.notes].filter(Boolean).join(" ")}</p>)}
+        </section>
+      )}
+      {(extra.length > 0 || words.length > 0) && (
+        <section className="dprint-script">
+          {extra.length > 0 && <h2 className="dprint-h2">Notes for those shots</h2>}
+          {extra.map((x) => <p key={x.id} className="dprint-line"><span>{x.title}</span>{x.bits.map(([label, text]) => `${label}: ${text}`).join("\n")}</p>)}
+          {words.length > 0 && <><h2 className="dprint-h2">Words on screen, added when you edit</h2><ul>{words.map((w, i) => <li key={i}>{w.text} <em>({w.card})</em></li>)}</ul></>}
         </section>
       )}
     </article>
