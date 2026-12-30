@@ -128,6 +128,7 @@
 .shotlist-none { padding: 0.5rem 0; font-size: 0.88rem; opacity: 0.7; border-top: 1px solid var(--line); }
 .tc-tag-broll.is-on { background: #2bb3b1 !important; border-color: #2bb3b1 !important; color: #fff !important; }
 .tc-row.is-landed { outline: 2px solid #4fb06c; outline-offset: 4px; border-radius: 8px; background: rgba(79, 176, 108, 0.12); transition: background 0.4s ease; }
+.tcs-line.is-landed { outline: 2px solid #4fb06c; outline-offset: 2px; border-radius: 8px; }
 /* Shot list: skits fold inside each group. */
 .shotlist-skit { border-top: 1px solid var(--line); min-width: 0; }
 .shotlist-skithead { display: flex; align-items: center; gap: 0.55rem; width: 100%; min-height: 46px; padding: 0.45rem 0.8rem; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }

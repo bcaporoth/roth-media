@@ -630,6 +630,9 @@ function DayHeader({ day, role, onSaved, onError, total, ready, count, lite = fa
   const [busy, setBusy] = useState(false);
   const timer = useRef(null);
   const first = useRef(true);
+  // The talking points box is as tall as its words, so none are cut off.
+  const notesBox = useRef(null);
+  useEffect(() => { const el = notesBox.current; if (el && el.scrollHeight) { el.style.height = "auto"; el.style.height = el.scrollHeight + 4 + "px"; } }, [notes, edit]);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     clearTimeout(timer.current);
@@ -699,9 +702,9 @@ function DayHeader({ day, role, onSaved, onError, total, ready, count, lite = fa
       {/* On a business project Plan Your Shoot is the one thing the client and
           Brandon share (2026-12-02), so the client's empty Talking points box
           is tucked away. One that already has words in it still shows. */}
-      {!(role === "client" && tag === "Business" && !(day.notes || "").trim()) && <label className="sday-notes">
+      {!(role === "client" && tag === "Business" && !(day.notes || "").trim()) && <label className={"sday-notes" + ((day.notes || "").trim() ? " has-words" : "")}>
         <span>Talking points: you both see and edit this</span>
-        <textarea rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={"What we're filming and why\nThe 2–3 things that must come across\nWho's on camera, parking, anything to sort before the day"} />
+        <textarea ref={notesBox} rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={"What we're filming and why\nThe 2–3 things that must come across\nWho's on camera, parking, anything to sort before the day"} />
       </label>}
     </header>
   );

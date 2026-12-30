@@ -14,6 +14,9 @@ export const maxDuration = 300; // a Claude draft can take a minute
 
 const bad = (error, status = 422) => NextResponse.json({ error }, { status });
 const now = () => new Date().toISOString();
+// A project hidden from the client does not open for them (portal/days/[dayId]),
+// so its link is never handed out: Brandon is told to show it first.
+const hiddenFrom = (day) => { const who = String(day.client?.name || "").trim().split(/\s+/)[0] || "your client"; return day.show_client === false ? `This project is hidden from ${who}, so the link would not open for them. Tap "Hidden from ${who}" at the top of this page first, then try again.` : ""; };
 const clip = (v, n) => String(v ?? "").slice(0, n);
 
 // Shoot days + scripts — ONE route for Brandon (Studio) and the client
@@ -298,12 +301,14 @@ export async function POST(request) {
 
     if (body.action === "day-send") {
       if (me.role !== "brandon") return bad("Not authorized", 403);
+      if (hiddenFrom(day)) return bad(hiddenFrom(day));
       const r = await sendDayEmail({ db, day, note: body.note });
       return NextResponse.json({ ok: true, ...r });
     }
     // The link and the words for Copy it / Text it (nothing is sent).
     if (body.action === "day-link") {
       if (me.role !== "brandon") return bad("Not authorized", 403);
+      if (hiddenFrom(day)) return bad(hiddenFrom(day));
       return NextResponse.json({ ok: true, ...(await dayLink(db, day)) });
     }
 
