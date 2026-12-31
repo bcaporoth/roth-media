@@ -12,6 +12,7 @@ import { nextShoot, leadsNeedingYou, owedToday, recentNumbers } from "../../../.
 import { unreadForBrandon } from "../../../../lib/notes-server";
 import { afterDeliveryList } from "../../../../lib/after-delivery";
 import { openRequests } from "../../../../lib/website-requests";
+import { openVideoNotes } from "../../../../lib/video-review";
 import { musicBoard } from "../../../../lib/music-server";
 
 export const dynamic = "force-dynamic";
@@ -110,14 +111,16 @@ export default async function TodayPage() {
   const monthsPaid = (months || []).filter((m) => m.paid).reduce((n, m) => n + (m.paid_cents || m.price || 0), 0);
   const monthsDue = (months || []).filter((m) => !m.paid && m.price > 0).reduce((n, m) => n + m.price, 0);
 
-  const [music, siteRequests] = await Promise.all([
+  const [music, siteRequests, videoNotes] = await Promise.all([
     quiet(() => musicBoard(db, now), { ok: false }),
     quiet(() => openRequests(db), []),
+    quiet(() => openVideoNotes(db), []),
   ]);
 
   const view = {
     music,
     siteRequests,
+    videoNotes,
     notes: (notes || []).slice(0, 8),
     after: (after || []).slice(0, 8).map((g) => ({ id: g.id, clientId: g.client_id, name: g.client?.name || g.client?.email || "", title: g.title, step: g.due.step, days: g.due.days })),
     months,
