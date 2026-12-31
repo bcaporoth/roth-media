@@ -11,6 +11,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import AdminUploader from "./AdminUploader";
 import CoverPicker from "./CoverPicker";
+import ReviewDesk from "./ReviewDesk";
 import GalleryEditPanel from "./GalleryEditPanel";
 import GalleryPhotos from "./GalleryPhotos";
 import GuestReelSwitch from "./GuestReelSwitch";
@@ -37,6 +38,7 @@ async function api(payload) {
 // ?tab=delete) via ALIAS.
 const TABS = [
   { key: "photos", label: "Galleries" }, // Brandon named it (2026-12-04); was "Photos & Videos"
+  { key: "feedback", label: "Feedback" }, // what clients want changed on their videos (2026-12-31)
   { key: "send", label: "Send" },
   { key: "look", label: "Design gallery" }, // was "Look", then "Design" (2026-12-04, Brandon)
   { key: "details", label: "Details" },
@@ -379,7 +381,7 @@ function GalleryDelete({ gallery, onDeleted }) {
 // empty spot there and the tabs are drawn into it.
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-export default function GalleryManage({ gallery, open, onChanged, askDelete, askEmail = 0, defaultTab = "photos", tabsSlot = null }) {
+export default function GalleryManage({ gallery, open, onChanged, askDelete, askEmail = 0, openVideo = null, defaultTab = "photos", tabsSlot = null }) {
   const [slot, setSlot] = useState(null);
   useIsoLayoutEffect(() => {
     if (tabsSlot) setSlot(document.getElementById(tabsSlot));
@@ -389,10 +391,14 @@ export default function GalleryManage({ gallery, open, onChanged, askDelete, ask
   // closing the drawer never interrupts an upload in progress.
   const [visited, setVisited] = useState(() => new Set([norm(defaultTab)]));
   const [addOpen, setAddOpen] = useState(defaultTab === "add");
+  const [fbVer, setFbVer] = useState(0); // bumps when Photos changed what the Feedback tab lists
   const [ver, setVer] = useState(0); // bumps when files were added → Photos tab reloads
   // Album the uploader is pointed at ("" = top of gallery); set by the
   // "+ Add photos" button on an album heading in Photos & albums.
   const [addAlbum, setAddAlbum] = useState(null);
+  // The video open on the Feedback tab: from an email or Today (?video=…), or
+  // its badge in Photos. A new object each time, so the same one opens twice.
+  const [watch, setWatch] = useState(() => (openVideo ? { id: openVideo } : null));
   const everOpen = useRef(false);
   // The card's Delete chip opens the drawer straight on the Delete tab.
   useEffect(() => {
@@ -443,7 +449,7 @@ export default function GalleryManage({ gallery, open, onChanged, askDelete, ask
             }
             onClick={() => show(t.key)}
           >
-            {t.label}
+            {t.label}{t.key === "feedback" && g.openNotes > 0 ? ` · ${g.openNotes}` : ""}
           </button>
         ))}
     </div>
@@ -459,8 +465,9 @@ export default function GalleryManage({ gallery, open, onChanged, askDelete, ask
             <GalleryPhotos
               key={ver}
               gallery={g}
-              onChanged={onChanged}
+              onChanged={() => { setFbVer((v) => v + 1); onChanged?.(); }}
               onEmail={emailIt}
+              onFeedback={(id) => { setWatch(id ? { id } : null); show("feedback"); }}
               onAddTo={(album) => {
                 setAddAlbum(album);
                 setAddOpen(true);
@@ -489,6 +496,10 @@ export default function GalleryManage({ gallery, open, onChanged, askDelete, ask
               )}
             </section>
           </>
+        )}
+        {pane(
+          "feedback",
+          <section className="gmanage-sec"><ReviewDesk refresh={fbVer} gallery={g} openVideo={watch} onChanged={onChanged} onSwapped={() => setVer((v) => v + 1)} /></section>
         )}
         {pane(
           "send",

@@ -14,6 +14,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 // while reading left-to-right in true album order.
 import { albumSlug } from "../lib/albums";
 import { PHONE_SAVE_MAX } from "../lib/phone-save";
+import { reviewWords } from "../lib/video-review-core";
 
 // layout (2026-11-29, Look tab): "masonry" (natural shapes, the default),
 // "grid" (neat squares, read left to right) or "story" (one big photo at a
@@ -41,6 +42,15 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
     setTab(hit ? hit.section : null);
   }, [items, startFolder]);
   const pickTab = (key) => { setTab(key); onTab?.(key); };
+  // Videos up for review (components/VideoReview.js, further up the page): their
+  // tile says where they stand, and tapping one opens the review screen.
+  const [reviewSaid, setReviewSaid] = useState({});
+  useEffect(() => {
+    const on = (e) => setReviewSaid((r) => ({ ...r, [e.detail.id]: e.detail.words }));
+    window.addEventListener("rm-review-said", on);
+    return () => window.removeEventListener("rm-review-said", on);
+  }, []);
+  const openReview = (item) => { setLightbox(null); window.dispatchEvent(new CustomEvent("rm-review", { detail: item.id })); };
   const visibleRef = useRef(null); // indices the viewer's ‹ › walk through
   const [cols, setCols] = useState(3);
   const [saving, setSaving] = useState(null);
@@ -498,7 +508,7 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
           onClick={() =>
             selectMode
               ? selectable && toggleSelect(item.filename)
-              : setLightbox(i)
+              : item.review ? openReview(item) : setLightbox(i)
           }
           aria-label={
             selectMode
@@ -529,6 +539,7 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
               </svg>
             </span>
           )}
+          {item.review && !selectMode && <span className="pgal-review">{reviewSaid[item.id] || reviewWords(item.review)}</span>}
           {selectable && (
             <span className={`pgal-check${isSel ? " on" : ""}`} aria-hidden="true">
               ✓
@@ -725,6 +736,7 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
             /* eslint-disable-next-line @next/next/no-img-element */
             <img src={current.webUrl} alt={current.name || `${title} — photo ${lightbox + 1}`} onContextMenu={lock ? (e) => e.preventDefault() : undefined} draggable={lock ? false : undefined} />
           )}
+          {current.review && <button type="button" className="pgal-lightbox-review" onClick={() => openReview(current)}>Request a change or approve</button>}
           {current.name && <p className="pgal-lightbox-name">{current.name}</p>}
           {lock ? <a className="pgal-lightbox-dl" href={lock.href}>{lock.amount ? `Saving unlocks when paid · ${lock.label}` : "To save this, text Brandon"}</a> : <a
             className={`pgal-lightbox-dl${heldItem === current.filename ? " is-ready" : ""}`}

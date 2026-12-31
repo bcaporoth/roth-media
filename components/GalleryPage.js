@@ -16,7 +16,7 @@ function fmtDate(iso) {
   return new Date(iso.length === 10 ? iso + "T12:00:00" : iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
-export default function GalleryPage({ gallery, tab = "photos" }) {  // old tab keys (edit/cover/…/delete) are aliased inside GalleryManage
+export default function GalleryPage({ gallery, tab = "photos", video = null }) {  // old tab keys (edit/cover/…/delete) are aliased inside GalleryManage
   const g = gallery;
   const router = useRouter();
   const [editing, setEditing] = useState(false);
@@ -123,7 +123,7 @@ export default function GalleryPage({ gallery, tab = "photos" }) {  // old tab k
       </header>
 
       <section className="gpage-manage">
-        <GalleryManage gallery={g} open askEmail={askEmail} defaultTab={tab} tabsSlot={`gpage-tabs-${g.id}`} onChanged={() => router.refresh()} />
+        <GalleryManage gallery={g} open askEmail={askEmail} openVideo={video} defaultTab={tab} tabsSlot={`gpage-tabs-${g.id}`} onChanged={() => router.refresh()} />
       </section>
     </>
   );

@@ -28,7 +28,7 @@ function Block({ kick, count, href, more, children }) {
 }
 
 export default function TodayBoard({ view }) {
-  const { dayLabel, shoots, leads, owed, balances, numbers, notes = [], after = [], months = null, money: cash = null, music = null, siteRequests = [] } = view;
+  const { dayLabel, shoots, leads, owed, balances, numbers, notes = [], after = [], months = null, money: cash = null, music = null, siteRequests = [], videoNotes = [] } = view;
   const s = shoots.next;
   const usd = (c) => (c / 100).toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
   const STEP_WORD = { review: "ask for a review", rebook: "say “book next year”" };
@@ -56,6 +56,22 @@ export default function TodayBoard({ view }) {
                 <span className="trow-top"><strong>{g.name}</strong><span className="dchip">{g.title}</span></span>
                 <span className="trow-sub">Album out {g.days} days — {STEP_WORD[g.step]}</span>
                 <span className="tcard-actions"><Link className="achip" href={`/portal/admin/clients/${g.clientId}#galleries`}>Do it</Link></span>
+              </li>
+            ))}
+          </ul>
+        </Block>
+      )}
+
+      {/* what clients want changed on their videos, ticked off on the gallery's Feedback tab (hidden when empty) */}
+      {videoNotes.length > 0 && (
+        <Block kick="Video changes" count={videoNotes.reduce((n, v) => n + v.notes, 0)}>
+          <ul className="tlist">
+            {videoNotes.map((v) => (
+              <li key={v.media} className="trow trow-static">
+                <span className="trow-top"><strong>{v.video}</strong><span className="dchip is-over">{plural(v.notes, "note")}</span></span>
+                <span className="trow-sub">{[v.client, v.gallery !== v.client && v.gallery, `since ${v.since}`].filter(Boolean).join(" · ")}</span>
+                <span className="trow-sub">“{String(v.first).slice(0, 120)}”</span>
+                <span className="tcard-actions"><Link className="achip" href={`/portal/admin/gallery/${v.galleryId}?tab=feedback&video=${v.media}`}>See the notes</Link></span>
               </li>
             ))}
           </ul>

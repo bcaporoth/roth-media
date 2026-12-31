@@ -15,7 +15,7 @@ import {
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { createSupabaseServer, portalConfigured } from "../../../../lib/supabase";
 import { adminConfigured, supabaseAdmin, ADMIN_EMAIL } from "../../../../lib/supabase-admin";
-import { R2_BUCKET, r2Configured, photoKey, signedUrl, getDims, putDims } from "../../../../lib/r2";
+import { R2_BUCKET, r2Configured, photoKey, signedUrl, getDims, putDims, keyExists } from "../../../../lib/r2";
 import { resendConfigured } from "../../../../lib/resend";
 import { resolveDesign, cleanName, pickAccent } from "../../../../lib/design";
 import { dominantColors } from "../../../../lib/brand-color";
@@ -26,6 +26,7 @@ import { setOwner, sendAccessInvite } from "../../../../lib/album-access";
 import { SECTION_MAX, cleanPart, splitAlbum, joinAlbum } from "../../../../lib/albums";
 import { sortAlbumsByDate, albumDates, nyDay } from "../../../../lib/album-order";
 import { sendReady, readyRecipients } from "../../../../lib/ready-send";
+import { markNotes, reviewRows, reviewState } from "../../../../lib/video-review";
 import {
   isUuid,
   galleryPrefix,
@@ -449,6 +450,74 @@ export async function POST(request) {
     });
   }
 
+  // A new version of a film (Feedback tab, 2026-12-31): the browser has already
+  // uploaded it under its own name; this swaps it into the old one's place.
+  // Same row, so it keeps its album, its name, its cover and its notes. The
+  // file it replaces is kept until the version after that lands.
+  if (body.action === "new-version") {
+    const { galleryId, mediaId } = body;
+    const filename = String(body.filename || "");
+    if (!isUuid(galleryId) || !isUuid(mediaId) || !filename || filename.includes("/")) return NextResponse.json({ error: "Bad request" }, { status: 422 });
+    const [{ data: gallery }, { data: rows, error: rowsError }] = await Promise.all([
+      db.from("galleries").select("id, design, cover_filename, zip_key").eq("id", galleryId).maybeSingle(),
+      db.from("media").select("id, filename, kind").eq("gallery_id", galleryId),
+    ]);
+    if (rowsError) return NextResponse.json({ error: rowsError.message }, { status: 500 });
+    const row = (rows || []).find((r) => r.id === mediaId && r.kind === "video");
+    if (!gallery || !row) return NextResponse.json({ error: "That video isn't in this gallery any more" }, { status: 404 });
+    const old = row.filename;
+    const design = resolveDesign(gallery.design);
+    const entry = design.review[mediaId] || { on: true, v: 1, told: 0, prev: null };
+    // A retry after the first try already landed.
+    if (old === filename) return NextResponse.json({ ok: true, v: entry.v });
+    if (rows.some((r) => r.filename === filename)) return NextResponse.json({ error: "That file name is already used in this gallery" }, { status: 409 });
+    if (!keyInGallery(galleryId, photoKey(galleryId, "orig", filename)) || !(await keyExists(photoKey(galleryId, "orig", filename))))
+      return NextResponse.json({ error: "The new file didn't arrive. Try the upload again." }, { status: 409 });
+
+    const { data: swapped, error: swapError } = await db.from("media").update({ filename }).eq("id", mediaId).eq("gallery_id", galleryId).eq("filename", old).select("id");
+    if (swapError || !swapped?.length) return NextResponse.json({ error: swapError?.message || "Someone just changed this video. Reload and try again." }, { status: 409 });
+
+    // Everything that points at the old file now points at the new one.
+    const jpg = (f) => f.replace(/\.[^.]+$/, "") + ".jpg";
+    const hasPoster = await keyExists(photoKey(galleryId, "web", jpg(filename)));
+    const names = { ...design.names };
+    if (names[old]) { names[filename] = names[old]; delete names[old]; }
+    const covers = Object.fromEntries(Object.entries(design.covers).map(([day, f]) => [day, f === old ? filename : f]));
+    const heroFilm = design.heroFilm === old ? filename : design.heroFilm;
+    const next = { ...entry, on: true, v: entry.v + 1, prev: old };
+    const cover = gallery.cover_filename === jpg(old) && hasPoster ? jpg(filename) : gallery.cover_filename;
+    // The "download everything" zip still holds the old version.
+    const zipCleared = Boolean(gallery.zip_key && keyInGallery(galleryId, gallery.zip_key));
+    const { error: saveError } = await db.from("galleries").update({
+      design: resolveDesign({ ...design, names, covers, heroFilm, review: { ...design.review, [mediaId]: next } }),
+      cover_filename: cover,
+      ...(zipCleared ? { zip_key: null } : {}),
+    }).eq("id", galleryId);
+    if (saveError) {
+      await db.from("media").update({ filename: old }).eq("id", mediaId); // put it back: half a swap would lose its name and notes
+      return NextResponse.json({ error: saveError.message }, { status: 500 });
+    }
+
+    // Tidying up never fails the swap.
+    let notesOff = true;
+    try {
+      if (body.fixed === true) {
+        const mine = (await reviewRows(db, galleryId)).get(mediaId) || [];
+        await markNotes(db, galleryId, mine.filter((r) => r.data.kind === "note" && !r.data.done_at).map((r) => r.id), true);
+      }
+    } catch { notesOff = false; }
+    try {
+      const gone = zipCleared ? [gallery.zip_key] : [];
+      if (entry.prev && entry.prev !== filename && !rows.some((r) => r.filename === entry.prev)) {
+        const keep = rows.map((r) => (r.id === mediaId ? { ...r, filename } : r));
+        const plan = planRemoval(galleryId, [...keep, { id: "prev", filename: entry.prev, kind: "video" }], [entry.prev], null);
+        gone.push(...plan.keys.filter((k) => !cover || !k.endsWith(`/${cover}`)));
+      }
+      if (gone.length) await deleteGalleryKeys(galleryId, gone);
+    } catch {}
+    return NextResponse.json({ ok: true, v: next.v, zipCleared, notesOff });
+  }
+
   // Delete a whole album: every object under galleries/<this id>/ in R2, then
   // its rows. The typed title is checked here too, not just in the browser.
   if (body.action === "delete-gallery") {
@@ -515,12 +584,17 @@ export async function POST(request) {
     const jpgName = (f) => f.replace(/\.[^.]+$/, "") + ".jpg";
     const [{ data: gallery }, { data: media }] = await Promise.all([
       db.from("galleries").select("id, cover_filename, design").eq("id", galleryId).maybeSingle(),
-      db.from("media").select("filename, kind, position, section, created_at").eq("gallery_id", galleryId)
+      db.from("media").select("id, filename, kind, position, section, created_at").eq("gallery_id", galleryId)
         .order("position", { ascending: true }),
     ]);
     if (!gallery) return NextResponse.json({ error: "Gallery not found" }, { status: 404 });
+    const review = resolveDesign(gallery.design).review;
+    const rows = Object.keys(review).length ? await reviewRows(db, galleryId).catch(() => new Map()) : new Map();
     const items = await Promise.all(
       (media || []).map(async (m) => ({
+        id: m.id,
+        // Video feedback (lib/video-review.js): the badge on the tile.
+        review: review[m.id] ? { on: review[m.id].on, status: reviewState(review[m.id], rows.get(m.id)).status, open: reviewState(review[m.id], rows.get(m.id)).open } : null,
         filename: m.filename,
         kind: m.kind,
         album: m.section || null,
@@ -891,7 +965,7 @@ export async function POST(request) {
     if (!galleryId) return NextResponse.json({ error: "Bad request" }, { status: 422 });
     // whitelists font/mode/accent; the day-album covers are kept as they are
     const { data: cur } = await db.from("galleries").select("design").eq("id", galleryId).maybeSingle();
-    const clean = resolveDesign({ ...(design || {}), lock: resolveDesign(cur?.design).lock, sale: resolveDesign(cur?.design).sale, covers: resolveDesign(cur?.design).covers, folders: resolveDesign(cur?.design).folders, names: resolveDesign(cur?.design).names, albumDates: resolveDesign(cur?.design).albumDates });
+    const clean = resolveDesign({ ...(design || {}), lock: resolveDesign(cur?.design).lock, sale: resolveDesign(cur?.design).sale, covers: resolveDesign(cur?.design).covers, folders: resolveDesign(cur?.design).folders, names: resolveDesign(cur?.design).names, albumDates: resolveDesign(cur?.design).albumDates, review: resolveDesign(cur?.design).review });
     const { error } = await db
       .from("galleries")
       .update({ design: clean })
