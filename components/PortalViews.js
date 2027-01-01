@@ -14,6 +14,7 @@ import GalleryDays from "./GalleryDays";
 import ClientCalendar from "./ClientCalendar";
 import GuestInvite from "./GuestInvite";
 import NotesThread from "./NotesThread";
+import VideoReview from "./VideoReview";
 import HeroFilm from "./HeroFilm";
 import { KIND_LABEL, STATUSES, STATUS_LABEL } from "../lib/content-plan";
 import { titleSize, mediaCounts } from "../lib/gallery-title";
@@ -871,6 +872,8 @@ export function PortalPremiere({
               <p className="gal-note-text">{note}</p>
             </section>
           )}
+
+          <VideoReview items={items} who={{ galleryId: gallery.id }} videoPoster={videoPoster} asBrandon={isAdmin} />
 
           {hasVideo && <MusicCard href={musicLink} preview={isAdmin} where="gallery" ask={gallery.client_id && !lock ? { galleryId: gallery.id } : null} />}
 

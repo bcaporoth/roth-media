@@ -9,6 +9,7 @@ import GalleryDays from "./GalleryDays";
 import MusicCard from "./MusicCard";
 import GuestInvite from "./GuestInvite";
 import GuestUpload from "./GuestUpload";
+import VideoReview from "./VideoReview";
 import HeroFilm from "./HeroFilm";
 import ClaimGallery from "./ClaimGallery";
 import { titleSize, mediaCounts, madeBy } from "../lib/gallery-title";
@@ -83,6 +84,7 @@ export function SharedAlbum({
   layout = "masonry",
   note = null,
   claim = null,
+  asBrandon = false, // Brandon, signed in, looking at a client's link
   children = null,
 }) {
   const hasHero = Boolean(coverUrl || heroFilm);
@@ -140,6 +142,7 @@ export function SharedAlbum({
                 <p className="gal-note-text">{note}</p>
               </section>
             )}
+            <VideoReview items={items} who={{ token }} videoPoster={videoPoster} asBrandon={asBrandon} />
             {(musicLink || musicAsk) && items.some((i) => i.kind === "video") && <MusicCard href={musicLink} ask={musicAsk} where="gallery" />}
             {guestLink && (
               <div className="sh-strip">

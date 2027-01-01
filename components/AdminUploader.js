@@ -363,6 +363,42 @@ async function putMultipart(galleryId, file, filename, contentType, onRetry, onN
   }
 }
 
+// One film into a gallery's storage, with a poster frame when the browser can
+// read it. No media row is made here: the uploader below and "Upload new
+// version" (components/ReviewDesk.js) each do their own.
+// Returns { filename, hasPoster } with the name it was stored under.
+export async function uploadFilm(galleryId, file, name, { retry, note, onOrig, onPart } = {}) {
+  const type = file.type || "video/mp4";
+  const poster = await videoPoster(file);
+  const wanted = [{ size: "orig", filename: name, contentType: type }];
+  if (poster) {
+    wanted.push({ size: "thumb", filename: jpgName(name), contentType: "image/jpeg" });
+    wanted.push({ size: "web", filename: jpgName(name), contentType: "image/jpeg" });
+  }
+  // A big film goes up in parts; the poster frames still use plain PUTs.
+  const multipart = file.size >= MULTIPART_MIN;
+  const toSign = multipart ? wanted.slice(1) : wanted;
+  const signed = toSign.length ? await apiWithRetry({ action: "sign", galleryId, files: toSign }) : { urls: [] };
+  const bySize = Object.fromEntries(signed.urls.map((u) => [u.size, u]));
+  if (multipart) {
+    bySize.orig = { filename: await putMultipart(galleryId, file, name, type, retry, note, onPart) };
+  } else {
+    await putWithRetry(bySize.orig.url, file, retry, onOrig);
+  }
+  let hasPoster = false;
+  if (poster) {
+    // A poster that won't upload must not cost the film itself.
+    try {
+      await Promise.all([
+        putWithRetry(bySize.thumb.url, poster.thumb, retry),
+        putWithRetry(bySize.web.url, poster.web, retry),
+      ]);
+      hasPoster = true;
+    } catch {}
+  }
+  return { filename: bySize.orig.filename || name, hasPoster };
+}
+
 // Resume records: v2 remembers each finished file by relative path, with the
 // name it was stored under and its size. Records written before that only
 // have bare names — still honoured, once per name.
@@ -669,41 +705,11 @@ export default function AdminUploader({ gallery = null, onDone = null, album = n
         const onPart = (n, loaded) => { inflight.set(`${i}:${n}`, loaded); bump(undefined, true); };
 
         if (isVideo) {
-          const poster = await videoPoster(file);
-          const wanted = [
-            { size: "orig", filename: name, contentType: file.type || "video/mp4" },
-          ];
-          if (poster) {
-            wanted.push({ size: "thumb", filename: jpgName(name), contentType: "image/jpeg" });
-            wanted.push({ size: "web", filename: jpgName(name), contentType: "image/jpeg" });
-          }
-          // A big film goes up in parts; the poster frames still use plain PUTs.
-          const multipart = file.size >= MULTIPART_MIN;
-          const toSign = multipart ? wanted.slice(1) : wanted;
-          const signed = toSign.length ? await apiWithRetry({ action: "sign", galleryId, files: toSign }) : { urls: [] };
-          const bySize = Object.fromEntries(signed.urls.map((u) => [u.size, u]));
-          if (multipart) {
-            bySize.orig = { filename: await putMultipart(galleryId, file, name, file.type || "video/mp4", retry, bump, onPart) };
-          } else {
-            await putWithRetry(bySize.orig.url, file, retry, onOrig);
-          }
-          let hasPoster = false;
-          if (poster) {
-            // A poster that won't upload must not cost the film itself.
-            try {
-              await Promise.all([
-                putWithRetry(bySize.thumb.url, poster.thumb, retry),
-                putWithRetry(bySize.web.url, poster.web, retry),
-              ]);
-              hasPoster = true;
-            } catch {
-              hasPoster = false;
-            }
-          }
+          const { filename, hasPoster } = await uploadFilm(galleryId, file, name, { retry, note: bump, onOrig, onPart });
           if (!hasPoster) noPoster += 1;
           return {
             p: relPath(file),
-            f: bySize.orig.filename || name,
+            f: filename,
             k: "video",
             s: albumFor(file),
             poster: hasPoster,
