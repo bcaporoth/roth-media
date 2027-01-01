@@ -4,6 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import AdminUploader from "./AdminUploader";
 import { isNoEmail } from "../lib/no-email";
+import { SORTS, DEFAULT_SORT, cleanSort, sortGalleries } from "../lib/gallery-sort";
+
+const SORT_KEY = "studio-gallery-sort"; // the last pick, kept on this device
 
 // Studio → Galleries: compact counts, search/sort, cover-photo cards, the
 // uploader and Guest Reel. The frame around it (tabs, Look, footer) is the
@@ -17,6 +20,11 @@ function fmtDate(d) {
     year: "numeric",
     timeZone: "UTC",
   });
+}
+
+// A moment (not a calendar date), on Brandon's clock.
+function fmtMoment(iso) {
+  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" });
 }
 
 function initials(title) {
@@ -38,7 +46,16 @@ export default function AdminDashboard({ galleries }) {
     if (id) { setPresetClient(id); setUploaderOpen(true); }
   }, []);
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState("newest");
+  const [sort, setSort] = useState(DEFAULT_SORT);
+  useEffect(() => {
+    try { setSort(cleanSort(JSON.parse(window.localStorage.getItem(SORT_KEY)))); } catch {}
+  }, []);
+  // Picking the one that's already on turns it around.
+  function pickSort(id) {
+    const next = { id, flip: sort.id === id ? !sort.flip : false };
+    setSort(next);
+    try { window.localStorage.setItem(SORT_KEY, JSON.stringify(next)); } catch {}
+  }
   const [copiedId, setCopiedId] = useState(null);
 
   const shown = useMemo(() => {
@@ -52,13 +69,7 @@ export default function AdminDashboard({ galleries }) {
           .includes(q)
       );
     }
-    const by = {
-      newest: (a, b) => new Date(b.created_at) - new Date(a.created_at),
-      oldest: (a, b) => new Date(a.created_at) - new Date(b.created_at),
-      title: (a, b) => a.title.localeCompare(b.title),
-      items: (a, b) => (b.media_count || 0) - (a.media_count || 0),
-    };
-    return [...list].sort(by[sort] || by.newest);
+    return sortGalleries(list, sort);
   }, [galleries, query, sort]);
 
   const totalItems = galleries.reduce((n, g) => n + (g.media_count || 0), 0);
@@ -102,16 +113,6 @@ export default function AdminDashboard({ galleries }) {
             onChange={(e) => setQuery(e.target.value)}
             aria-label="Search galleries"
           />
-          <select
-            value={sort}
-            onChange={(e) => setSort(e.target.value)}
-            aria-label="Sort galleries"
-          >
-            <option value="newest">Newest first</option>
-            <option value="oldest">Oldest first</option>
-            <option value="title">Title A–Z</option>
-            <option value="items">Most items</option>
-          </select>
           <button
             type="button"
             className="abtn"
@@ -119,6 +120,19 @@ export default function AdminDashboard({ galleries }) {
           >
             {uploaderOpen ? "Close" : "+ New gallery"}
           </button>
+        </div>
+
+        <div className="gsort" role="group" aria-label="Sort galleries by">
+          <span className="gsort-label" aria-hidden="true">Sort by</span>
+          {SORTS.map((s) => {
+            const on = s.id === sort.id;
+            return (
+              <button key={s.id} type="button" className={"achip" + (on ? " is-on" : "")} aria-pressed={on} title={on ? "Tap again to flip the order" : undefined} onClick={() => pickSort(s.id)}>
+                {s.label}
+                {on && <span className="gsort-way"> · {s.ways[sort.flip ? 1 : 0]}</span>}
+              </button>
+            );
+          })}
         </div>
 
         {uploaderOpen && (
@@ -172,11 +186,11 @@ export default function AdminDashboard({ galleries }) {
                       ? ` · ${isNoEmail(g.clientEmail) ? "no email yet" : g.clientEmail}`
                       : ""}
                   </span>
+                  {g.event_date && <span className="gcard-meta">Event {fmtDate(g.event_date)}</span>}
                   <span className="gcard-meta">
-                    {g.event_date
-                      ? `Event ${fmtDate(g.event_date)}`
-                      : `Added ${fmtDate(g.created_at)}`}
+                    {g.lastUploadAt ? `Last upload ${fmtMoment(g.lastUploadAt)}` : "Nothing uploaded yet"}
                   </span>
+                  <span className="gcard-meta">Made {fmtMoment(g.created_at)}</span>
                   <span className="gcard-meta gcard-activity">
                     {g.activity
                       ? `Opened ${g.activity.views}× · ${g.activity.saves} saved · last ${fmtDate(g.activity.last)}`

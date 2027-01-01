@@ -484,7 +484,7 @@ export async function POST(request) {
     if (names[old]) { names[filename] = names[old]; delete names[old]; }
     const covers = Object.fromEntries(Object.entries(design.covers).map(([day, f]) => [day, f === old ? filename : f]));
     const heroFilm = design.heroFilm === old ? filename : design.heroFilm;
-    const next = { ...entry, on: true, v: entry.v + 1, prev: old };
+    const next = { ...entry, on: true, v: entry.v + 1, prev: old, at: new Date().toISOString() };
     const cover = gallery.cover_filename === jpg(old) && hasPoster ? jpg(filename) : gallery.cover_filename;
     // The "download everything" zip still holds the old version.
     const zipCleared = Boolean(gallery.zip_key && keyInGallery(galleryId, gallery.zip_key));
