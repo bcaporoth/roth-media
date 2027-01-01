@@ -24,7 +24,7 @@ export default async function PortalDayPrintPage({ params }) {
         <Link href={`/portal/days/${dayId}`}>← Back to the day</Link>
         <PrintButton /><span className="sprint-bar-hint">⌘P / Ctrl+P → Save as PDF</span>
       </nav>
-      {me.role === "brandon" ? <DayPrintSheet day={day} tips /> : <ClientPrintSheet day={dayForClient(day)} />}
+      <main id="main">{me.role === "brandon" ? <DayPrintSheet day={day} tips /> : <ClientPrintSheet day={dayForClient(day)} />}</main>
     </div>
   );
 }

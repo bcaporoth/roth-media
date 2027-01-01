@@ -135,9 +135,10 @@ export default function Teleprompter({ title, items, onClose, simple = false }) 
 
   useEffect(() => {
     const onKey = (e) => {
+      if (e.key === "Escape") { onClose(); return; } // from a slider too
       if (e.target.closest?.("input, select")) return;
-      if (e.key === "Escape") onClose();
-      else if (e.key === " ") { e.preventDefault(); toggle(); }
+      if (e.key === " " && e.target.closest?.("button")) return; // Space presses the button it's on
+      if (e.key === " ") { e.preventDefault(); toggle(); }
       else if (e.key === "ArrowUp") { e.preventDefault(); set({ speed: clamp(prefs.speed + 1, 1, 20) }); }
       else if (e.key === "ArrowDown") { e.preventDefault(); set({ speed: clamp(prefs.speed - 1, 1, 20) }); }
       else if (e.key === "ArrowRight") jump(1);
@@ -163,7 +164,7 @@ export default function Teleprompter({ title, items, onClose, simple = false }) 
     <div ref={dialog} className={"tp" + (rolling && !panel ? " is-rolling" : "")} role="dialog" aria-modal="true" aria-label="Teleprompter">
       <div className="tp-progress"><span style={{ width: `${Math.round(progress * 100)}%` }} /></div>
       <div className="tp-read" style={{ top: `${READ_AT * 100}%` }} aria-hidden="true" />
-      <div ref={box} className="tp-scroll" onScroll={onScroll} onClick={() => (rolling ? stop() : setPanel(!panel))}>
+      <div ref={box} className="tp-scroll" tabIndex={0} role="group" aria-label="Your script" onScroll={onScroll} onClick={() => (rolling ? stop() : setPanel(!panel))}>
         <div className="tp-text" style={{ fontSize: `${prefs.size}px`, width: `${prefs.width}%`, transform: prefs.mirror ? "scaleX(-1)" : undefined, paddingTop: `${READ_AT * 100}vh` }}>
           {items.length === 0 && <p className="tp-empty">Nothing to read yet. Write some lines first.</p>}
           {items.map((it, i) => it.scene

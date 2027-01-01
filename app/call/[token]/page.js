@@ -16,5 +16,5 @@ export default async function CallPage({ params, searchParams }) {
   const { data: s, error } = await db.from("shoots").select("*").eq("crew_token", token).maybeSingle();
   if (error || !s || s.status === "cancelled") notFound();
   const sheet = await loadCallSheet(db, s);
-  return <main className="crew-page call-page"><CallSheet sheet={sheet} token={token} print={sp?.print === "1"} /></main>;
+  return <main id="main" className="crew-page call-page"><CallSheet sheet={sheet} token={token} print={sp?.print === "1"} /></main>;
 }

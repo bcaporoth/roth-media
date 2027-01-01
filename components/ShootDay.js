@@ -362,7 +362,7 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
       {prog && (
         <div className="sday-progress" role="status" aria-live="polite">
           <p className="sday-progress-msg"><strong>{writing || "Working…"}</strong><span>Step {Math.min(prog.at + 1, prog.of)} of {prog.of}</span></p>
-          <div className="sday-progress-bar" role="progressbar" aria-valuemin={0} aria-valuemax={prog.of} aria-valuenow={prog.at}><span style={{ width: `${Math.max(6, Math.round((prog.at / prog.of) * 100))}%` }} /></div>
+          <div className="sday-progress-bar" role="progressbar" aria-label="Writing progress" aria-valuemin={0} aria-valuemax={prog.of} aria-valuenow={prog.at}><span style={{ width: `${Math.max(6, Math.round((prog.at / prog.of) * 100))}%` }} /></div>
           <p className="gcard-meta">Claude is writing. Each card takes about half a minute. Keep this page open.</p>
         </div>
       )}

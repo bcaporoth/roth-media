@@ -1,5 +1,6 @@
 "use client";
 
+import { useDialog } from "../lib/use-dialog";
 import "../app/theme/portal.css";
 import { useState, useEffect, useCallback, useRef } from "react";
 
@@ -367,6 +368,7 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
   }, []);
 
   const close = useCallback(() => setLightbox(null), []);
+  const viewer = useDialog(lightbox !== null);
   // ‹ › stay inside the folder tab you're on.
   const step = useCallback(
     (dir) =>
@@ -523,7 +525,7 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
               src={tileSrc}
-              alt={`${title} — ${item.kind} ${i + 1}`}
+              alt={item.name || `${title}, ${item.kind === "video" ? "film" : "photo"} ${i + 1}`}
               loading={i < 6 ? "eager" : "lazy"}
               width={item.kind !== "video" && item.w ? item.w : undefined}
               height={item.kind !== "video" && item.h ? item.h : undefined}
@@ -699,15 +701,20 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
       ))}
       {current && (
         <div
+          ref={viewer}
           className="lightbox"
           role="dialog"
-          aria-label="Media viewer"
+          aria-modal="true"
+          aria-label="Photo and film viewer"
           onClick={(e) => {
             if (e.target === e.currentTarget) close();
           }}
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
         >
+          <p className="sr-only" aria-live="polite">
+            {current.name ? `${current.name}, ` : ""}{current.kind === "video" ? "film" : "photo"} {lightbox + 1} of {items.length}
+          </p>
           <span className="pgal-lightbox-count" aria-hidden="true">
             {lightbox + 1} / {items.length}
           </span>
@@ -724,6 +731,7 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
           {current.kind === "video" ? (
             <video
               className="pgal-lightbox-video"
+              aria-label={current.name || `${title}, film ${lightbox + 1}`}
               src={current.webUrl}
               poster={current.thumbUrl || videoPoster || undefined}
               controls

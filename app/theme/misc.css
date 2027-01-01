@@ -163,7 +163,7 @@
 .mx-page .mx-pa-agreement:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
 .mx-page .mx-pa-text { color: var(--dim); font-size: 0.92rem; line-height: 1.65; }
 .mx-page .mx-pa-text > * + * { margin-top: 0.7rem; }
-.mx-page .mx-pa-text h4 { font-family: var(--font-display), "Syne", sans-serif; font-weight: 600; font-size: 1rem; letter-spacing: -0.01em; color: var(--fg); margin-top: 1.5rem; }
+.mx-page .mx-pa-text h3 { font-family: var(--font-display), "Syne", sans-serif; font-weight: 600; font-size: 1rem; letter-spacing: -0.01em; color: var(--fg); margin-top: 1.5rem; }
 .mx-page .mx-pa-text strong { color: var(--fg); font-weight: 700; }
 .mx-page .mx-pa-text ul { list-style: none; margin-left: 0; padding: 0; display: grid; gap: 0.5rem; }
 .mx-page .mx-pa-text ul > li { position: relative; padding-left: 1.3rem; }

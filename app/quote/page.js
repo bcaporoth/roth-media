@@ -40,7 +40,7 @@ export default async function QuotePage({ searchParams }) {
     <>
       <SiteNav active="quote" cta={null} overHero />
 
-      <main className="cx-page cx-page--hero qt-page">
+      <main id="main" className="cx-page cx-page--hero qt-page">
         <header className="cx-hero qt-hero">
           <div className="cx-hero-media">
             <img src={hero.src} alt={hero.alt} fetchPriority="high" style={{ objectPosition: hero.pos }} />

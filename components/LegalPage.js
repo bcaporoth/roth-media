@@ -40,7 +40,7 @@ export default function LegalPage({ kick, title, updated, children, toc = false,
   return (
     <>
       <SiteNav overHero={Boolean(photo)} />
-      <main className={"cx-page cx-page--hero mx-page mx-doc" + (hasToc ? " mx-doc--toc" : "")}>
+      <main id="main" className={"cx-page cx-page--hero mx-page mx-doc" + (hasToc ? " mx-doc--toc" : "")}>
         <Reveal />
         {photo ? (
           <header className="cx-hero cx-hero--short mx-doc-hero mx-doc-head">

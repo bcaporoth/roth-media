@@ -45,7 +45,7 @@ export default function CardPage() {
   const deal = autoDeal();
   const bonus = autoBonus();
   return (
-    <main className="cx-page cx-page--hero mx-page mx-card">
+    <main id="main" className="cx-page cx-page--hero mx-page mx-card">
       <Reveal />
       <div className="mx-card-grid">
         <header className="mx-card-id">

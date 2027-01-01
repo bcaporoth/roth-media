@@ -1,5 +1,6 @@
 "use client";
 
+import FocusHere from "./FocusHere";
 import { useState } from "react";
 import { money } from "../lib/agreements";
 
@@ -26,10 +27,10 @@ export default function AgreementSign({ token, row, checkout, children }) {
   const bill = row.kind === "invoice"; // children is the invoice itself, with its total on it
   const general = row.kind === "general";
   if (status === "signed" && general) {
-    return <div className="mx-done" role="status"><p className="mx-done-title">Signed. Thank you!</p><p>That&apos;s all. There is nothing to pay here. You can open this page again any time to read what you signed.</p></div>;
+    return <div className="mx-done" role="status"><FocusHere /><p className="mx-done-title">Signed. Thank you!</p><p>That&apos;s all. There is nothing to pay here. You can open this page again any time to read what you signed.</p></div>;
   }
   if (status === "signed") {
-    return <div className="mx-done" role="status"><p className="mx-done-title">Signed — thank you.</p><p>Online payment isn&apos;t switched on yet, so Brandon will text you a way to pay {amt}.</p></div>;
+    return <div className="mx-done" role="status"><FocusHere /><p className="mx-done-title">Signed — thank you.</p><p>Online payment isn&apos;t switched on yet, so Brandon will text you a way to pay {amt}.</p></div>;
   }
 
   return (

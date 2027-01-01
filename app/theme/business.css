@@ -85,7 +85,7 @@
 .bz-page .bz-go-adwrap { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 0.8rem; align-items: start; width: 100%; }
 .bz-page .bz-go-video--ad { aspect-ratio: 9 / 16; border-radius: 12px; margin-top: 0; }
 .bz-page .bz-go-video--work { aspect-ratio: 9 / 16; border-radius: 12px; margin-top: 0; }
-@media (max-width: 639px) { .bz-page .bz-go-adwrap { grid-template-columns: minmax(0, 1fr); } .bz-page .bz-go-video--work { display: none; } }
+@media (max-width: 639px) { .bz-page .bz-go-adwrap { grid-template-columns: minmax(0, 1fr); } .bz-page .bz-go-workwrap { display: none; } }
 .bz-page .bz-go-prices { width: 100%; }
 .bz-page .bz-go-prices .cx-row-price { font-size: 1.35rem; }
 .bz-page .bz-go-prices .cx-row-price s { font-size: 0.95rem; margin: 0 0 0 0.3rem; }

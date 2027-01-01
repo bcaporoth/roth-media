@@ -31,6 +31,7 @@ import CinemaMotion from "../components/home/CinemaMotion";
 import Player from "../components/home/Player";
 import WarmLight from "../components/home/WarmLight";
 import HeroLoop from "../components/home/HeroLoop";
+import LocalsLine from "../components/home/LocalsLine";
 import HomeLead from "../components/home/HomeLead";
 import { EMAIL, SOCIAL, CALENDLY, PHONE } from "../lib/site";
 import { REVIEWS, GOOGLE_RATING } from "../lib/reviews";
@@ -117,7 +118,7 @@ export default function CinemaHome() {
         <span className="cin-scrub" aria-hidden="true"><span className="cin-scrub-fill" /></span>
       </header>
 
-      <main>
+      <main id="main">
         {/* ── 1 · Opening: what this is, who it's for, the two buttons ── */}
         <section className="cin-hero" id="top">
           <div className="cin-hero-media">
@@ -213,6 +214,8 @@ export default function CinemaHome() {
                 poster="/reels/croft-lumber-contractor-event-poster.jpg"
                 title="Croft Lumber"
                 sub="Event film · Contractor night"
+                captions="/captions/croft-lumber-contractor-event.vtt"
+                about="A racetrack from above, a Croft Lumber cap, and a ballroom full of contractors at vendor tables. Ty Croft and a vendor each talk to the camera. Captions available."
               />
               {/* 2026-12-05, Brandon: "I am very proud of my Miller Road Corning
                   (music) video… Let's use that video as a business video." It
@@ -223,6 +226,7 @@ export default function CinemaHome() {
                 poster="/reels/real-estate-listing-film-poster.jpg"
                 title="Real estate listing"
                 sub="Home tour with drone · Corning, NY"
+                about="Music only, no talking. A drone circles a country home with outbuildings, then the camera moves through the white kitchen, bathroom, bedrooms, a finished lower level and a living room before rising back over the property."
               />
             </div>
             <div className="cin-bento-tall cin-rise">
@@ -232,6 +236,8 @@ export default function CinemaHome() {
                 poster="/reels/bake-against-the-grain-poster.jpg"
                 title="Bake Against the Grain"
                 sub="Brand film · vertical"
+                captions="/captions/bake-against-the-grain.vtt"
+                about="The owner of a gluten-free bakery talks to the camera about a giveaway and holds up the prizes, between close-ups of cookies being made and baked. Captions available."
               />
             </div>
             {BIZ_REVIEW && (
@@ -245,15 +251,7 @@ export default function CinemaHome() {
           </div>
 
           {/* Locals worked with: one line that drifts sideways (still for reduced motion). */}
-          <div className="cin-locals cin-rise">
-            <p className="cin-locals-kick">Neighbors I&apos;ve worked with</p>
-            <div className="cin-locals-view">
-              <ul className="cin-locals-track">
-                {LOCALS.map((n) => <li key={n}>{n}</li>)}
-                {LOCALS.map((n) => <li key={`${n}-2`} aria-hidden="true">{n}</li>)}
-              </ul>
-            </div>
-          </div>
+          <LocalsLine names={LOCALS} />
         </section>
 
         {/* ── 3 · Get started: Brandon + the short form ──
@@ -331,17 +329,18 @@ export default function CinemaHome() {
           <Link href="/portal">Client login</Link>
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
+          <Link href="/accessibility">Accessibility</Link>
           <span>© {new Date().getFullYear()} Roth Media · Waverly, NY</span>
         </div>
       </footer>
 
       {/* Phone dock: business quote / text / call, always reachable, sits below the content */}
-      <div className="cin-dock">
+      <nav className="cin-dock" aria-label="Get in touch">
         <Link href={BIZ_QUOTE} className="cin-dock-main">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /></svg>
           Get started
         </Link>
-        <a href={SMS_HREF} aria-label="Text Brandon">
+        <a href={SMS_HREF}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /></svg>
           Text
         </a>
@@ -349,7 +348,7 @@ export default function CinemaHome() {
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 3h4l1.5 5-2.5 1.5a12 12 0 0 0 5.5 5.5L16 12.5l5 1.5v4a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" /></svg>
           Call
         </a>
-      </div>
+      </nav>
     </div>
   );
 }

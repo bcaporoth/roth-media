@@ -10,7 +10,7 @@ export default function AgreementText({ text }) {
         let list = [];
         const flush = () => { if (list.length) { out.push(<ul key={`l${out.length}`}>{list.map((li, j) => <li key={j}>{li}</li>)}</ul>); list = []; } };
         for (const ln of lines) {
-          if (ln.startsWith("## ")) { flush(); out.push(<h4 key={`h${out.length}`}>{ln.slice(3)}</h4>); }
+          if (ln.startsWith("## ")) { flush(); out.push(<h3 key={`h${out.length}`}>{ln.slice(3)}</h3>); }
           else if (ln.startsWith("- ")) list.push(ln.slice(2));
           else { flush(); out.push(<p key={`p${out.length}`}>{ln}</p>); }
         }

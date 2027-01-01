@@ -81,11 +81,11 @@ export default function QuoteOffer({ token, options, recommended = 0, proposal =
           <section className="pf-price">
             <h2>{many ? "Pricing: pick the one that fits" : "Pricing"}</h2>
             {!ready && when && <p className="cx-help qo-when">Date: {when}</p>}
-            <div className={`qo-opts${many ? "" : " is-one"}`} role={many ? "radiogroup" : undefined} aria-label={many ? "Your options" : undefined}>
+            <div className={`qo-opts${many ? "" : " is-one"}`} role={many ? "group" : undefined} aria-label={many ? "Your options" : undefined}>
               {options.map((x) => {
                 const on = x.i === o.i;
                 return (
-                  <button type="button" key={x.i} className={`qo-opt${on ? " is-on" : ""}${x.i === recommended && many && !x.ready ? " is-rec" : ""}`} role={many ? "radio" : undefined} aria-checked={many ? on : undefined} onClick={() => pick(x.i)} disabled={!many}>
+                  <button type="button" key={x.i} className={`qo-opt${on ? " is-on" : ""}${x.i === recommended && many && !x.ready ? " is-rec" : ""}`} aria-pressed={many ? on : undefined} onClick={() => pick(x.i)} disabled={!many}>
                     {x.i === recommended && many && !x.ready && <span className="qo-flag">Recommended</span>}
                     <span className="qo-name">{x.label}</span>
                     <span className="qo-price">{money(x.total)}</span>
@@ -116,6 +116,7 @@ export default function QuoteOffer({ token, options, recommended = 0, proposal =
         <form className="pf-form" onSubmit={onSubmit}>
           <input type="text" name="website" tabIndex={-1} autoComplete="off" className="cform-honey" aria-hidden="true" />
           <p className="pf-picked"><span>You accepted: <strong>{many ? o.label : o.items.map((l) => l.title).join(" + ")}</strong></span><b>{money(pay)}</b></p>
+          <h2 className="sr-only">The agreement</h2>
           <div className="mx-pa-agreement pf-agreement" tabIndex={0} role="region" aria-label="Agreement"><AgreementText text={text} /></div>
           <div className="mx-pa-sign">
             <label className="mx-field"><span className="cx-label">Type your full name to sign *</span><input name="signature" required minLength={2} className="cx-input mx-pa-sigline" autoComplete="name" /></label>

@@ -59,6 +59,7 @@ export default function SiteFooter({ slim = false, kicker = "Next: yours", headl
         <Link href="/portal">Client login</Link>
         <Link href="/privacy">Privacy</Link>
         <Link href="/terms">Terms</Link>
+        <Link href="/accessibility">Accessibility</Link>
         <span>© {new Date().getFullYear()} Roth Media · Waverly, NY</span>
       </div>
     </footer>

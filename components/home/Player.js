@@ -3,12 +3,15 @@
 // Poster + custom play control. Nothing downloads until the tap; then the
 // film plays with sound and native controls. One film plays at a time.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 const EVT = "cin:play";
 
-export default function Player({ src, poster, alt, title, sub, runtime, vertical = false, feature = false }) {
+export default function Player({ src, poster, alt, title, sub, runtime, captions = "", about = "", vertical = false, feature = false }) {
   const ref = useRef(null);
+  const hit = useRef(null);
+  const aboutId = useId();
+  const [ended, setEnded] = useState(false);
   const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
@@ -30,7 +33,11 @@ export default function Player({ src, poster, alt, title, sub, runtime, vertical
     v.muted = false;
     setPlaying(true);
     v.play().catch(() => {});
+    v.focus({ preventScroll: true }); // the button is gone; keep the keyboard on the film
   }
+
+  // The film ended with the keyboard on it: put it back on the play button.
+  useEffect(() => { if (ended && !playing) { hit.current?.focus({ preventScroll: true }); setEnded(false); } }, [ended, playing]);
 
   const cls = ["cin-player", vertical ? "cin-player--vertical" : "", feature ? "cin-player--feature" : "", playing ? "is-playing" : ""].filter(Boolean).join(" ");
 
@@ -38,18 +45,23 @@ export default function Player({ src, poster, alt, title, sub, runtime, vertical
     <figure className={cls}>
       <div className="cin-player-frame">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="cin-player-poster" src={poster} alt={alt || title} loading="lazy" />
+        <img className="cin-player-poster" src={poster} alt={alt || ""} loading="lazy" />
         <video
           ref={ref}
           poster={poster}
           playsInline
           preload="none"
           controls={playing}
-          onEnded={() => setPlaying(false)}
+          aria-label={`${title}${sub ? `, ${sub}` : ""}`}
+          tabIndex={playing ? 0 : -1}
+          onEnded={() => { setEnded(document.activeElement === ref.current); setPlaying(false); }}
           onError={() => setPlaying(false)}
-        />
+        >
+          {captions && <track kind="captions" src={captions} srcLang="en" label="English" />}
+        </video>
         {!playing && (
-          <button type="button" className="cin-player-hit" onClick={play} aria-label={`Play ${title}`}>
+          <button type="button" className="cin-player-hit" ref={hit} onClick={play} aria-describedby={about ? aboutId : undefined}>
+            <span className="sr-only">Play film: </span>
             <span className="cin-play" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="20" height="20"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>
             </span>
@@ -61,6 +73,7 @@ export default function Player({ src, poster, alt, title, sub, runtime, vertical
           </button>
         )}
       </div>
+      {about && <p id={aboutId} className="sr-only">{about}</p>}
     </figure>
   );
 }

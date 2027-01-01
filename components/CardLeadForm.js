@@ -1,5 +1,6 @@
 "use client";
 
+import FocusHere from "./FocusHere";
 import { useState } from "react";
 import { submitLead } from "../lib/submit-lead";
 import { track } from "../lib/track";
@@ -47,7 +48,7 @@ export default function CardLeadForm() {
 
   if (status === "sent") {
     return (
-      <div role="status">
+      <div role="status"><FocusHere />
         <div className="mx-done"><p className="mx-done-title">Got it — I usually reply the same day. Want to skip the wait?</p></div>
         <BookCall name={who.name} email={who.email} from="card" sid={who.sid} dark />
       </div>

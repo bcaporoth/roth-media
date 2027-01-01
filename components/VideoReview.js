@@ -68,7 +68,7 @@ export default function VideoReview({ items = [], who, videoPoster = null, asBra
             const name = filmName(v.filename, v.name);
             return (
               <li key={v.id}>
-                <button type="button" className={"vrv-card is-" + s.status} onClick={() => setOpenId(v.id)} aria-label={`${name}: ${reviewWords(s)}. Open it`}>
+                <button type="button" className={"vrv-card is-" + s.status} onClick={() => setOpenId(v.id)}>
                   <span className="vrv-shot">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     {poster && <img src={poster} alt="" loading="lazy" />}
@@ -208,13 +208,13 @@ function Room({ video, state, who, poster, asBrandon, onAnswered, onNext, onClos
 
   return createPortal(
     <div className="vroom" role="dialog" aria-modal="true" aria-label={`Look over ${name}`} ref={box}>
-      <header className="vroom-top">
+      <div className="vroom-top">
         <p className="vroom-title"><strong>{name}</strong>{state.v > 1 && <span>Version {state.v}</span>}</p>
         <button type="button" className="vroom-x" aria-label="Close" onClick={onClose}>×</button>
-      </header>
+      </div>
       <div className="vroom-film">
         {failed && <p className="vroom-fail">This video won&apos;t play in this browser. <a href={video.webUrl} target="_blank" rel="noopener noreferrer">Open it on its own</a>, or try Safari.</p>}
-        <video ref={film} src={video.reviewUrl || video.webUrl} poster={poster || undefined} controls controlsList="nodownload" playsInline preload="metadata" hidden={failed} onError={() => setFailed(true)} onTimeUpdate={(e) => setNow(e.currentTarget.currentTime)} onSeeked={(e) => { setNow(e.currentTarget.currentTime); if (text && !whole && e.currentTarget.paused) setAt(e.currentTarget.currentTime); }} />
+        <video ref={film} src={video.reviewUrl || video.webUrl} poster={poster || undefined} controls controlsList="nodownload" playsInline preload="metadata" aria-label={name} hidden={failed} onError={() => setFailed(true)} onTimeUpdate={(e) => setNow(e.currentTarget.currentTime)} onSeeked={(e) => { setNow(e.currentTarget.currentTime); if (text && !whole && e.currentTarget.paused) setAt(e.currentTarget.currentTime); }} />
       </div>
       <div className="vroom-side" ref={side}>
         {state.v > 1 && state.status === "waiting" && <p className="vroom-in"><strong>Your changes are in.</strong> This is the new version. Watch it through and tell me if it&apos;s right.</p>}

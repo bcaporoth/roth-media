@@ -20,10 +20,10 @@
 .mx-page .pf-words { color: var(--dim); font-size: 1.02rem; line-height: 1.65; }
 .mx-page .pf-words > * { margin: 0; }
 .mx-page .pf-words > * + * { margin-top: 0.9rem; }
-.mx-page .pf-words h3 { font-family: var(--font-display), "Syne", sans-serif; font-weight: 600; font-size: 1.45rem; letter-spacing: -0.02em; line-height: 1.2; color: var(--fg); }
-.mx-page .pf-words * + h3 { margin-top: 2.2rem; padding-top: 1.4rem; border-top: 1px solid var(--line); }
-.mx-page .pf-words h4 { font-family: var(--font-display), "Syne", sans-serif; font-weight: 600; font-size: 1.12rem; line-height: 1.3; color: var(--fg); }
-.mx-page .pf-words * + h4 { margin-top: 1.6rem; }
+.mx-page .pf-words h2 { font-family: var(--font-display), "Syne", sans-serif; font-weight: 600; font-size: 1.45rem; letter-spacing: -0.02em; line-height: 1.2; color: var(--fg); }
+.mx-page .pf-words * + h2 { margin-top: 2.2rem; padding-top: 1.4rem; border-top: 1px solid var(--line); }
+.mx-page .pf-words h3 { font-family: var(--font-display), "Syne", sans-serif; font-weight: 600; font-size: 1.12rem; line-height: 1.3; color: var(--fg); }
+.mx-page .pf-words * + h3 { margin-top: 1.6rem; }
 .mx-page .pf-words strong { color: var(--fg); font-weight: 700; }
 .mx-page .pf-words ul { list-style: none; padding: 0; display: grid; gap: 0.55rem; }
 .mx-page .pf-words ul > li { position: relative; padding-left: 1.4rem; }

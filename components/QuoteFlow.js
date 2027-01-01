@@ -370,7 +370,7 @@ function PricedQuoteFlow({ initialCategory = "", checkout = false, code: initial
               <div className="qt-extras">
                 <div className="qt-reach">
                   <span className="cx-label" id="qf-reach-label">Best way to reach you</span>
-                  <div className="cx-pills" role="radiogroup" aria-label="Best way to reach you">
+                  <div className="cx-pills" role="group" aria-label="Best way to reach you">
                     {["Text me", "Call me", "Email me"].map((o) => (
                       <button type="button" key={o} className={`cx-pill${contactPref === o ? " is-on" : ""}`} aria-pressed={contactPref === o} onClick={() => setContactPref(o)}>{o}</button>
                     ))}
@@ -551,14 +551,14 @@ function PricedQuoteFlow({ initialCategory = "", checkout = false, code: initial
           )}
           <div className="qgroup">
             <span className="qgroup-label">Best way to reach you</span>
-            <div className="qtoggle" role="radiogroup" aria-label="Best way to reach you">
+            <div className="qtoggle" role="group" aria-label="Best way to reach you">
               {["Text me", "Call me", "Email me"].map((o) => (
                 <button type="button" key={o} className={contactPref === o ? "on" : ""} aria-pressed={contactPref === o} onClick={() => setContactPref(o)}>{o}</button>
               ))}
             </div>
           </div>
-          {status === "error" && <p className="cform-error">That didn&apos;t send. Try again, or text me at 845-549-4425.</p>}
-          {status === "bookerror" && <p className="cform-error">{bookError || "Checkout didn't open."} You can still send the quote below, or text 845-549-4425.</p>}
+          {status === "error" && <p className="cform-error" role="alert">That didn&apos;t send. Try again, or text me at 845-549-4425.</p>}
+          {status === "bookerror" && <p className="cform-error" role="alert">{bookError || "Checkout didn't open."} You can still send the quote below, or text 845-549-4425.</p>}
           <div className="qnav-row">
             <button type="button" className="qsecondary" onClick={() => jump(1)}>Back</button>
             <p className="consent">

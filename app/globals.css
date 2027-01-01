@@ -6874,7 +6874,7 @@ body:not(:has(.admin-shell, .sprint-page, .bprint)) { font-weight: 400; }
 .admin-shell.is-dark .sday, .admin-shell.is-dark .cprof-newday { --sday-fieldline: rgba(255, 255, 255, 0.35); --sday-fieldbg: #222224; --sday-fieldink: #f4f4f2; } /* neutral charcoal, no brown (2026-11-30) */
 .portal-shell .sday, body:not(:has(.admin-shell)) .sday { --sday-fieldline: rgba(255, 255, 255, 0.35); --sday-fieldbg: #262119; --sday-fieldink: #f6f1e8; }
 .sday-notes textarea, .sday-edit input, .sday-edit select, .scr textarea, .scr input, .scr select, .cprof-newday input { color: var(--sday-fieldink, var(--ink)); font-weight: 500; font-size: 1rem; line-height: 1.5; }
-.sday-notes textarea::placeholder, .scr textarea::placeholder, .scr input::placeholder { color: var(--sday-fieldink, var(--ink)); opacity: 0.45; }
+.sday-notes textarea::placeholder, .scr textarea::placeholder, .scr input::placeholder { color: var(--sday-fieldink, var(--ink)); opacity: 0.65; }
 .sday-edit, .cprof-newday { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem 0.8rem; align-items: end; }
 .sday-edit label, .cprof-newday label, .scr-meta label, .scr-secs { display: grid; gap: 0.25rem; font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-soft); }
 .sday-edit .wide, .cprof-newday .wide { grid-column: 1 / -1; }
@@ -7127,7 +7127,7 @@ body:not(:has(.admin-shell, .sprint-page, .bprint)) { font-weight: 400; }
 .tp-say { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .tp-cue { margin: 0.25em 0 0; font-size: max(0.32em, 14px); font-weight: 400; line-height: 1.35; color: #f57920; letter-spacing: 0.02em; }
 .tp-scene { margin: 0.4em 0 0.6em; padding-top: 0.5em; border-top: 1px solid rgba(255, 255, 255, 0.25); font-size: max(0.3em, 13px); letter-spacing: 0.16em; text-transform: uppercase; color: rgba(255, 255, 255, 0.55); }
-.tp-empty, .tp-end { color: rgba(255, 255, 255, 0.45); font-size: max(0.4em, 16px); text-align: center; }
+.tp-empty, .tp-end { color: rgba(255, 255, 255, 0.62); font-size: max(0.4em, 16px); text-align: center; }
 .tp-read { position: absolute; left: 0; right: 0; height: 0; border-top: 2px solid rgba(245, 121, 32, 0.6); pointer-events: none; z-index: 1; }
 .tp-read::before, .tp-read::after { content: ""; position: absolute; top: -9px; border: 8px solid transparent; }
 .tp-read::before { left: 0; border-left-color: #f57920; }
@@ -7976,7 +7976,7 @@ body:has(.admin-shell) .portal-appbar .brand-chip { background: transparent; pad
   bottom: 0;
   z-index: 2;
   padding: 1.6rem 3.6rem 0.55rem 0.7rem;
-  background: linear-gradient(to top, rgba(11, 10, 9, 0.78), rgba(11, 10, 9, 0));
+  background: linear-gradient(to top, rgba(11, 10, 9, 0.88), rgba(11, 10, 9, 0.7) 60%, rgba(11, 10, 9, 0));
   color: #f6f1e8;
   font-family: var(--font-body), "Manrope", sans-serif;
   font-size: 0.8rem;
@@ -8058,7 +8058,7 @@ body:has(.admin-shell) .portal-appbar .brand-chip { background: transparent; pad
 .gal-claim-form { width: 100%; max-width: 30rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.6rem; margin-top: 0.4rem; text-align: left; }
 .gal-claim-label { grid-column: 1 / -1; font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 700; opacity: 0.7; }
 .gal-claim-input { min-width: 0; min-height: 52px; padding: 0 1rem; border-radius: 12px; border: 1.5px solid currentColor; background: transparent; color: inherit; font: inherit; font-size: 1rem; }
-.gal-claim-input::placeholder { color: inherit; opacity: 0.45; }
+.gal-claim-input::placeholder { color: inherit; opacity: 0.65; }
 .gal-claim-input:focus-visible { outline: 2px solid #f57920; outline-offset: 2px; }
 .gal-claim-form .cx-btn { min-height: 52px; white-space: nowrap; }
 .gal-claim-err { margin: 0; color: #ff8a80; font-size: 0.92rem; }

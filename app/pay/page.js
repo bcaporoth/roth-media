@@ -42,7 +42,7 @@ export default function PayPage() {
     <>
       <SiteNav overHero />
 
-      <main className="cx-page cx-page--hero qt-page qt-pay">
+      <main id="main" className="cx-page cx-page--hero qt-page qt-pay">
         <Reveal />
         <header className="cx-hero qt-hero">
           <div className="cx-hero-media">

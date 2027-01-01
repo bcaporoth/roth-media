@@ -54,8 +54,8 @@ export default function CalendlyBook({ name = "", email = "", phone = "", addres
             ? <><strong>Booked.</strong> It&apos;s on your calendar, and Calendly emailed {first} the invite for theirs.</>
             : <>Pick the day and time with {first}. Their name and email are already in.{kind === "plan" ? (address ? <> Calendly asks where: <strong>{address}</strong>.</> : <> Calendly asks where: type their business address.</>) : phone ? <> Calendly asks for the number you&apos;ll call: <strong>{phone}</strong>.</> : null} When you book, it goes on <strong>both calendars</strong>.</>}</p>
           {!booked && (
-            <div className="cx-pills cbook-kinds" role="radiogroup" aria-label="What kind of meeting">
-              {KINDS.map((k) => <button key={k.id} type="button" role="radio" aria-checked={kind === k.id} className={"ifilter" + (kind === k.id ? " is-on" : "")} onClick={() => setKind(k.id)}>{k.label}</button>)}
+            <div className="cx-pills cbook-kinds" role="group" aria-label="What kind of meeting">
+              {KINDS.map((k) => <button key={k.id} type="button" aria-pressed={kind === k.id} className={"ifilter" + (kind === k.id ? " is-on" : "")} onClick={() => setKind(k.id)}>{k.label}</button>)}
             </div>
           )}
           {host && <iframe key={pick.id} className="bookcall-frame cbook-frame" src={`${pick.url}?${q.toString()}`} title={`Book a meeting with ${first}`} loading="lazy" />}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import MotionButton from "./MotionButton";
 
 // A gallery's header film (2026-11-28, Look tab → "What plays at the top?").
 // A few silent seconds of the film loop behind the title, starting a little
@@ -13,6 +14,7 @@ const LOOP_SECONDS = 14;
 export default function HeroFilm({ src, poster = null, className = "" }) {
   const ref = useRef(null);
   const [playing, setPlaying] = useState(false);
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     const v = ref.current;
@@ -43,7 +45,16 @@ export default function HeroFilm({ src, poster = null, className = "" }) {
     };
   }, [src]);
 
+  function toggle() {
+    const v = ref.current;
+    if (!v) return;
+    if (paused) v.play().catch(() => {});
+    else v.pause();
+    setPaused(!paused);
+  }
+
   return (
+    <>
     <video
       ref={ref}
       className={`hero-film${playing ? " is-playing" : ""} ${className}`.trim()}
@@ -57,5 +68,7 @@ export default function HeroFilm({ src, poster = null, className = "" }) {
       aria-hidden="true"
       tabIndex={-1}
     />
+    {playing && <MotionButton paused={paused} onToggle={toggle} className="motion-btn--film" />}
+    </>
   );
 }

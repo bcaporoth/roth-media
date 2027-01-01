@@ -39,7 +39,7 @@ export default function OpenDatesPage() {
     <>
       <SiteNav active="weddings" overHero cta={{ href, label: "Grab a date" }} />
 
-      <main className="cx-page cx-page--hero wd-page wd-open">
+      <main id="main" className="cx-page cx-page--hero wd-page wd-open">
         <Reveal />
 
         <header className="cx-hero wd-hero">

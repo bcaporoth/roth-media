@@ -2,6 +2,7 @@ import "../../theme/business.css";
 import "../../theme/journey.css";
 import "../../theme/quote.css";
 import BusinessAsk from "../../../components/BusinessAsk";
+import LoopVideo from "../../../components/LoopVideo";
 import { videoUrl } from "../../../lib/media";
 
 export const metadata = { title: { absolute: "A month of posts, shot at your place — Roth Media" }, description: "One shoot at your business: reels and photos aimed at what you're promoting, delivered in two weeks ready to post. Twin Tiers. Tell me what you need and get a quote with three options.", robots: { index: false } };
@@ -11,7 +12,7 @@ export const revalidate = 3600;
 // the same four questions as /quote?for=business, straight to the Inbox.
 export default function BusinessAdPage() {
   return (
-    <main className="cx-page cx-page--hero bz-page bz-go">
+    <main id="main" className="cx-page cx-page--hero bz-page bz-go">
       <div className="bz-go-grid">
         <div className="bz-go-pitch">
           <p className="cx-kick bz-go-brand">Roth Media · Twin Tiers · content that converts</p>
@@ -21,7 +22,7 @@ export default function BusinessAdPage() {
           <a href="#plan" className="cx-btn cx-btn--light cx-btn--lg cx-btn--block bz-go-jump">Get my quote — 60 seconds</a>
           <div className="bz-go-adwrap">
             <video className="bz-go-video bz-go-video--ad" src="/reels/roth-ad.mp4" poster="/reels/roth-ad-poster.jpg" autoPlay muted loop playsInline controls preload="metadata" aria-label="Brandon, 30 seconds: one shoot, a month of posts" />
-            <video className="bz-go-video bz-go-video--work" src={videoUrl("/reels/nicole-golden-zumba-promo.mp4")} poster="/reels/nicole-golden-zumba-promo-poster.jpg" autoPlay muted loop playsInline aria-label="A promo shot for a local gym" />
+            <LoopVideo wrapClass="bz-go-workwrap" className="bz-go-video bz-go-video--work" src={videoUrl("/reels/nicole-golden-zumba-promo.mp4")} poster="/reels/nicole-golden-zumba-promo-poster.jpg" label="A silent promo shot for a local gym: a Zumba class" />
           </div>
           <ul className="bz-go-why">
             <li><strong>Reels with a job.</strong> Every reel is aimed at what you&apos;re promoting, plus photos. You pick how many in your quote. No scramble on a Tuesday night.</li>

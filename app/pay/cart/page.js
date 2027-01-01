@@ -38,7 +38,7 @@ export default async function CartPage({ searchParams }) {
     return (
       <>
         <SiteNav />
-        <main className="cx-page cx-page--hero qt-page qt-cartpage">
+        <main id="main" className="cx-page cx-page--hero qt-page qt-cartpage">
           <Head kick="Quote" title="That quote link didn't load." />
           <section className="cx-section cx-section--tight">
             <div className="cx-wrap cx-stack">
@@ -73,7 +73,7 @@ export default async function CartPage({ searchParams }) {
   return (
     <>
       <SiteNav />
-      <main className="cx-page cx-page--hero qt-page qt-cartpage">
+      <main id="main" className="cx-page cx-page--hero qt-page qt-cartpage">
         <Head kick={balance ? "Balance" : "Your quote"} title={first ? `${first}, here's your ${balance ? "balance" : "quote"}.` : `Here's your ${balance ? "balance" : "quote"}.`} />
 
         <section className="cx-section cx-section--tight">

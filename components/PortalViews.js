@@ -46,7 +46,7 @@ export function PortalLobby({ kicker = "Client Portal", title, lede, children })
   return (
     <>
       <SiteNav active="portal" cta={null} />
-      <main className="cx-page pt-page pt-lobby">
+      <main id="main" className="cx-page pt-page pt-lobby">
         <figure className="pt-lobby-photo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -76,7 +76,7 @@ export function PortalFrame({ nav, className = "", children }) {
     <>
       <div className="pt-root">
         {nav}
-        <main className={`cx-page pt-page ${className}`}>{children}</main>
+        <main id="main" className={`cx-page pt-page ${className}`}>{children}</main>
       </div>
       <SiteFooter slim />
     </>
@@ -804,7 +804,7 @@ export function PortalPremiere({
       >
         {skin.fontHref && <link rel="stylesheet" href={skin.fontHref} />}
 
-        <main className="cx-page pt-page pt-premiere">
+        <main id="main" className="cx-page pt-page pt-premiere">
           <header className={"cx-hero pt-prem-hero" + (hasHero ? "" : " pt-prem-hero--bare")}>
             {hasHero && (
               <div className="cx-hero-media pt-prem-media" aria-hidden="true">

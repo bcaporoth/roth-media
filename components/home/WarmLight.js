@@ -4,7 +4,8 @@
 // across behind the whole page. They lift gently under the mouse and shift as
 // you scroll. Drawn small and stretched up by the browser, which keeps them
 // soft and cheap; about 30 frames a second, and only while the tab is showing.
-// People who ask their device for less motion get one still wave.
+// People who ask their device for less motion get one still wave, and the
+// pause button on the hero film (HeroLoop.js) stops the waves with it.
 import { useEffect, useRef } from "react";
 
 // Each wave: resting height (share of the screen), swell, length, speed, depth, colour, strength.
@@ -83,6 +84,8 @@ export default function WarmLight() {
     const onLeave = () => { want.lift = 0; };
     const onScroll = () => { want.s = window.scrollY; };
 
+    const onPause = (e) => { cancelAnimationFrame(raf); if (!e.detail) raf = requestAnimationFrame(tick); };
+
     size();
     // Phones resize the window as their address bar hides; only a new width needs a redraw.
     let lastW = window.innerWidth;
@@ -91,6 +94,7 @@ export default function WarmLight() {
     if (!still) {
       raf = requestAnimationFrame(tick);
       window.addEventListener("scroll", onScroll, { passive: true });
+      window.addEventListener("rm-motion", onPause);
       if (mouse) {
         window.addEventListener("pointermove", onMove, { passive: true });
         document.documentElement.addEventListener("pointerleave", onLeave);
@@ -100,6 +104,7 @@ export default function WarmLight() {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("rm-motion", onPause);
       window.removeEventListener("pointermove", onMove);
       document.documentElement.removeEventListener("pointerleave", onLeave);
     };

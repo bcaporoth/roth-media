@@ -99,7 +99,7 @@ export default function BrandPalette({ initial, initialAssets = [], mode = "clie
   return (
     <div className={"bp" + (admin ? " bp--admin" : "")}>
       <div className="bp-top">
-        <div className="bp-meter" aria-label="How complete your palette is">
+        <div className="bp-meter" role="group" aria-label="How complete your palette is">
           <div className="bp-meter-row">
             <strong>Essentials {c.essentials.done}/{c.essentials.of}</strong>
             <span>Deep dive {c.deep.pct}%</span>
@@ -107,9 +107,9 @@ export default function BrandPalette({ initial, initialAssets = [], mode = "clie
           </div>
           <div className="bp-bar"><span style={{ width: `${(c.essentials.done / c.essentials.of) * 100}%` }} /></div>
         </div>
-        <div className="bp-tabs" role="tablist">
-          <button type="button" role="tab" aria-selected={view === "quick"} className={view === "quick" ? "is-on" : ""} onClick={() => setView("quick")}>{allDone ? "Essentials ✓" : "Quick start · 10 min"}</button>
-          <button type="button" role="tab" aria-selected={view === "all"} className={view === "all" ? "is-on" : ""} onClick={() => setView("all")}>All sections</button>
+        <div className="bp-tabs" role="group" aria-label="What to show">
+          <button type="button" aria-pressed={view === "quick"} className={view === "quick" ? "is-on" : ""} onClick={() => setView("quick")}>{allDone ? "Essentials ✓" : "Quick start · 10 min"}</button>
+          <button type="button" aria-pressed={view === "all"} className={view === "all" ? "is-on" : ""} onClick={() => setView("all")}>All sections</button>
           <button type="button" className={"bp-peek" + (showPreview ? " is-on" : "")} aria-expanded={showPreview} onClick={() => setShowPreview(!showPreview)}>{showPreview ? "Hide preview" : "See your brand"}</button>
         </div>
         {error && <p className="bp-error" role="alert">{error}</p>}
@@ -317,9 +317,9 @@ function Field({ ctx, section, field: f, big = false }) {
 
 function Choice({ f, value, onChange, labelId }) {
   return (
-    <div className="bp-pills" role="radiogroup" aria-labelledby={labelId}>
+    <div className="bp-pills" role="group" aria-labelledby={labelId}>
       {f.options.map((o) => (
-        <button key={o} type="button" role="radio" aria-checked={value === o} className={"bp-pill" + (value === o ? " is-on" : "")} onClick={() => onChange(value === o ? "" : o)}>{f.optionLabels?.[o] || o}</button>
+        <button key={o} type="button" aria-pressed={value === o} className={"bp-pill" + (value === o ? " is-on" : "")} onClick={() => onChange(value === o ? "" : o)}>{f.optionLabels?.[o] || o}</button>
       ))}
     </div>
   );
