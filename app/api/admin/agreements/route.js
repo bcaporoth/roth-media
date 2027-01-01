@@ -4,9 +4,12 @@ import crypto from "node:crypto";
 import { isAdminRequest } from "../../../../lib/admin-guard";
 import { supabaseAdmin } from "../../../../lib/supabase-admin";
 import { AGREEMENT_KINDS, BILL_NOTE_MAX, RETIRED_KINDS, TEXT_VERSION, agreementText, sendCopy, shootNote, shootOf, signOnly, withShoot } from "../../../../lib/agreements";
+import { splitBill } from "../../../../lib/bill-split";
 import { billPaidByHand } from "../../../../lib/booking";
+import { galleryForBill } from "../../../../lib/gallery-sale";
 import { planById } from "../../../../lib/plans";
 import { isDay } from "../../../../lib/proposal-ready";
+import { getQuoteByBill } from "../../../../lib/quotes-server";
 import { clip } from "../../../../lib/visitor";
 import { PAY_METHODS, missingPaidCols, paidLine, receivedAt } from "../../../../lib/paid-by-hand";
 
@@ -61,6 +64,32 @@ export async function POST(request) {
     const { data: done, error } = await db.from("agreements").update({ note: withShoot(row.note, shootNote(b.day || "", clip(b.time, 60))) }).eq("id", row.id).eq("note", row.note).select("id");
     if (error || !done?.length) return bad("Couldn't save that date. Reload the page and try again.", 500);
     return NextResponse.json({ ok: true });
+  }
+  // Split an unpaid bill in two, so they can pay for one thing by itself.
+  // split: which items (by position) move to the new bill; was: the note he was looking at.
+  if (b.split && b.id) {
+    const db = supabaseAdmin();
+    const { data: row } = await db.from("agreements").select("*").eq("id", b.id).maybeSingle();
+    if (!row || row.status === "void") return bad("That bill isn't here any more", 404);
+    if (row.kind !== "invoice") return bad("Only an invoice can be split");
+    if (row.status === "paid") return bad("This one is already paid, so it can't be split");
+    const q = await getQuoteByBill(db, row.id);
+    if (q && !["void", "deleted"].includes(q.status)) return bad("This one came from a proposal they signed for the full price, so it can't be split");
+    if (await galleryForBill(db, row.id)) return bad("Paying this one unlocks a gallery, so it can't be split");
+    const changed = () => bad("This invoice changed since you opened it. Reload the page and try again.", 409);
+    if (String(b.was ?? "") !== row.note) return changed();
+    const two = splitBill(row, b.split);
+    if (two.error) return bad(two.error);
+    // The new one first: if the second step fails it is taken back, and nothing is ever missing from what they owe.
+    const copy = Object.fromEntries(["kind", "client_name", "client_email", "client_phone", "business", "site_url", "sign_required", "text_version", "day_id"].filter((c) => row[c] !== undefined).map((c) => [c, row[c]]));
+    const { data: made, error } = await db.from("agreements").insert({ ...copy, ...two.moved, token: crypto.randomBytes(9).toString("base64url"), status: "sent", created_at: new Date(new Date(row.created_at).getTime() - 1000).toISOString() }).select("id").single(); // same invoice date, listed right under the one it came from
+    if (error) return bad("Couldn't split that. Try again.", 500);
+    const { data: done, error: e2 } = await db.from("agreements").update(two.keep).eq("id", row.id).eq("status", row.status).eq("amount_cents", row.amount_cents).eq("note", row.note).select("id");
+    if (e2 || !done?.length) {
+      await db.from("agreements").update({ status: "void" }).eq("id", made.id);
+      return e2 ? bad("Couldn't split that. Try again.", 500) : changed();
+    }
+    return NextResponse.json({ ok: true, id: made.id });
   }
   if (RETIRED_KINDS.includes(b.kind)) return bad("That agreement is retired. Send a proposal instead: they sign the Project Agreement inside it.");
   const kind = AGREEMENT_KINDS[b.kind] && b.kind !== "job" ? b.kind : "upkeep";

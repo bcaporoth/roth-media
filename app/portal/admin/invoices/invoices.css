@@ -42,3 +42,12 @@
 /* On a phone: the buttons, then the invoice, then what has happened to it. */
 @media (max-width: 999px) { .ivb-side { display: contents; } .ivb-group { order: -1; } }
 @media (max-width: 560px) { .ivb-filter input { flex: 1 1 100%; } .ivb-row { padding: 0.9rem; } .ivb-body { padding: 0.2rem 0.7rem 1rem; } }
+/* Split it (components/InvoiceSplit.js). */
+.ivb-split { display: grid; gap: 0.8rem; }
+.ivb-split fieldset { min-width: 0; margin: 0; padding: 0.3rem 1rem; border: 1px solid var(--line); border-radius: 12px; }
+.ivb-split legend { padding: 0 0.4rem; font-size: 0.92rem; }
+.ivb-split label { display: flex; align-items: center; gap: 0.8rem; min-height: 48px; cursor: pointer; }
+.ivb-split label + label { border-top: 1px solid var(--line); }
+.ivb-split label span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ivb-split label b { font-weight: 700; }
+.ivb-split input { flex: none; width: 20px; height: 20px; accent-color: var(--clay); }

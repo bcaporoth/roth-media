@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import CopyButton from "./CopyButton";
 import EmailPaper from "./EmailPaper";
+import InvoiceSplit from "./InvoiceSplit";
 import PaidForm from "./PaidForm";
 import QuickBill from "./QuickBill";
 
@@ -54,7 +55,7 @@ function ShootDate({ x, onChange }) {
 
 function Details({ x, onChange, onPaid }) {
   const [paying, setPaying] = useState(false);
-  const [sure, setSure] = useState(false);
+  const [sure, setSure] = useState(false), [halved, setHalved] = useState(false);
   const [err, setErr] = useState("");
   const url = `https://rothmediaco.com${x.href}`;
   const first = x.name.split(/\s+/)[0] || "them";
@@ -87,6 +88,8 @@ function Details({ x, onChange, onPaid }) {
               : <div className="gcard-actions"><button type="button" className="achip" onClick={() => setPaying(true)}>Mark paid</button></div>}
           </section>
         )}
+        {x.split?.length > 1 && <InvoiceSplit key={x.was} x={x} save={save} onDone={() => { setHalved(true); onChange(); }} />}
+        {halved && <p className="gcard-meta" role="status">Done. The new invoice is in this list, and {first} has a Pay button for each one.</p>}
         {x.shoot && <ShootDate x={x} onChange={onChange} />}
         <section className="ivb-group">
           <h3>Look or print</h3>
