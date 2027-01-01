@@ -1493,3 +1493,13 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .gprice-hint { margin: 0; font-size: 0.86rem; color: var(--ink-soft); }
 .gprice-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; font-size: 0.95rem; color: var(--ink); }
 .gprice-list li { display: flex; justify-content: space-between; gap: 1rem; }
+
+/* Galleries: Sort by (2027-01-01) */
+.atoolbar:has(+ .gsort) { margin-bottom: 0.9rem; }
+.gsort { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1.6rem; }
+.gsort-label { font-size: 0.85rem; color: var(--ink-soft); margin-right: 0.2rem; }
+.gsort .achip { min-height: 44px; padding: 0.3rem 1rem; display: inline-flex; align-items: center; white-space: pre-wrap; font-size: 0.86rem; }
+.gsort .achip.is-on { background: var(--ink); color: var(--bone); border-color: var(--ink); font-weight: 600; }
+.gsort .achip.is-on:hover { color: var(--bone); }
+.gsort-way { font-weight: 400; }
+@media (max-width: 520px) { .gsort-label { flex-basis: 100%; } }

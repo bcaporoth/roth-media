@@ -7,6 +7,7 @@ import { createSupabaseServer, portalConfigured } from "../../../lib/supabase";
 import { adminConfigured, supabaseAdmin, ADMIN_EMAIL } from "../../../lib/supabase-admin";
 import { r2Configured, signedUrl, photoKey } from "../../../lib/r2";
 import { newLeadCount } from "../../../lib/studio-data";
+import { lastUpload } from "../../../lib/gallery-sort";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +33,7 @@ export default async function AdminPage() {
     .order("created_at", { ascending: false });
 
   // Studio extras — both tolerate studio.sql not being run yet.
-  const [{ data: reviews }, { data: readies }, { data: laters }, { data: acts }, newCount] = await Promise.all([
+  const [{ data: reviews }, { data: readies }, { data: laters }, { data: acts }, { data: uploads }, newCount] = await Promise.all([
     db.from("galleries").select("id, review_requested_at"),
     db.from("galleries").select("id, ready_sent_at"),
     db.from("galleries").select("id, ready_scheduled_at, ready_scheduled_note"), // "Send it later" (ready-later.sql)
@@ -41,11 +42,18 @@ export default async function AdminPage() {
       .select("gallery_id, action, created_at")
       .order("created_at", { ascending: false })
       .limit(20000),
+    // the newest file in each gallery
+    db
+      .from("galleries")
+      .select("id, media(created_at)")
+      .order("created_at", { referencedTable: "media", ascending: false })
+      .limit(1, { referencedTable: "media" }),
     newLeadCount(),
   ]);
   const reviewedAt = new Map((reviews || []).map((r) => [r.id, r.review_requested_at]));
   const readyAt = new Map((readies || []).map((r) => [r.id, r.ready_sent_at]));
   const laterAt = new Map((laters || []).map((r) => [r.id, r]));
+  const uploadedAt = new Map((uploads || []).map((r) => [r.id, r.media?.[0]?.created_at || null]));
   const activity = new Map();
   for (const a of acts || []) {
     const cur = activity.get(a.gallery_id) || { views: 0, saves: 0, last: a.created_at };
@@ -65,6 +73,7 @@ export default async function AdminPage() {
       design: g.design,
       created_at: g.created_at,
       event_date: g.event_date,
+      lastUploadAt: lastUpload(uploadedAt.get(g.id), g.design?.review),
       clientName: g.clients?.name || "",
       clientEmail: g.clients?.email || "",
       reviewRequestedAt: reviewedAt.get(g.id) || null,

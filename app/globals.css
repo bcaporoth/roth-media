@@ -3199,17 +3199,6 @@ body:has(.lightbox) nav.rm-nav {
   border-color: var(--clay);
 }
 
-.atoolbar select {
-  border: 1px solid var(--line);
-  background: var(--paper);
-  border-radius: 999px;
-  padding: 0.62rem 1rem;
-  color: var(--ink);
-  font: inherit;
-  font-size: 0.85rem;
-  cursor: pointer;
-}
-
 .abtn {
   border: 1px solid var(--ink);
   background: var(--ink);
