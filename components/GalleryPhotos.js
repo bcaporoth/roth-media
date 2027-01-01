@@ -46,7 +46,7 @@ const fmtDay = (d) => new Date(d + "T12:00:00").toLocaleDateString("en-US", { we
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const keyOf = (day, folder) => joinAlbum(day, folder) || TOP;
 
-export default function GalleryPhotos({ gallery, onChanged, onAddTo, onEmail }) {
+export default function GalleryPhotos({ gallery, onChanged, onAddTo, onEmail, onFeedback }) {
   const [items, setItems] = useState(null);
   const [dayCovers, setDayCovers] = useState({}); // { "Day name": filename } picked covers
   const [picked, setPicked] = useState(() => new Set());
@@ -246,6 +246,20 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo, onEmail }) 
     });
     setRemoving(false);
     setMsg("");
+  }
+  // Put the picked videos up for the client's review, then show the Feedback tab.
+  async function putUp() {
+    const media = pickedFiles.filter((f) => f.kind === "video").map((f) => f.id);
+    setBusy(true); setMsg("");
+    try {
+      const res = await fetch("/api/admin/video-review", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "set", galleryId: gallery.id, media, on: true }) });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j.error || `Request failed (${res.status})`);
+      clear();
+      await load();
+      onChanged?.();
+      onFeedback?.(null);
+    } catch (e) { setMsg(e.message); } finally { setBusy(false); }
   }
   function clear() {
     setPicked(new Set());
@@ -452,6 +466,12 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo, onEmail }) 
             >
               {it.kind === "video" ? "▶ Play" : "⤢"}
             </button>
+            {/* Video feedback (2026-12-31): opens the notes beside the video. */}
+            {it.review && (it.review.on || it.review.open > 0) && onFeedback && (
+              <button type="button" className={"gfiles-notes" + (it.review.open ? " is-open" : "")} onClick={() => onFeedback(it.id)} aria-label={`Feedback on ${shown(it.filename)}`}>
+                {it.review.open ? plural(it.review.open, "note") : it.review.status === "approved" ? "Approved ✓" : "In review"}
+              </button>
+            )}
             </div>
             <button
               type="button"
@@ -781,6 +801,9 @@ export default function GalleryPhotos({ gallery, onChanged, onAddTo, onEmail }) 
                 )}
               </div>
               <span className="gph-else">
+                {onFeedback && pickedFiles.length > 0 && pickedFiles.every((f) => f.kind === "video") && (
+                  <button type="button" className="achip" disabled={busy} onClick={putUp}>Put up for review</button>
+                )}
                 <button type="button" className="achip achip-danger" disabled={busy} onClick={() => setRemoving(true)}>
                   Remove…
                 </button>

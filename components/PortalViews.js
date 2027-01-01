@@ -14,6 +14,7 @@ import GalleryDays from "./GalleryDays";
 import ClientCalendar from "./ClientCalendar";
 import GuestInvite from "./GuestInvite";
 import NotesThread from "./NotesThread";
+import VideoReview from "./VideoReview";
 import HeroFilm from "./HeroFilm";
 import { KIND_LABEL, STATUSES, STATUS_LABEL } from "../lib/content-plan";
 import { titleSize, mediaCounts } from "../lib/gallery-title";
@@ -627,8 +628,9 @@ function ProjectsSection({ groups }) {
                     <strong className="pt-day-title">{p.title}</strong>
                     {line && <span className="pt-day-meta">{line}</span>}
                   </a>
-                  {(p.galleries.length > 0 || todo.length > 0 || p.needs_plan) && (
+                  {(p.galleries.length > 0 || todo.length > 0 || p.needs_plan || p.to_read > 0) && (
                     <div className="pt-proj-things">
+                      {g.key !== "done" && p.to_read > 0 && <a className="pt-pay-go" href={`/portal/days/${p.id}`}>Read your script{p.to_read === 1 ? "" : "s"}</a>}
                       {p.needs_plan && <a className="pt-pay-go" href={`/portal/days/${p.id}#plan`}>Plan your shoot</a>}
                       {todo.map((x) => <a key={x.key} className="pt-pay-go" href={x.href}>{goLabel(x)}</a>)}
                       {p.galleries.map((gl) => (
@@ -830,13 +832,16 @@ export function PortalPremiere({
               </h1>
               <p className="pt-prem-meta">
                 {mediaCounts(items)}
-                {onlineUntil ? ` · ${onlineUntil} · ` : " · yours to keep, forever"}
-                {onlineUntil && <a className="terms-how" href="/terms#client-galleries">How this works</a>}
+                {lock ? (lock.sale && lock.amount ? ` · free to watch · ${lock.amount} once to keep it all` : "") : onlineUntil ? ` · ${onlineUntil} · ` : " · yours to keep, forever"}
+                {onlineUntil && !lock && <a className="terms-how" href="/terms#client-galleries">How this works</a>}
               </p>
               <div className="cx-cta-row">
                 <a href="#grid" className="cx-btn cx-btn--light cx-btn--lg">
                   View gallery ↓
                 </a>
+                {lock?.sale && (
+                  <a href={lock.href} className="cx-btn cx-btn--ghost cx-btn--lg">{lock.amount ? `${lock.label} to save it all` : lock.label}</a>
+                )}
                 {zipUrl && (
                   <a href={zipUrl} className="cx-btn cx-btn--ghost cx-btn--lg">
                     <DownIcon /> Download everything
@@ -867,6 +872,8 @@ export function PortalPremiere({
               <p className="gal-note-text">{note}</p>
             </section>
           )}
+
+          <VideoReview items={items} who={{ galleryId: gallery.id }} videoPoster={videoPoster} asBrandon={isAdmin} />
 
           {hasVideo && <MusicCard href={musicLink} preview={isAdmin} where="gallery" ask={gallery.client_id && !lock ? { galleryId: gallery.id } : null} />}
 

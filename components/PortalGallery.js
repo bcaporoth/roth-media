@@ -13,6 +13,8 @@ import { useState, useEffect, useCallback, useRef } from "react";
 // explicit columns (item i → column i % N), which keeps the masonry look
 // while reading left-to-right in true album order.
 import { albumSlug } from "../lib/albums";
+import { PHONE_SAVE_MAX } from "../lib/phone-save";
+import { reviewWords } from "../lib/video-review-core";
 
 // layout (2026-11-29, Look tab): "masonry" (natural shapes, the default),
 // "grid" (neat squares, read left to right) or "story" (one big photo at a
@@ -40,6 +42,15 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
     setTab(hit ? hit.section : null);
   }, [items, startFolder]);
   const pickTab = (key) => { setTab(key); onTab?.(key); };
+  // Videos up for review (components/VideoReview.js, further up the page): their
+  // tile says where they stand, and tapping one opens the review screen.
+  const [reviewSaid, setReviewSaid] = useState({});
+  useEffect(() => {
+    const on = (e) => setReviewSaid((r) => ({ ...r, [e.detail.id]: e.detail.words }));
+    window.addEventListener("rm-review-said", on);
+    return () => window.removeEventListener("rm-review-said", on);
+  }, []);
+  const openReview = (item) => { setLightbox(null); window.dispatchEvent(new CustomEvent("rm-review", { detail: item.id })); };
   const visibleRef = useRef(null); // indices the viewer's ‹ › walk through
   const [cols, setCols] = useState(3);
   const [saving, setSaving] = useState(null);
@@ -73,12 +84,12 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
   // Anything bigger than this never goes through the phone's memory: a film
   // held in RAM while it downloads stalls for minutes with nothing on screen
   // and can crash the tab. Those go straight to the phone's own download.
-  const SHARE_MAX_BYTES = 60 * 1024 * 1024;
+  // item.big says so up front (the page checks the size), so those skip the try.
   const [savePct, setSavePct] = useState(null); // 0-100 while a file comes down
   const saveAbortRef = useRef(null);
 
   const saveItem = async (e, item) => {
-    if (!touchShare) return; // desktop: the link itself downloads
+    if (!touchShare || item.big) return; // the link itself downloads
     if (saving) {
       // A second tap on the busy button means "just download it": stop the
       // fetch and let the link do a normal download. Other buttons wait.
@@ -111,7 +122,7 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
       const res = await fetch(item.downloadUrl, { signal: ac.signal, cache: "no-store" });
       if (!res.ok) throw new Error(`fetch ${res.status}`);
       const total = Number(res.headers.get("content-length")) || 0;
-      if (item.kind === "video" && (!total || total > SHARE_MAX_BYTES)) {
+      if (item.kind === "video" && (!total || total > PHONE_SAVE_MAX)) {
         ac.abort();
         throw new Error("too big for the share sheet");
       }
@@ -257,7 +268,7 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
     const res = await fetch(item.downloadUrl, { signal: ac.signal, cache: "no-store" });
     if (!res.ok) throw new Error(`fetch ${res.status}`);
     const total = Number(res.headers.get("content-length")) || 0;
-    if (!total || total > SHARE_MAX_BYTES) {
+    if (!total || total > PHONE_SAVE_MAX) {
       ac.abort();
       return null; // too big to hold: left for its own Save button
     }
@@ -293,7 +304,7 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
         const filmFiles = [];
         let skipped = 0;
         for (const film of films) {
-          const f = await fetchFilm(film);
+          const f = film.big ? null : await fetchFilm(film);
           if (f) filmFiles.push(f);
           else skipped += 1;
           setAllBusy({ done: photoFiles.length + filmFiles.length + skipped, total: list.length, phase: "fetch" });
@@ -497,7 +508,7 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
           onClick={() =>
             selectMode
               ? selectable && toggleSelect(item.filename)
-              : setLightbox(i)
+              : item.review ? openReview(item) : setLightbox(i)
           }
           aria-label={
             selectMode
@@ -528,6 +539,7 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
               </svg>
             </span>
           )}
+          {item.review && !selectMode && <span className="pgal-review">{reviewSaid[item.id] || reviewWords(item.review)}</span>}
           {selectable && (
             <span className={`pgal-check${isSel ? " on" : ""}`} aria-hidden="true">
               ✓
@@ -552,6 +564,9 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
 
   // Everything the open tab shows, in page order: what "Download all" takes.
   const shownItems = shown.flatMap((g) => g.entries.map(([it]) => it));
+
+  // A phone can't take big films all at once, so say how it works before they tap.
+  const bigOnPhone = touchShare && !lock ? shownItems.filter((it) => it.big).length : 0;
 
   const bulkLabel = () => {
     if (allBusy)
@@ -585,8 +600,21 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
       )}
       {lock && (
         <p className="pgal-lock" role="note">
-          <span className="pgal-lock-text"><LockIcon /> Look through everything now. Saving and downloading unlock when the bill is paid.</span>
-          <a className="pgal-tool-btn primary" href={lock.href}>Pay {lock.amount}</a>
+          <span className="pgal-lock-text"><LockIcon /> {!lock.sale
+            ? "Look through everything now. Saving and downloading unlock when the bill is paid."
+            : lock.amount
+              ? `Watch everything now. Pay ${lock.amount} once and it's all yours to save, right away.`
+              : "Look through everything now. To save it, text Brandon."}</span>
+          <a className="pgal-tool-btn primary" href={lock.href}>{lock.label}</a>
+        </p>
+      )}
+      {bigOnPhone > 0 && (
+        <p className="pgal-phone" role="note">
+          {bigOnPhone === 1 ? "There's a big file here. Use Wi-Fi and tap ↓ on it." : "These are big files. Use Wi-Fi and tap ↓ on each one."}{" "}
+          {/iPhone|iPad|Macintosh/.test(navigator.userAgent)
+            ? "It lands in the Files app, under Downloads. To put it in Photos, open it there, tap Share, then Save Video."
+            : "It lands in your Downloads."}
+          {bigOnPhone > 1 && " Want them all in one go? Open this link on a computer."}
         </p>
       )}
       {!lock && items.length > 1 && (
@@ -594,7 +622,7 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
           {!selectMode ? (
             <>
               {allNote && <span className="pgal-tool-count">{allNote}</span>}
-              {shownItems.length > 1 && (
+              {shownItems.length > 1 && bigOnPhone < shownItems.length && (
                 <button
                   type="button"
                   className="pgal-tool-btn"
@@ -708,8 +736,9 @@ export default function PortalGallery({ items, title, videoPoster = null, groupW
             /* eslint-disable-next-line @next/next/no-img-element */
             <img src={current.webUrl} alt={current.name || `${title} — photo ${lightbox + 1}`} onContextMenu={lock ? (e) => e.preventDefault() : undefined} draggable={lock ? false : undefined} />
           )}
+          {current.review && <button type="button" className="pgal-lightbox-review" onClick={() => openReview(current)}>Request a change or approve</button>}
           {current.name && <p className="pgal-lightbox-name">{current.name}</p>}
-          {lock ? <a className="pgal-lightbox-dl" href={lock.href}>Saving unlocks when paid · Pay {lock.amount}</a> : <a
+          {lock ? <a className="pgal-lightbox-dl" href={lock.href}>{lock.amount ? `Saving unlocks when paid · ${lock.label}` : "To save this, text Brandon"}</a> : <a
             className={`pgal-lightbox-dl${heldItem === current.filename ? " is-ready" : ""}`}
             href={current.downloadUrl}
             onClick={(e) => saveItem(e, current)}

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { musicLinkFor } from "../../../lib/music-server";
-import { galleryLock } from "../../../lib/gallery-lock";
+import { PHONE_SAVE_MAX } from "../../../lib/phone-save";
+import { galleryLock, lockProps } from "../../../lib/gallery-lock";
 import { resolveShareToken } from "../../../lib/share-aliases";
 import GalleryBeacon from "../../../components/GalleryBeacon";
 import { SharedAlbum } from "../../../components/ShareViews";
@@ -8,13 +9,14 @@ import { designSkin, resolveDesign, saveNameFor, withPreviewLook } from "../../.
 import { isAdminRequest } from "../../../lib/admin-guard";
 import { REVIEW_URL } from "../../../lib/site";
 import { adminConfigured, supabaseAdmin } from "../../../lib/supabase-admin";
-import { r2Configured, signedUrl, photoKey, getDims, keyExists } from "../../../lib/r2";
+import { r2Configured, signedUrl, photoKey, getDims, keyExists, keySize } from "../../../lib/r2";
 import { guestLinkForGallery } from "../../../lib/guest";
 import { galleryBrand } from "../../../lib/brand-server";
 import { onlineUntilText } from "../../../lib/gallery-access";
 import { readAlbumParam, sectionMatches, splitAlbum } from "../../../lib/albums";
 import { isNoEmail } from "../../../lib/no-email";
 import { claimMatches } from "../../../lib/gallery-claim";
+import { reviewsForClient } from "../../../lib/video-review";
 
 export const dynamic = "force-dynamic";
 
@@ -109,13 +111,13 @@ export default async function SharedGalleryPage({ params, searchParams }) {
   // album until that migration has run.
   let { data: media, error: mediaError } = await db
     .from("media")
-    .select("filename, kind, section")
+    .select("id, filename, kind, section")
     .eq("gallery_id", gallery.id)
     .order("position", { ascending: true });
   if (mediaError) {
     ({ data: media } = await db
       .from("media")
-      .select("filename, kind")
+      .select("id, filename, kind")
       .eq("gallery_id", gallery.id)
       .order("position", { ascending: true }));
   }
@@ -125,6 +127,7 @@ export default async function SharedGalleryPage({ params, searchParams }) {
   const lock = await galleryLock(db, gallery);
   const dims = await getDims(gallery.id);
   const names = resolveDesign(gallery.design).names; // names Brandon gave single photos/films
+  const reviews = await reviewsForClient(db, gallery); // videos up for their review
   const items = await Promise.all(
     (media || []).map(async (m) => {
       const thumb = photoKey(gallery.id, "thumb", jpgName(m.filename));
@@ -135,16 +138,20 @@ export default async function SharedGalleryPage({ params, searchParams }) {
       // Films only get a thumbUrl when their poster frame is really there
       // (older films have none) — the viewer then falls back to the cover.
       const thumbOk = m.kind === "video" ? await keyExists(thumb) : true;
-      const [thumbUrl, webUrl, downloadUrl] = await Promise.all([
+      const [thumbUrl, webUrl, downloadUrl, big, reviewUrl] = await Promise.all([
         thumbOk ? signedUrl(thumb).catch(() => null) : Promise.resolve(null),
         signedUrl(web),
         // Locked (lib/gallery-lock.js): no original-file link leaves the server.
         lock ? Promise.resolve(null) : signedUrl(photoKey(gallery.id, "orig", m.filename), {
           download: saveNameFor(m.filename, names[m.filename]),
         }),
+        // Too big for a phone to save with the others (components/PortalGallery.js).
+        m.kind === "video" && !lock ? keySize(web).then((n) => n > PHONE_SAVE_MAX) : false,
+        // An iPhone .mov only plays in Chrome when it is labelled mp4.
+        reviews[m.id] ? signedUrl(web, { contentType: "video/mp4" }) : null,
       ]);
       const [w, h] = dims[m.filename] || [];
-      return { filename: m.filename, name: names[m.filename] || null, saveName: saveNameFor(m.filename, names[m.filename]), kind: m.kind, section: m.section || null, thumbUrl, webUrl, downloadUrl, w: w || null, h: h || null };
+      return { id: m.id, review: reviews[m.id] || null, reviewUrl, filename: m.filename, name: names[m.filename] || null, saveName: saveNameFor(m.filename, names[m.filename]), kind: m.kind, section: m.section || null, thumbUrl, webUrl, downloadUrl, big, w: w || null, h: h || null };
     })
   );
 
@@ -194,7 +201,7 @@ export default async function SharedGalleryPage({ params, searchParams }) {
       items={items}
       coverUrl={coverUrl}
       zipUrl={zipUrl}
-      lock={lock ? { amount: lock.amount, href: lock.href } : null}
+      lock={lockProps(lock)}
       musicLink={musicLink}
       musicAsk={gallery.client_id && !lock ? { token } : null}
       guestLink={guestLink}
@@ -206,6 +213,7 @@ export default async function SharedGalleryPage({ params, searchParams }) {
       layout={skin.design.layout}
       note={skin.design.note}
       claim={claim}
+      asBrandon={items.some((i) => i.review) ? await isAdminRequest() : false}
     >
       <GalleryBeacon galleryId={gallery.id} via="share" />
     </SharedAlbum>

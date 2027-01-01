@@ -9,6 +9,7 @@ import GalleryDays from "./GalleryDays";
 import MusicCard from "./MusicCard";
 import GuestInvite from "./GuestInvite";
 import GuestUpload from "./GuestUpload";
+import VideoReview from "./VideoReview";
 import HeroFilm from "./HeroFilm";
 import ClaimGallery from "./ClaimGallery";
 import { titleSize, mediaCounts, madeBy } from "../lib/gallery-title";
@@ -83,6 +84,7 @@ export function SharedAlbum({
   layout = "masonry",
   note = null,
   claim = null,
+  asBrandon = false, // Brandon, signed in, looking at a client's link
   children = null,
 }) {
   const hasHero = Boolean(coverUrl || heroFilm);
@@ -104,7 +106,8 @@ export function SharedAlbum({
               <p className="sh-meta">
                 {mediaCounts(items)} · {madeBy(items)}
               </p>
-              {onlineUntil && (
+              {lock?.sale && <p className="sh-meta sh-online">Free to watch{lock.amount ? ` · ${lock.amount} once to keep it all` : ""}</p>}
+              {onlineUntil && !lock && (
                 <p className="sh-meta sh-online">
                   {onlineUntil} · <a className="terms-how" href="/terms#client-galleries">How this works</a>
                 </p>
@@ -113,6 +116,9 @@ export function SharedAlbum({
                 <a href="#grid" className="cx-btn cx-btn--light cx-btn--lg">
                   View gallery ↓
                 </a>
+                {lock?.sale && (
+                  <a href={lock.href} className="cx-btn cx-btn--ghost cx-btn--lg">{lock.amount ? `${lock.label} to save it all` : lock.label}</a>
+                )}
                 {zipUrl && (
                   <a href={zipUrl} className="cx-btn cx-btn--ghost cx-btn--lg">
                     <DownIcon /> Download everything
@@ -136,6 +142,7 @@ export function SharedAlbum({
                 <p className="gal-note-text">{note}</p>
               </section>
             )}
+            <VideoReview items={items} who={{ token }} videoPoster={videoPoster} asBrandon={asBrandon} />
             {(musicLink || musicAsk) && items.some((i) => i.kind === "video") && <MusicCard href={musicLink} ask={musicAsk} where="gallery" />}
             {guestLink && (
               <div className="sh-strip">
