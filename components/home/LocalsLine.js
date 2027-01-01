@@ -11,7 +11,7 @@ export default function LocalsLine({ names }) {
   return (
     <div className={"cin-locals cin-rise" + (paused ? " is-paused" : "")}>
       <p className="cin-locals-kick">
-        <span>Locals I&apos;ve worked with</span>
+        <span>Neighbors I&apos;ve worked with</span>
         <MotionButton paused={paused} onToggle={() => setPaused(!paused)} what="moving names" />
       </p>
       <div className="cin-locals-view">
