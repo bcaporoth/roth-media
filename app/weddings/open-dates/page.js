@@ -8,6 +8,7 @@ import { videoUrl } from "../../../lib/media";
 import { PACKAGES, money } from "../../../lib/packages";
 import { CAMPAIGN } from "../../../lib/campaign";
 import { autoDeal, autoBonus, applyDeal } from "../../../lib/deals";
+import { RETAINER_NOTE } from "../../../lib/retainer-note";
 
 export const metadata = {
   title: "Still need a wedding videographer this year? Open dates + 2027 early pricing",
@@ -141,7 +142,7 @@ export default function OpenDatesPage() {
             </div>
             <div className="cx-prose cx-reveal">
               <p>{c.areaLine}</p>
-              <p>Prices shown are for Wedding Videography booked online through {c.endsLabel}, {year}. Retainers are non-refundable; one free reschedule with 30 days&apos; notice. Open dates are first-come — the list above updates as they book. Full <Link href="/terms">terms</Link>.</p>
+              <p>Prices shown are for Wedding Videography booked online through {c.endsLabel}, {year}. {RETAINER_NOTE} Open dates are first-come — the list above updates as they book. Full <Link href="/terms">terms</Link>.</p>
               <p>Rather talk first? Text or call <a href={PHONE_HREF}>{PHONE}</a>.</p>
               <div className="cx-cta-row wd-prose-cta">
                 <a href="#dates" className="cx-btn cx-btn--ghost">Back to the open dates</a>

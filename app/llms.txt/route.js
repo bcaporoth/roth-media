@@ -37,7 +37,7 @@ export function GET() {
     "",
     "## How booking works",
     "- Build a quote online in about two minutes; the exact number is confirmed in writing before the shoot.",
-    "- A 50% retainer holds a wedding date; the balance is due 14 days before. One free reschedule with 30 days' notice.",
+    "- A 50% retainer holds a wedding date; the balance is due 14 days before. One free reschedule with 30 days' notice. If plans change, talking it through is always an option.",
     "- Payments are by card online (Stripe).",
     "- All music is licensed through Epidemic Sound; finished films are cleared for social media, websites, and ads.",
     "- Finished galleries live in a private client account for a year, with unlimited downloads.",

@@ -7,6 +7,7 @@ import { money } from "../../../lib/packages";
 import { stripeConfigured } from "../../../lib/stripe";
 import { codeDeal, upcomingCode, isFreebieCode, dealOff } from "../../../lib/deals";
 import { EMAIL, PHONE } from "../../../lib/site";
+import { RETAINER_NOTE } from "../../../lib/retainer-note";
 
 export const metadata = { title: "Your quote — review and pay", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -133,7 +134,7 @@ export default async function CartPage({ searchParams }) {
                 <p className="cx-note">Online payment isn&apos;t switched on yet — text me at 845-549-4425 and I&apos;ll sort it out.</p>
               )}
               <p className="cx-fine">
-                Secure checkout by Stripe. {balance ? "This settles your booking in full." : q.mode === "retainer" ? "The retainer is non-refundable; one free reschedule with 30 days' notice." : q.payFull ? "Your date is locked and nothing more is due. One free reschedule with 30 days' notice." : "Paid in full, nothing more to do."} Paying means you agree to the <a href="/terms">terms</a>.
+                Secure checkout by Stripe. {balance ? "This settles your booking in full." : q.mode === "retainer" ? RETAINER_NOTE : q.payFull ? "Your date is locked and nothing more is due. One free reschedule with 30 days' notice." : "Paid in full, nothing more to do."} Paying means you agree to the <a href="/terms">terms</a>.
                 Want to change something in {bookingLabel(q)}? Text me first.
               </p>
             </aside>

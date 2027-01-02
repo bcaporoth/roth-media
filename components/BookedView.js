@@ -1,3 +1,4 @@
+import { RETAINER_NOTE } from "../lib/retainer-note";
 import SiteNav from "./SiteNav";
 import PurchasePing from "./PurchasePing";
 import SiteFooter from "./SiteFooter";
@@ -63,7 +64,7 @@ export default function BookedView({ paid, m = {}, q = null, paidAmt = "", amoun
               {m.mode === "balance" ? (
                 <p className="qt-receipt-line">Balance received — <strong>{paidAmt}</strong>. You&apos;re paid in full. Thank you!</p>
               ) : q?.mode === "retainer" ? (
-                <p className="qt-receipt-line">Your <strong>{paidAmt}</strong> retainer holds the date. The balance — {money(Math.max(0, q.total - amountTotal / 100))} — is due 14 days before, and I&apos;ll send a link for it. Retainers are non-refundable; one free reschedule with 30 days&apos; notice.</p>
+                <p className="qt-receipt-line">Your <strong>{paidAmt}</strong> retainer holds the date. The balance — {money(Math.max(0, q.total - amountTotal / 100))} — is due 14 days before, and I&apos;ll send a link for it. {RETAINER_NOTE}</p>
               ) : (
                 <p className="qt-receipt-line">Paid in full — <strong>{paidAmt}</strong>. Nothing else to do on your end.</p>
               )}
