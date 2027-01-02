@@ -877,6 +877,11 @@ body:has(.pt-gal .lightbox) .pnav-bottom, body:has(.pt-gal .lightbox) .studio-re
 .pt-gal .pgal-layout-grid .pgal-video-tile { width: 100%; height: 100%; aspect-ratio: auto; object-fit: cover; }
 @media (max-width: 600px) {
   .pt-gal .gallery.pgal-grid.pgal-layout-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* One film or photo on its own: the full width, in its own shape (2026-12-25). */
+  .pt-gal .gallery.pgal-grid.pgal-layout-grid:has(> .pgal-item:only-child) { grid-template-columns: minmax(0, 1fr); }
+  .pt-gal .gallery.pgal-grid.pgal-layout-grid > .pgal-item:only-child { aspect-ratio: auto; }
+  .pt-gal .gallery.pgal-grid.pgal-layout-grid > .pgal-item:only-child img { height: auto; }
+  .pt-gal .pgal-layout-grid > .pgal-item:only-child .pgal-video-tile { height: auto; aspect-ratio: 16 / 9; }
 }
 /* Story: one big photo at a time, down the middle of the page. */
 .pt-gal .gallery.pgal-grid.pgal-layout-story { display: flex; flex-direction: column; align-items: center; gap: calc(var(--pt-gap) * 4); max-width: 1000px; margin: 0 auto; }

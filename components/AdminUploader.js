@@ -214,6 +214,34 @@ function frameToJpeg(video, maxDim, quality) {
   );
 }
 
+// Move to a spot and wait until its frame is there to draw.
+async function seekTo(video, at) {
+  if (Math.abs(video.currentTime - at) > 0.01) {
+    const drawn = video.requestVideoFrameCallback
+      ? new Promise((resolve) => video.requestVideoFrameCallback(resolve))
+      : sleep(250);
+    const seeked = waitFor(video, ["seeked"], POSTER_TIMEOUT);
+    video.currentTime = at;
+    await seeked;
+    await Promise.race([drawn, sleep(500)]);
+  }
+  if (video.readyState < 2) await waitFor(video, ["loadeddata", "canplay"], 5000);
+}
+
+// True when the frame on screen is (nearly) all black, judged on a tiny copy.
+function frameIsBlack(video) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 32;
+  canvas.height = 32;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return false;
+  ctx.drawImage(video, 0, 0, 32, 32);
+  const px = ctx.getImageData(0, 0, 32, 32).data;
+  let lit = 0;
+  for (let i = 0; i < px.length; i += 4) if (Math.max(px[i], px[i + 1], px[i + 2]) > 32) lit += 1;
+  return lit < 32 * 32 * 0.03;
+}
+
 async function videoPoster(file) {
   if (typeof document === "undefined") return null;
   const url = URL.createObjectURL(file);
@@ -227,15 +255,30 @@ async function videoPoster(file) {
     await meta;
     // One second in (same as the desktop script), or the midpoint of a very
     // short clip. Seeking also makes iOS decode a frame without playing.
+    // iPhones can say "seeked" before the frame is drawn, which saved a black
+    // preview (2026-12-22, the Gladius Fights film), and some films fade in from
+    // black: so look at each frame and move on until one shows a picture.
     const dur = Number.isFinite(video.duration) ? video.duration : 0;
-    const at = dur > 0 ? Math.min(1, dur / 2) : 0;
-    if (at > 0) {
-      const seeked = waitFor(video, ["seeked"], POSTER_TIMEOUT);
-      video.currentTime = at;
-      await seeked;
+    const spots = dur > 0 ? [Math.min(1, dur / 2), Math.min(3, dur * 0.6), dur * 0.25, dur * 0.5] : [0];
+    let ok = false;
+    for (const at of spots) {
+      await seekTo(video, at);
+      if (!video.videoWidth || !video.videoHeight) return null;
+      ok = !frameIsBlack(video);
+      if (ok) break;
     }
-    if (video.readyState < 2) await waitFor(video, ["loadeddata", "canplay"], 5000);
-    if (!video.videoWidth || !video.videoHeight) return null;
+    if (!ok) {
+      // Still black: a moment of silent playback makes the phone really draw.
+      try {
+        await seekTo(video, spots[0]);
+        await Promise.race([video.play(), sleep(2000)]);
+        await sleep(600);
+      } catch {
+        /* playback refused (Low Power Mode): nothing more to try */
+      }
+      video.pause();
+      if (frameIsBlack(video)) return null; // no preview beats a black one
+    }
     const web = await frameToJpeg(video, 1920, 0.82);
     const thumb = await frameToJpeg(video, 900, 0.78);
     if (!web || !thumb) return null;
