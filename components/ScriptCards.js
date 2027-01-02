@@ -21,7 +21,7 @@ import { confirmTap } from "../lib/confirm-tap";
 import HookPicker from "./HookPicker";
 import { emphParts, partsToMarks, EMPH_RED } from "../lib/emphasis";
 
-function Grow({ value, onChange, rows = 2, placeholder = "", className = "", ariaLabel = "", onKeyDown = undefined }) {
+export function Grow({ value, onChange, rows = 2, placeholder = "", className = "", ariaLabel = "", onKeyDown = undefined, ...rest }) {
   const ref = useRef(null);
   // Fit the box to its words, and again when the screen changes width (a phone turning).
   useEffect(() => {
@@ -30,7 +30,7 @@ function Grow({ value, onChange, rows = 2, placeholder = "", className = "", ari
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
   }, [value]);
-  return <textarea ref={ref} className={className} rows={rows} value={value || ""} onChange={(e) => onChange(e.target.value)} onKeyDown={onKeyDown} placeholder={placeholder} aria-label={ariaLabel} />;
+  return <textarea ref={ref} className={className} rows={rows} value={value || ""} onChange={(e) => onChange(e.target.value)} onKeyDown={onKeyDown} placeholder={placeholder} aria-label={ariaLabel} {...rest} />;
 }
 
 // What's said, with real bold and underline while you type (lib/emphasis.js).
@@ -44,7 +44,8 @@ const marksToHtml = (text) => emphParts(text).map((p) => { let h = escHtml(p.t);
 // matter which tag the browser used to make it (font, span…).
 const RED_RGB = "rgb(255,77,77)";
 const sameColor = (c) => String(c || "").replace(/\s/g, "").toLowerCase();
-function domToMarks(root) {
+const domToMarks = (root) => partsToMarks(domToParts(root));
+export function domToParts(root) {
   const parts = [];
   const visit = (node, b, u, r) => {
     node.childNodes.forEach((c) => {
@@ -59,9 +60,9 @@ function domToMarks(root) {
     });
   };
   visit(root, false, false, false);
-  return partsToMarks(parts);
+  return parts;
 }
-function RichLine({ value, onChange, placeholder = "", ariaLabel = "", onKeyDown = undefined }) {
+export function RichLine({ value, onChange, placeholder = "", ariaLabel = "", onKeyDown = undefined, onPasteRows = null }) {
   const ref = useRef(null);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -85,9 +86,29 @@ function RichLine({ value, onChange, placeholder = "", ariaLabel = "", onKeyDown
       data-ph={placeholder}
       onInput={read}
       onKeyDown={onKeyDown}
-      onPaste={(e) => { e.preventDefault(); document.execCommand("insertText", false, (e.clipboardData.getData("text/plain") || "").replace(/\s*\n+\s*/g, " ")); }}
+      onPaste={(e) => { if (onPasteRows?.(e)) return; e.preventDefault(); document.execCommand("insertText", false, (e.clipboardData.getData("text/plain") || "").replace(/\s*\n+\s*/g, " ")); }}
     />
   );
+}
+
+// Bold / underline the selected words in whichever Said box the cursor is in.
+export function markWords(cmd, root) {
+  const sel = window.getSelection();
+  const node = sel?.anchorNode;
+  const host = (node && (node.nodeType === 1 ? node : node.parentElement))?.closest?.(".tcs-rich");
+  if (!host || !root?.contains(host)) return;
+  if (cmd === "red") {
+    // Red on, or back to the box's own colour if the selection is red already.
+    const isRed = sameColor(document.queryCommandValue("foreColor")) === RED_RGB;
+    document.execCommand("styleWithCSS", false, false);
+    document.execCommand("foreColor", false, isRed ? window.getComputedStyle(host).color : EMPH_RED);
+  } else if (cmd === "pause") {
+    // 2026-12-02, Brandon: a button "up top with the bold, underline and
+    // red" that drops in the dots. Three dots = a pause; they go in where
+    // the cursor is (or over the selected words) as plain typed text.
+    document.execCommand("insertText", false, "... ");
+  } else document.execCommand(cmd);
+  host.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
 // ---------- T-chart ----------
@@ -204,25 +225,7 @@ export function TChartEditor({ body, setBody, onPrompt, extra = null, simple = f
     };
     const nudge = (n, d) => { const to = n + d; if (to < 0 || to >= flat.length) return; moveFlat(n, to); setTimeout(() => listRef.current?.children[to]?.querySelector(".tcs-grip")?.focus(), 30); };
     const tagWord = (t) => (t === "broll" ? "B-roll" : t === "talent" ? "On camera" : SEE_LABEL[t] || "On camera");
-    // Bold / underline the selected words in whichever Said box the cursor is in.
-    const mark = (cmd) => {
-      const sel = window.getSelection();
-      const node = sel?.anchorNode;
-      const host = (node && (node.nodeType === 1 ? node : node.parentElement))?.closest?.(".tcs-rich");
-      if (!host || !listRef.current?.contains(host)) return;
-      if (cmd === "red") {
-        // Red on, or back to the box's own colour if the selection is red already.
-        const isRed = sameColor(document.queryCommandValue("foreColor")) === RED_RGB;
-        document.execCommand("styleWithCSS", false, false);
-        document.execCommand("foreColor", false, isRed ? window.getComputedStyle(host).color : EMPH_RED);
-      } else if (cmd === "pause") {
-        // 2026-12-02, Brandon: a button "up top with the bold, underline and
-        // red" that drops in the dots. Three dots = a pause; they go in where
-        // the cursor is (or over the selected words) as plain typed text.
-        document.execCommand("insertText", false, "... ");
-      } else document.execCommand(cmd);
-      host.dispatchEvent(new Event("input", { bubbles: true }));
-    };
+    const mark = (cmd) => markWords(cmd, listRef.current);
     const keep = (e) => e.preventDefault(); // tapping B / U must not drop the selection
     const hasWords = flat.some(({ l }) => (l.say || "").trim());
     const hasOpener = Boolean((body.hook || "").trim());

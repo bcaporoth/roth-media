@@ -69,7 +69,8 @@ function SyncLine({ s, me, who, last, notes }) {
 export default function ShootDay({ initial, role, aiReady = false, emailReady = false, backHref = "/portal", backLabel = "Back", printHref = "" }) {
   const [day, setDay] = useState(initial);
   const [scripts, setScripts] = useState(initial.scripts || []);
-  const [open, setOpen] = useState(() => (initial.scripts?.length === 1 ? initial.scripts[0].id : null));
+  const editHref = `/portal/admin/clients/${initial.client_id}/days/${initial.id}/edit`;
+  const editAt = (id) => `${editHref}#scr-${id}`;
   const [adding, setAdding] = useState(false);
   const [addError, setAddError] = useState("");
   // "" | plan | import | send. An empty day opens on "Tell Claude what to film".
@@ -98,8 +99,7 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
   useEffect(() => {
     const id = typeof window !== "undefined" && window.location.hash.startsWith("#scr-") ? window.location.hash.slice(5) : "";
     if (!id || !(initial.scripts || []).some((x) => x.id === id)) return;
-    setOpen(id);
-    setTimeout(() => document.getElementById("scr-" + id)?.scrollIntoView({ block: "start" }), 80);
+    window.location.replace(editAt(id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [allKinds, setAllKinds] = useState(false);
@@ -132,7 +132,7 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
   const say = (m) => { setFlash(m); setError(""); setTimeout(() => setFlash(""), 3500); };
   const fail = (e) => { setError(e.message || String(e)); setFlash(""); };
 
-  const saves = useDaySaves({ dayId: day.id, api, scripts, setScripts, setDay, reload, onError: (e) => fail(e), onSaved: (x) => setBump((b) => ({ ...b, [x.id]: (b[x.id] || 0) + 1 })) });
+  const saves = useDaySaves({ dayId: day.id, api, scripts, setScripts, setDay, reload, onError: (e) => fail(e), });
   async function reload() {
     // Something changed here while it was loading: that copy is already old.
     const from = saves.mark();
@@ -153,8 +153,7 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
       const r = await api({ action: "script-add", dayId: day.id, kind });
       setAdding(false);
       setScripts((s) => [...s, r.script]);
-      setOpen(r.script.id);
-      say(bare ? "Script added" : `${KIND_LABEL[kind]} added`);
+      openScript(r.script.id);
     } catch (e) { setAddError(e.message || String(e)); }
   }
   // Drop a Playbook shot list onto the day as its own card.
@@ -203,7 +202,7 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
       return;
     }
     clearTimeout(armTimer.current); setArmed(null);
-    try { await api({ action: "script-delete", dayId: day.id, scriptId: s.id }); setScripts((x) => x.filter((y) => y.id !== s.id)); if (open === s.id) setOpen(null); say("Removed"); } catch (e) { fail(e); }
+    try { await api({ action: "script-delete", dayId: day.id, scriptId: s.id }); setScripts((x) => x.filter((y) => y.id !== s.id)); say("Removed"); } catch (e) { fail(e); }
   }
   // Delete the whole day (More → Delete this day). Same two taps. It takes the
   // day, its scripts and its spot on the Shoots calendar, then goes back.
@@ -219,9 +218,6 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
     }
     clearTimeout(dayTimer.current); setDayArmed(false); setDeleting(true);
     try { await api({ action: "day-delete", dayId: day.id, withShoot: true }); window.location.href = backHref; } catch (e) { setDeleting(false); fail(e); }
-  }
-  async function duplicate(s) {
-    try { const r = await api({ action: "script-duplicate", dayId: day.id, scriptId: s.id }); setScripts((x) => [...x, r.script]); setOpen(r.script.id); say("Copied — rename it"); } catch (e) { fail(e); }
   }
   // Write N scripts: the outline lands first (titles, goals, minutes), then
   // each script is written in its own request so a long day never times out.
@@ -245,7 +241,7 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
       setWriting(`Writing ${i + 1} of ${ids.length} — ${sc?.title || KIND_LABEL[sc?.kind] || "script"}…`); setProg({ at: i + 1, of: ids.length + 1 });
       try {
         const rr = await api({ action: "script-draft", dayId: day.id, scriptId: ids[i], title: sc?.title, idea: sc?.body?.goal || theme });
-        replace(rr.script, true); done++;
+        replace(rr.script); done++;
       } catch { failed++; }
     }
     setWriting(""); setProg(null); setBusy(false);
@@ -265,7 +261,7 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
     for (let i = 0; i < r.pins.length; i++) {
       const p = r.pins[i];
       setWriting(`Writing ${i + 1} of 3 — ${p.title}…`); setProg({ at: i + 1, of: r.pins.length + 1 });
-      try { const rr = await api({ action: "script-draft", dayId: day.id, scriptId: p.id, title: p.title, idea: p.idea }); replace(rr.script, true); done++; } catch { failed++; }
+      try { const rr = await api({ action: "script-draft", dayId: day.id, scriptId: p.id, title: p.title, idea: p.idea }); replace(rr.script); done++; } catch { failed++; }
     }
     setWriting(""); setProg(null); setBusy(false);
     const empty = r.pins.filter((p) => !p.answered).length;
@@ -287,27 +283,13 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
     setTool(next);
     if (next) setTimeout(() => boxRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 60);
   };
-  // `remount` reloads the editor with the new copy (Claude's draft, the other
-  // person's version); a plain autosave keeps the editor as it is.
-  const [bump, setBump] = useState({});
-  const replace = (script, remount = false) => {
-    setScripts((x) => x.map((y) => (y.id === script.id ? script : y)));
-    if (remount) setBump((b) => ({ ...b, [script.id]: (b[script.id] || 0) + 1 }));
-  };
+  const replace = (script) => setScripts((x) => x.map((y) => (y.id === script.id ? script : y)));
 
   const saveShots = (next) => saves.order(toShotOrder(next));
   // Tap a shot's card name: open that card and land on the exact line, lit up
   // for a moment. A B-roll shot lands on the top of its card.
   const jumpToShot = (x) => {
-    setOpen(x.scriptId);
-    setTimeout(() => {
-      const card = document.getElementById("scr-" + x.scriptId);
-      const row = x.at.scene !== undefined ? card?.querySelector(`[data-line="${x.at.scene}:${x.at.line}"]`) : null;
-      const el = row || card;
-      if (!el) return;
-      el.scrollIntoView({ behavior: "smooth", block: row ? "center" : "start" });
-      if (row) { row.classList.add("is-landed"); setTimeout(() => row.classList.remove("is-landed"), 2600); }
-    }, 250);
+    window.location.href = x.at.scene !== undefined ? `${editHref}#line-${x.scriptId}-${x.at.scene}-${x.at.line}` : editAt(x.scriptId);
   };
   // Ticks, "filmed" and the order go through useDaySaves (one at a time, kept
   // and tried again on bad signal).
@@ -334,9 +316,8 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
   // For Brandon a client's note stops waiting once he has said OK to it.
   const waiting = order.filter((s) => { const l = lastNote(s); return l && l.who !== me && !(me === "brandon" && l.ok); });
   const drafts = order.filter((s) => s.status === "draft");
-  // Opening a row lands on its TOP (2026-12-11, Brandon: "I don't want to see the bottom, I want to see the
-  // top"): the one that was open folds shut above it, which used to leave the page at the new one's end.
-  const openScript = (id, toNotes = false) => { setOpen(id); setTimeout(() => (toNotes && document.getElementById("notes-" + id) || document.getElementById("scr-" + id))?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); };
+  // 2027-01-02: a script opens on the editing page (components/DayDoc.js), at that script.
+  const openScript = (id) => { window.location.href = editAt(id); };
 
   const deleteDayTools = (
     <>
@@ -349,6 +330,7 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
     <div className={"sday" + (bare ? " is-bare" : "") + (me === "client" ? " is-client" : "")}>
       <div className="sday-top">
         <a className="achip" href={backHref}>← {backLabel}</a>
+        {me === "brandon" && !flowOnly && <a className="abtn sday-editbtn" href={editHref}>✎ Edit</a>}
         {me === "brandon" && pages > 0 && <button type="button" className="achip" onClick={startFilm}>▶ Film mode</button>}
         {writing && <span className="sday-flash sday-writing" role="status" aria-live="polite">⏳ {writing}</span>}
         {flash && !writing && <span className="sday-flash" role="status">{flash}</span>}
@@ -391,7 +373,7 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
           {me === "brandon" && waiting.length === 0 && drafts.length === 0 && <p>✓ All caught up: no notes waiting on you, nothing still in draft.</p>}
           {waiting.length > 0 && (
             <p><strong>💬 Waiting on you:</strong>{" "}
-              {waiting.map((s, i) => <span key={s.id}>{i > 0 && " · "}<button type="button" className="rm-linkbtn" onClick={() => openScript(s.id, true)}>{who(lastNote(s).who)} on “{s.title || `Untitled ${KIND_LABEL[s.kind]}`}”</button></span>)}
+              {waiting.map((s, i) => <span key={s.id}>{i > 0 && " · "}<button type="button" className="rm-linkbtn" onClick={() => openScript(s.id)}>{who(lastNote(s).who)} on “{s.title || `Untitled ${KIND_LABEL[s.kind]}`}”</button></span>)}
             </p>
           )}
           {me === "brandon" && drafts.length > 0 && (
@@ -417,8 +399,8 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
           {order.map((s, i) => (
             <Fragment key={s.id}>
             {i === talk && talk > 0 && <li className="sday-part"><h3>No talking</h3><p>These cards’ shots are in the shot list below.</p></li>}
-            <li id={"scr-" + s.id} className={"sday-row is-" + s.status + (open === s.id ? " is-open" : "")}>
-              <button type="button" className="sday-rowbtn" aria-expanded={open === s.id} onClick={() => (open === s.id ? setOpen(null) : openScript(s.id))}>
+            <li id={"scr-" + s.id} className={"sday-row is-" + s.status}>
+              <a className="sday-rowbtn" href={editAt(s.id)}>
                 <span className="sday-at">{s.at ? fmt12(s.at) : `#${i + 1}`}</span>
                 <span className="sday-main">
                   <strong>{s.title || <em>Untitled {bare ? "script" : KIND_LABEL[s.kind]}</em>}{me === "brandon" && s.updated_by === "client" && <small className="sday-edited">Changed by {who("client")} · {vLabel(versionOf(s.body))}</small>}{me === "brandon" && lastNote(s)?.who === "client" && !lastNote(s).ok && <small className="sday-edited">💬 Note from {who("client")}</small>}{isGood(s) && <small className="sday-edited is-good">✓ Looks good to {who("client")}</small>}</strong>
@@ -426,15 +408,12 @@ export default function ShootDay({ initial, role, aiReady = false, emailReady = 
                   <SyncLine s={s} me={me} who={who} last={lastNote(s)} notes={threadOf(s).length} />
                 </span>
                 {(me === "brandon" || s.status !== "draft") && <span className={`itag sday-status is-${s.status}`}>{STATUS_LABEL[s.status]}</span>}
-              </button>
+              </a>
               {me === "brandon" && <span className="sday-rowactions">
                 <button type="button" className="achip" onClick={() => move(s.id, -1)} disabled={i === 0 || i === talk} aria-label="Move earlier">↑</button>
                 <button type="button" className="achip" onClick={() => move(s.id, 1)} disabled={i === order.length - 1 || i === talk - 1} aria-label="Move later">↓</button>
                 {(me === "brandon" || s.created_by === "client") && <button type="button" className={"achip achip-danger sday-rowx" + (armed === s.id ? " is-armed" : "")} onClick={() => remove(s)} aria-label={`Remove ${s.title || KIND_LABEL[s.kind]}`} title="Remove from this day">{armed === s.id ? "Sure?" : "×"}</button>}
               </span>}
-              {open === s.id && me === "brandon" && (
-                <ScriptEditor key={s.id + ":" + (bump[s.id] || 0)} bare={bare} script={s} day={day} role={me} who={who} aiReady={aiReady} onChange={replace} onRemove={() => remove(s)} removeArmed={armed === s.id} onDuplicate={() => duplicate(s)} onClose={() => { setOpen(null); setTimeout(() => document.getElementById("scr-" + s.id)?.scrollIntoView({ behavior: "smooth", block: "center" }), 30); }} onError={fail} onSay={say} />
-              )}
             </li>
             </Fragment>
           ))}
@@ -658,7 +637,9 @@ function DayHeader({ day, role, onSaved, onError, total, ready, count, lite = fa
 
 // The script itself. Autosaves 900ms after the last change, with the rev it
 // was loaded at; a 409 means the other person saved first.
-function ScriptEditor({ script, day, role, who, aiReady, onChange, onRemove, removeArmed = false, onDuplicate, onClose = null, onError, onSay, bare = false }) {
+// Opened from the editing page (components/DayDoc.js) for one script: versions,
+// notes, hooks, Ask Claude.
+export function ScriptEditor({ script, day, role, who, aiReady, onChange, onRemove, removeArmed = false, onDuplicate, onClose = null, onError, onSay, bare = false }) {
   const [title, setTitle] = useState(script.title || "");
   const [kind, setKind] = useState(script.kind);
   const [status, setStatus] = useState(script.status);
@@ -696,6 +677,14 @@ function ScriptEditor({ script, day, role, who, aiReady, onChange, onRemove, rem
     return () => clearTimeout(timer.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [title, kind, status, minutes, body]);
+  // Closed before the autosave got to it: save it on the way out.
+  const last = useRef(null);
+  last.current = { state, patch: { title, kind, status, minutes, body }, onChange, onError };
+  useEffect(() => () => {
+    const { state: was, patch, onChange: done, onError: failed } = last.current;
+    if (was === "dirty") api({ action: "script-save", dayId: day.id, scriptId: script.id, rev: rev.current, patch }).then((r) => done({ ...r.script, body: cleanBody(r.script.body) })).catch(failed);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const set = (k, v) => setBody((b) => ({ ...b, [k]: v }));
   const setStep = (i, k, v) => setBody((b) => ({ ...b, steps: b.steps.map((s, j) => (j === i ? { ...s, [k]: v } : s)) }));

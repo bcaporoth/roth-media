@@ -2,7 +2,8 @@
 
 // The Scripts sheet (2026-12-02): every client's script in one table, for
 // Brandon. Pick a client, or search, then tap a row to open that script on
-// its project page (…/days/<day>#scr-<script>, which ShootDay opens).
+// the editing page (…/days/<day>/edit#scr-<script>, components/DayDoc.js).
+// On top, like opening Google Drive: the projects you touched last (2027-01-02).
 //
 // A row is NOT an <a> (2026-12-02, Brandon: "allow me to copy and paste"): a
 // link swallows a drag on a computer and a long-press on a phone, so nothing
@@ -26,7 +27,7 @@ export default function ScriptsSheet({ initial }) {
   const [client, setClient] = useState("");
   const [query, setQuery] = useState("");
   const router = useRouter();
-  const hrefOf = (r) => `${r.client_id === "none" ? "/portal" : `/portal/admin/clients/${r.client_id}`}/days/${r.day_id}#scr-${r.id}`;
+  const hrefOf = (r) => `${r.client_id === "none" ? "/portal" : `/portal/admin/clients/${r.client_id}`}/days/${r.day_id}${r.client_id === "none" ? "" : "/edit"}#scr-${r.id}`;
   const selecting = () => Boolean(String(window.getSelection?.() || "").trim());
   const open = (r, newTab) => { if (newTab) window.open(hrefOf(r), "_blank", "noopener"); else router.push(hrefOf(r)); };
   // A tap waits a beat before it opens the script, so a double or triple
@@ -48,7 +49,21 @@ export default function ScriptsSheet({ initial }) {
   }, [rows]);
 
   const q = query.trim().toLowerCase();
-  const shown = rows.filter((r) => (!client || r.client.toLowerCase() === client) && (!q || `${r.client} ${r.title} ${r.goal} ${r.project}`.toLowerCase().includes(q)));
+  const shown = useMemo(() => rows.filter((r) => (!client || r.client.toLowerCase() === client) && (!q || `${r.client} ${r.title} ${r.goal} ${r.project}`.toLowerCase().includes(q))), [rows, client, q]);
+
+  // One per project, last changed first.
+  const [all, setAll] = useState(false);
+  const projects = useMemo(() => {
+    const by = new Map();
+    for (const r of shown) {
+      if (r.client_id === "none") continue;
+      const p = by.get(r.day_id) || { id: r.day_id, client_id: r.client_id, client: r.client, name: r.project, n: 0, at: "" };
+      p.n += 1;
+      if (String(r.updated_at) > p.at) p.at = String(r.updated_at);
+      by.set(r.day_id, p);
+    }
+    return [...by.values()].sort((a, b) => b.at.localeCompare(a.at));
+  }, [shown]);
 
   if (!initial) return <p className="inbox-hint">The scripts could not be loaded. Refresh the page to try again.</p>;
   if (!rows.length) return <p className="inbox-hint">No scripts yet. Add one inside a client&apos;s project and it shows up here.</p>;
@@ -64,6 +79,17 @@ export default function ScriptsSheet({ initial }) {
           <button key={c.id} type="button" aria-pressed={client === c.id} className={"ifilter" + (client === c.id ? " is-on" : "")} onClick={() => setClient(client === c.id ? "" : c.id)}>{c.name} <span className="ifilter-n">{c.n}</span></button>
         ))}
       </div>
+
+      {projects.length > 0 && (
+        <section className="sdocs" aria-label="Projects, last changed first">
+          <ul>
+            {(all ? projects : projects.slice(0, 6)).map((p) => (
+              <li key={p.id}><a href={`/portal/admin/clients/${p.client_id}/days/${p.id}/edit`}><strong>{p.name}</strong><span>{p.client}</span><em>{p.n} script{p.n === 1 ? "" : "s"} · changed {dayOf(p.at)}</em></a></li>
+            ))}
+          </ul>
+          {projects.length > 6 && <button type="button" className="achip" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${projects.length} projects`}</button>}
+        </section>
+      )}
 
       <div className="ssheet-grid" role="table" aria-label="Every script">
         <div className="ssheet-head" role="row">

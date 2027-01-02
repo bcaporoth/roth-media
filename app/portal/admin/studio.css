@@ -1493,3 +1493,12 @@ body:has(.admin-shell.is-dark) footer.rm-footer { background: #0c0c0d; border-to
 .gprice-hint { margin: 0; font-size: 0.86rem; color: var(--ink-soft); }
 .gprice-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; font-size: 0.95rem; color: var(--ink); }
 .gprice-list li { display: flex; justify-content: space-between; gap: 1rem; }
+
+/* Scripts: the projects you changed last, each opens the editing page. */
+.sdocs { display: grid; gap: 0.7rem; justify-items: start; margin: 0.4rem 0 1.4rem; }
+.sdocs ul { list-style: none; width: 100%; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 0.6rem; }
+.sdocs a { display: grid; gap: 0.15rem; height: 100%; padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); text-decoration: none; }
+.sdocs a:hover, .sdocs a:focus-visible { border-color: var(--clay); }
+.sdocs span { color: var(--ink-soft); font-size: 0.92rem; }
+.sdocs em { font-style: normal; color: var(--ink-soft); font-size: 0.84rem; }
+a.sday-rowbtn, a.sday-editbtn { text-decoration: none; }
