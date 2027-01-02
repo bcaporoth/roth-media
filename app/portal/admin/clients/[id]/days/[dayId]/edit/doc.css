@@ -1,0 +1,131 @@
+/* The editing page (components/DayDoc.js): one sheet, no boxes. A box only
+   lights up where the cursor is. Same dark look as the Studio. */
+.ddoc { min-height: 100vh; min-height: 100dvh; --edge: color-mix(in srgb, var(--ink) 13%, transparent); }
+.ddoc :where(button:not(.ddoc-full *), select:not(.ddoc-full *), summary) { font: inherit; color: inherit; cursor: pointer; }
+.ddoc :is(button, a, summary, select, input):focus-visible { outline: 2px solid var(--clay); outline-offset: 2px; }
+
+.ddoc-bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 0.9rem; padding: max(0.5rem, env(safe-area-inset-top)) 1.2rem 0.5rem; background: var(--bone); border-bottom: 1px solid var(--edge); }
+.ddoc-back, .ddoc-print { min-height: 2.6rem; display: inline-flex; align-items: center; gap: 0.35rem; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 0.92rem; white-space: nowrap; }
+.ddoc-back:hover, .ddoc-print:hover { color: var(--clay); }
+.ddoc-state { color: var(--ink-soft); font-size: 0.84rem; min-width: 5rem; }
+.ddoc-state.is-waiting, .ddoc-state.is-stuck { color: #f3b34c; }
+.ddoc-tools { display: inline-flex; align-items: center; gap: 0.15rem; margin-left: auto; }
+.ddoc-tools button { width: 2.6rem; height: 2.6rem; border: 0; border-radius: 8px; background: none; font-size: 1.08rem; line-height: 1; }
+.ddoc-tools button:hover:not(:disabled) { background: var(--surface-2); }
+.ddoc-tools button:disabled { opacity: 0.28; cursor: default; }
+.ddoc-tools .is-red { color: #ff4d4d; font-weight: 700; }
+.ddoc-tools i { width: 1px; height: 1.4rem; margin: 0 0.35rem; background: var(--edge); }
+.ddoc-problem { margin: 0; padding: 0.7rem 1.2rem; background: #3a2410; color: #ffd9a8; font-size: 0.92rem; }
+
+.ddoc-wrap { display: grid; grid-template-columns: minmax(0, 1fr); justify-content: center; gap: 2.5rem; padding: 2rem 1.2rem 40vh; }
+.ddoc-side { display: none; }
+.ddoc-page { min-width: 0; width: 100%; max-width: 860px; margin: 0 auto; }
+@media (min-width: 1160px) {
+  .ddoc-wrap:has(.ddoc-side) { grid-template-columns: 220px minmax(0, 860px); }
+  .ddoc-side { display: block; position: sticky; top: 5.2rem; align-self: start; max-height: calc(100vh - 7rem); overflow-y: auto; }
+  .ddoc-side ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.1rem; }
+  .ddoc-side a { display: grid; grid-template-columns: 1.5rem 1fr; padding: 0.42rem 0.5rem; border-radius: 8px; color: var(--ink-soft); text-decoration: none; font-size: 0.88rem; line-height: 1.35; }
+  .ddoc-side a:hover { background: var(--surface-2); color: var(--ink); }
+  .ddoc-side b { color: var(--clay); font-weight: 600; }
+}
+
+/* Words you can type on: plain text until you point at them. */
+.admin-shell.ddoc .ddoc-page > section:where(:not(:has(.ddoc-full))) :where(textarea, input, .tcs-rich) { display: block; width: 100%; min-height: 0; margin: 0; padding: 0.3rem 0.45rem; border: 0; border-radius: 6px; background: none; box-shadow: none; color: var(--ink); font-family: inherit; font-size: 1rem; font-weight: 400; line-height: 1.5; resize: none; overflow: hidden; transition: background 0.12s; }
+.admin-shell.ddoc .ddoc-page > section:where(:not(:has(.ddoc-full))) :where(textarea, input, .tcs-rich):hover { background: var(--surface); }
+.admin-shell.ddoc .ddoc-page > section:where(:not(:has(.ddoc-full))) :where(textarea, input, .tcs-rich):focus { outline: none; background: var(--surface-2); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--clay) 75%, transparent); }
+.admin-shell.ddoc .ddoc-page :is(textarea, input)::placeholder { color: var(--ink-soft); opacity: 0.6; }
+.ddoc .tcs-rich { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ddoc .tcs-rich:empty::before { color: var(--ink-soft); opacity: 0.6; }
+/* With the column names on top, an empty box stays quiet until you are on its line. */
+@media (min-width: 701px) { .admin-shell.ddoc .ddoc-page .ddoc-line:not(:hover, :focus-within) .tcs-rich:empty::before, .admin-shell.ddoc .ddoc-page .ddoc-line:not(:hover, :focus-within) textarea::placeholder { opacity: 0; } }
+
+.ddoc-top { padding-bottom: 1.4rem; }
+.ddoc-client { margin: 0 0 0.2rem 0.45rem; color: var(--clay); font-size: 0.86rem; font-weight: 600; }
+.admin-shell.ddoc .ddoc-page > section .ddoc-title { font-family: var(--font-display), sans-serif; font-size: clamp(1.7rem, 4.4vw, 2.5rem); font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; }
+.ddoc-when { display: flex; flex-wrap: wrap; gap: 0.2rem 0.5rem; margin: 0.3rem 0; }
+.admin-shell.ddoc .ddoc-page > section .ddoc-when input { width: auto; color: var(--ink-soft); }
+.admin-shell.ddoc .ddoc-page > section .ddoc-when input[type="text"] { flex: 1 1 14rem; }
+.admin-shell.ddoc.is-dark .ddoc-when input { color-scheme: dark; }
+
+.ddoc-script { padding: 2rem 0 1.6rem; border-top: 1px solid var(--edge); scroll-margin-top: 4rem; }
+.ddoc-top { scroll-margin-top: 5rem; }
+.ddoc-shead { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: start; gap: 0.5rem; }
+.ddoc-sn { padding-top: 0.35rem; font-family: var(--font-display), sans-serif; font-size: 1.35rem; font-weight: 700; line-height: 1.5; color: var(--clay); }
+.admin-shell.ddoc .ddoc-page > section .ddoc-stitle { font-family: var(--font-display), sans-serif; font-size: 1.35rem; font-weight: 700; }
+.ddoc-status { height: 2.3rem; margin-top: 0.25rem; padding: 0 0.5rem; border: 1px solid var(--edge); border-radius: 8px; background: var(--bone); font-size: 0.84rem !important; }
+.ddoc-status.is-ready { color: #7fd39a; }
+.ddoc-menu { position: relative; }
+.ddoc-menu > summary { list-style: none; min-width: 2.6rem; height: 2.6rem; padding: 0 0.6rem; display: grid; place-items: center; border-radius: 8px; font-weight: 600; }
+.ddoc-menu > summary::-webkit-details-marker { display: none; }
+.ddoc-menu > summary:hover, .ddoc-menu[open] > summary { background: var(--surface-2); }
+.ddoc-menu > div { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; min-width: 15rem; padding: 0.35rem; border: 1px solid var(--edge); border-radius: 12px; background: var(--paper); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45); }
+.ddoc-menu > div button { display: block; width: 100%; min-height: 2.6rem; padding: 0.4rem 0.8rem; border: 0; border-radius: 8px; background: none; text-align: left; font-size: 0.94rem; }
+.ddoc-menu > div button:hover:not(:disabled) { background: var(--surface-2); }
+.ddoc-menu > div button:disabled { opacity: 0.35; cursor: default; }
+.ddoc-menu > div .is-danger { color: #ff8a80; }
+.ddoc-under .ddoc-menu > div { right: auto; left: 0; }
+
+.ddoc-facts { display: grid; gap: 0.05rem; margin: 0.35rem 0; }
+.ddoc-fact { display: grid; grid-template-columns: 7.2rem minmax(0, 1fr); align-items: start; }
+.ddoc-fact > span { padding: 0.38rem 0 0 0.45rem; color: var(--ink-soft); font-size: 0.88rem; line-height: 1.5; }
+.ddoc-fact a { display: inline-block; padding: 0.2rem 0.45rem; color: var(--clay); font-size: 0.88rem; }
+
+.ddoc-table { margin: 0.7rem 0 0.4rem; }
+.ddoc-thead, .ddoc-line { display: grid; grid-template-columns: 1.7rem minmax(0, 1fr) minmax(0, 1fr) 2rem; }
+.ddoc-thead { color: var(--ink-soft); font-size: 0.84rem; font-weight: 600; }
+.ddoc-thead span { padding: 0.35rem 0.75rem; }
+.ddoc-thead span:first-child { grid-column: 2; }
+.ddoc-say, .ddoc-see { padding: 0.25rem 0.3rem; border-top: 1px solid var(--edge); min-width: 0; }
+.ddoc-see { border-left: 1px solid var(--edge); display: flex; flex-direction: column; align-items: flex-start; }
+.admin-shell.ddoc .ddoc-page > section .ddoc-see textarea { color: color-mix(in srgb, var(--ink) 82%, var(--ink-soft)); }
+.ddoc-tag { height: 1.7rem; margin: 0 0 0.1rem 0.2rem; padding: 0 0.15rem; border: 0; border-radius: 6px; background: var(--bone); color: var(--ink-soft) !important; font-size: 0.78rem !important; }
+.ddoc-tag.is-broll { color: var(--clay) !important; }
+.ddoc-tag.is-text { color: #8db8ff !important; }
+.ddoc-tag option, .ddoc-status option { color: var(--ink); background: var(--paper); }
+.ddoc-grip, .ddoc-x { width: 100%; height: 2.3rem; margin-top: 0.25rem; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--ink-soft) !important; line-height: 1; opacity: 0; transition: opacity 0.12s; }
+.ddoc-grip { letter-spacing: -0.15em; cursor: grab !important; touch-action: none; user-select: none; -webkit-user-select: none; }
+.ddoc-x { font-size: 1.25rem !important; }
+.ddoc-line:hover :is(.ddoc-grip, .ddoc-x), .ddoc-line:focus-within :is(.ddoc-grip, .ddoc-x) { opacity: 1; }
+.ddoc-x:hover { color: #ff8a80 !important; }
+.ddoc-line.is-drag { background: var(--surface-2); box-shadow: 0 0 0 1.5px var(--clay); border-radius: 8px; }
+.ddoc-line.is-landed { background: color-mix(in srgb, #4fb06c 22%, transparent); border-radius: 8px; }
+.ddoc-table.is-dragging { user-select: none; -webkit-user-select: none; }
+.admin-shell.ddoc .ddoc-page > section input.ddoc-scene { margin: 0.6rem 0 0.1rem 1.7rem; width: calc(100% - 3.7rem); font-weight: 600; }
+.ddoc-under { display: flex; gap: 0.3rem; margin-left: 1.7rem; padding-top: 0.3rem; border-top: 1px solid var(--edge); margin-right: 2rem; }
+.ddoc-under > button, .ddoc-under summary { min-height: 2.5rem; padding: 0 0.7rem !important; border: 0; border-radius: 8px; background: none; color: var(--ink-soft) !important; font-size: 0.92rem !important; font-weight: 600; }
+.ddoc-under > button:hover, .ddoc-under summary:hover { background: var(--surface-2); color: var(--ink) !important; }
+.ddoc-qs { margin: 0.4rem 0; padding-left: 2.4rem; }
+.ddoc-qs li::marker { color: var(--clay); font-weight: 600; }
+
+.ddoc-note { display: block; width: 100%; margin: 0.4rem 0; padding: 0.65rem 0.85rem; border: 1px solid color-mix(in srgb, var(--clay) 55%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--clay) 12%, transparent); text-align: left; line-height: 1.45; }
+.ddoc-note em { font-style: normal; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.ddoc-clash { margin: 0.5rem 0; padding: 0.7rem 0.85rem; border-radius: 10px; background: #3a2410; color: #ffd9a8; }
+.ddoc-clash button, .ddoc-older button { min-height: 2.3rem; margin-left: 0.3rem; padding: 0 0.8rem; border: 1px solid currentColor; border-radius: 8px; background: none; }
+.ddoc-older { color: var(--ink-soft); }
+.ddoc-older button { color: var(--ink); }
+.ddoc-addscript { width: 100%; min-height: 3.4rem; border: 1px dashed color-mix(in srgb, var(--ink) 30%, transparent); border-radius: 12px; background: none; font-weight: 600 !important; }
+.ddoc-addscript:hover { border-color: var(--clay); color: var(--clay); }
+.ddoc-full > .abtn { justify-self: start; margin-bottom: 0.4rem; }
+
+/* No mouse: the handle and the × are always there. */
+@media (hover: none) { .ddoc-grip, .ddoc-x { opacity: 0.55; } }
+@media (max-width: 700px) {
+  .ddoc-bar { flex-wrap: wrap; gap: 0 0.8rem; padding-inline: 0.8rem; }
+  .ddoc-tools { order: 3; width: 100%; margin: 0; justify-content: space-between; }
+  .ddoc-tools button { width: 2.75rem; height: 2.75rem; }
+  .ddoc-state { min-width: 0; margin-left: auto; }
+  .ddoc-wrap { padding: 1.1rem 0.7rem 50vh; }
+  .ddoc-script { scroll-margin-top: 7rem; }
+  .ddoc-shead { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .ddoc-status { grid-column: 2; grid-row: 2; justify-self: start; margin: 0 0 0 0.3rem; }
+  .ddoc-thead { display: none; }
+  .ddoc-line { grid-template-columns: 1.6rem minmax(0, 1fr) 2.2rem; border-top: 1px solid var(--edge); padding: 0.3rem 0; }
+  .ddoc-say, .ddoc-see { border: 0; grid-column: 2; padding-block: 0; }
+  .ddoc-see { grid-row: 2; }
+  .ddoc-x { grid-column: 3; grid-row: 1; }
+  .ddoc-grip { grid-row: 1; height: 2.6rem; }
+  .ddoc-fact { grid-template-columns: minmax(0, 1fr); }
+  .ddoc-fact > span { padding-top: 0.2rem; font-size: 0.82rem; }
+  .ddoc-fact textarea { padding-top: 0 !important; }
+}
+@media (prefers-reduced-motion: reduce) { .ddoc * { transition: none !important; } }

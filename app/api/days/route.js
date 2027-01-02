@@ -10,7 +10,7 @@ import { resendConfigured, sendEmail } from "../../../lib/resend";
 import { LEAD_ALERT_TO, leadAlertEmail } from "../../../lib/studio-emails";
 import { wrapHtml } from "../../../lib/client-email";
 import { isGood, needsClient, withoutGood, wordsKey } from "../../../lib/client-script";
-import { cleanShotOrder } from "../../../lib/shots";
+import { cleanShotOrder, rekeyShots } from "../../../lib/shots";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300; // a Claude draft can take a minute
@@ -488,6 +488,12 @@ export async function POST(request) {
       const { data, error } = await db.from("scripts").update({ ...patch, ...good, rev: script.rev + 1, updated_by: me.role, updated_at: now() }).eq("id", script.id).eq("rev", script.rev).select("*").maybeSingle();
       if (error) throw new Error(error.message);
       if (!data) { const fresh = (await loadDay(db, day.id)).scripts.find((s) => s.id === script.id); return NextResponse.json({ error: "stale", script: fresh }, { status: 409 }); }
+      // A reworded shot keeps its place in the filming order. The words are
+      // saved by now, so a hiccup here never turns into "not saved".
+      if (wordsChanged && day.brief?.shots?.length) {
+        const moved = (shots) => rekeyShots(shots, script, data);
+        if (JSON.stringify(moved(day.brief.shots)) !== JSON.stringify(cleanShotOrder(day.brief.shots))) await saveBrief(db, day.id, (old) => ({ ...old, ...(old.shots ? { shots: moved(old.shots) } : {}) })).catch(() => null);
+      }
       if (body.good && me.role === "client") await tellIfAllRead(day, data);
       return NextResponse.json({ ok: true, script: data });
     }
